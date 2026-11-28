@@ -241,8 +241,8 @@ export function gameViews(d: GameViewDeps): ShellViews {
         </>
       ),
       // FRONT → MAP and STARS: the legacy Phase 4–5 panels, mounted by their segment until Epic 6.
-      map: <MapSegment bus={d.bus} getState={d.getState} actions={d.actions} />,
-      stars: <StarsSegment bus={d.bus} getState={d.getState} actions={d.actions} />,
+      map: <MapSegment bus={d.bus} getState={d.getState} actions={d.actions} sheets={d.sheets} />,
+      stars: <StarsSegment bus={d.bus} getState={d.getState} actions={d.actions} sheets={d.sheets} />,
     },
     primary: {
       nest: (

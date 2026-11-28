@@ -91,7 +91,7 @@ export class StarmapPanel {
         card.setAttribute('data-tooltip', `Undiscovered: ${planet.name} — ${planet.requirement}`);
       }
 
-      // Add click handler following MapPanel pattern
+      // Add a click handler for each planet card
       card.addEventListener('click', () => {
         if (this.onPlanetClick) {
           this.onPlanetClick(planet, discovered);

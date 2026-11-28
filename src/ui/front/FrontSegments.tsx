@@ -1,16 +1,16 @@
 import type { Actions } from '../../actions';
 import type { EventBus } from '../../engine/EventBus';
 import type { GameState } from '../../state/GameState';
-import { MapPanel } from '../panels/MapPanel';
 import { ExpeditionPanel } from '../panels/ExpeditionPanel';
 import { SpaceshipPanel } from '../panels/SpaceshipPanel';
 import { ExplorationPanel } from '../panels/ExplorationPanel';
 import { CosmicPanel } from '../panels/CosmicPanel';
 import { StarmapPanel } from '../panels/StarmapPanel';
-import { explain } from '../panels/refusal';
 import { LegacyPanel } from './LegacyPanel';
 import { RecruitSection } from './RecruitSection';
-import { OutpostsSection } from './OutpostsSection';
+import { MapView } from './MapView';
+import { Panel } from '../shell/Panel';
+import type { SheetController } from '../shell/SheetController';
 
 /**
  * FRONT → MAP and STARS (Story 1.36): the Phase 4–5 panels are still the
@@ -22,23 +22,17 @@ export interface FrontSegmentDeps {
   bus: EventBus;
   getState: () => GameState;
   actions: Actions;
+  /** MAP's tile peeks (Story 6.4). */
+  sheets: SheetController;
 }
 
-/** MAP: the territory map (a tapped tile claims it), OUTPOSTS (Story 6.3), RECRUIT (Story 4.10), then expeditions. */
-export function MapSegment({ bus, getState, actions }: FrontSegmentDeps) {
+/** MAP: the territory map (Story 6.4: a tapped tile opens its peek, where it is claimed or worked), RECRUIT (Story 4.10), then expeditions. */
+export function MapSegment({ bus, getState, actions, sheets }: FrontSegmentDeps) {
   return (
     <>
-      <LegacyPanel
-        id="map_panel"
-        create={() => {
-          const map = new MapPanel(getState);
-          map.onTileClick = (x, y) => void explain(map.getElement(), actions.claimTile(x, y));
-          return map.getElement();
-        }}
-      />
-      <div class="panel outposts-panel" data-outposts-panel="">
-        <OutpostsSection actions={actions} />
-      </div>
+      <Panel id="map_panel" class="map-panel">
+        <MapView actions={actions} sheets={sheets} />
+      </Panel>
       <div class="panel recruit-panel" data-recruit-panel="">
         <RecruitSection actions={actions} />
       </div>

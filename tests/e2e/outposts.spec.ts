@@ -6,8 +6,8 @@ import { settleReveals } from './helpers/reveal';
 
 /**
  * Story 6.3: outposts put workers on the land. The seed is in Expansion with
- * home and the forest beside it claimed; MAP's OUTPOSTS row posts a worker
- * there, and WRKR's outposts line counts it and opens MAP.
+ * home and the forest beside it claimed; MAP posts a worker
+ * there through the forest's peek (Story 6.4), and WRKR's outposts line counts it and opens MAP.
  */
 
 const GRID = 8;
@@ -58,9 +58,12 @@ test.describe('Outposts (Story 6.3)', () => {
   test('MAP posts a worker to a claimed forest, and WRKR counts it and opens MAP', async ({ page }) => {
     await boot(page);
     await openTab(page, 'front', 'map');
-    const row = page.locator(`[data-outpost="${FOREST.x},${FOREST.y}"]`);
-    await expect(row).toBeVisible();
+    // Story 6.4: the outpost stepper is in the tile's peek.
+    const tile = page.locator(`[data-tile][data-x="${FOREST.x}"][data-y="${FOREST.y}"]`);
+    await expect(tile).toBeVisible();
     await settleReveals(page);
+    await tile.click();
+    const row = page.locator('[data-tile-action="outpost"]');
     await row.locator('[data-step="add"]').click();
     await expect.poll(() => postedOnForest(page)).toBeGreaterThan(0);
 
@@ -69,6 +72,6 @@ test.describe('Outposts (Story 6.3)', () => {
     await expect(line).toBeVisible();
     await expect(line).toHaveText(/^OUTPOSTS [1-9]\d* WORKERS ON 1 TILES$/);
     await line.locator('[data-action="open-map"]').click();
-    await expect(row).toBeVisible();
+    await expect(tile).toBeVisible();
   });
 });
