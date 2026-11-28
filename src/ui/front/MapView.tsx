@@ -70,14 +70,14 @@ function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect:
 
 /** A tile and the gap after it (`map.css`: 44 px tiles, 2 px gaps). */
 export const TILE_PX = 44;
-export const GAP_PX = 2;
+export const GUTTER_PX = 2;
 const GRID = 8;
 /** At most this share of the screen's height goes to the map. */
 const MAX_HEIGHT_SHARE = 0.6;
 
 /** How many columns and rows fit in `width` × `height` px (all 8 when unmeasured). */
 export function fits(width: number, height: number): { readonly cols: number; readonly rows: number } {
-  const n = (px: number) => (px <= 0 ? GRID : Math.max(1, Math.min(GRID, Math.floor((px + GAP_PX) / (TILE_PX + GAP_PX)))));
+  const n = (px: number) => (px <= 0 ? GRID : Math.max(1, Math.min(GRID, Math.floor((px + GUTTER_PX) / (TILE_PX + GUTTER_PX)))));
   return { cols: n(width), rows: n(height) };
 }
 
