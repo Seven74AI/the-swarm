@@ -133,15 +133,25 @@ export interface DayFoodLost {
  * of its last check-in since the day before. Pure.
  */
 export function foodLostPerDay(checkIns: readonly CheckInRecord[]): DayFoodLost[] {
+  return runningPerDay(checkIns, (c) => c.foodLostAtLimit).map(({ day, added }) => ({ day, lost: added }));
+}
+
+/** The finds of each day of the run (Story 9.22), from the running count each check-in records. Pure. */
+export function findsPerDay(checkIns: readonly CheckInRecord[]): { readonly day: number; readonly finds: number }[] {
+  return runningPerDay(checkIns, (c) => c.finds).map(({ day, added }) => ({ day, finds: added }));
+}
+
+/** What a running count (recorded as each check-in ends) added on each day, from 1. Pure. */
+function runningPerDay(checkIns: readonly CheckInRecord[], count: (c: CheckInRecord) => number): { readonly day: number; readonly added: number }[] {
   if (checkIns.length === 0) return [];
   const lastDay = Math.floor(checkIns[checkIns.length - 1].startMs / DAY_MS) + 1;
-  const out: DayFoodLost[] = [];
+  const out: { day: number; added: number }[] = [];
   let before = 0;
   let i = 0;
   for (let day = 1; day <= lastDay; day++) {
     let upTo = before;
-    for (; i < checkIns.length && Math.floor(checkIns[i].startMs / DAY_MS) + 1 <= day; i++) upTo = Math.max(upTo, checkIns[i].foodLostAtLimit);
-    out.push({ day, lost: upTo - before });
+    for (; i < checkIns.length && Math.floor(checkIns[i].startMs / DAY_MS) + 1 <= day; i++) upTo = Math.max(upTo, count(checkIns[i]));
+    out.push({ day, added: upTo - before });
     before = upTo;
   }
   return out;
@@ -362,6 +372,8 @@ export interface PacingReport {
   readonly starvation: StarvationReport;
   /** Food lost at the limit per day (Story 9.15). */
   readonly foodLost: readonly DayFoodLost[];
+  /** Finds per day (Story 9.22). */
+  readonly finds: readonly { readonly day: number; readonly finds: number }[];
   /** The three first-week gates (Story 9.1). */
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
@@ -519,6 +531,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     crowded: crowdedShares(probes.checkIns),
     combat: combatMoments(probes.checkIns, targets.combatMoments),
     foodLost: foodLostPerDay(probes.checkIns),
+    finds: findsPerDay(probes.checkIns),
     gates: firstWeekGates(probes, spans, { atMs: result.elapsedMs }, targets.gates),
   };
 }
@@ -651,6 +664,7 @@ export function formatPacingReport(r: PacingReport): string {
     `Actions per check-in (taps excluded): median ${r.medianActions ?? 'n/a'}`,
     `${phaseLabel(r)} check-ins food-critical: ${r.critical.food}, capacity-critical: ${r.critical.capacity} (target ≥ ${t.criticalMoments.min} each)`,
     `Food lost at the limit per day (Story 9.15): ${r.foodLost.map((d) => `day ${d.day} ${formatFull(d.lost)}`).join(', ') || 'none'}`,
+    `Finds per day (Story 9.22): ${r.finds.map((d) => `day ${d.day} ${d.finds}`).join(', ') || 'none'}`,
     combatMomentsLine(r),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),

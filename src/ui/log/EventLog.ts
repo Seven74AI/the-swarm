@@ -1,3 +1,4 @@
+import { findLine, type Find } from '../../data/content/finds';
 import { getDecision, timeoutLine, type DecisionId } from '../../data/content/decisions';
 import type { EventBus } from '../../engine/EventBus';
 import type { PanelId } from '../../data/content/tabs';
@@ -174,6 +175,13 @@ export class EventLog {
     };
     bus.subscribe('building_complete', onBuildingCb);
     this.unsubscribeHandles.push(() => bus.unsubscribe('building_complete', onBuildingCb));
+
+    // Finds (Story 9.22): a line for each, live only (catch-up's events are never delivered; the return summary counts those).
+    const onRoomOpenedCb = ({ finds }: { finds?: readonly Find[] }) => {
+      for (const f of finds ?? []) this.addEntry(findLine(f.kind, f.amount, f.lost === true));
+    };
+    bus.subscribe('room_opened', onRoomOpenedCb);
+    this.unsubscribeHandles.push(() => bus.unsubscribe('room_opened', onRoomOpenedCb));
 
     const onPhaseCb = ({ to }: { to: string }) => {
       this.onPhaseChanged(to);

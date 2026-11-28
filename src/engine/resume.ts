@@ -3,6 +3,7 @@ import { RESUME_FULL_EFFICIENCY_MS } from '../data/constants';
 import { getOfflineEfficiency, planOffline, type OfflinePlan } from '../systems/OfflineProgression';
 import { log } from '../utils/log';
 import { catchUp, catchUpWithReport, type CatchUpDeps } from './catchUp';
+import { totalFinds } from '../systems/Finds';
 
 /**
  * What an offline resume (60 s or more) simulated: the offline summary's numbers.
@@ -20,6 +21,8 @@ export interface OfflineLoadInfo extends OfflinePlan {
   starvedEaters: number;
   /** Ms after leaving when food reached the food limit (Story 9.15); null when it never did. */
   foodFullAfterMs: number | null;
+  /** Finds the rooms opened while away turned up (Story 9.22); absent counts as none. A resume under 60 s opens no summary, so its finds go untold (they are still counted and kept). */
+  findsAway?: number;
 }
 
 export interface ResumeResult {
@@ -66,7 +69,7 @@ export function resume(state: GameState, elapsedMs: number, deps: CatchUpDeps): 
     state: after,
     elapsedMs: elapsed,
     efficiency,
-    offline: { ...plan, efficiency, starvedMs: report.starvedMs, foodRanOutAfterMs: report.foodRanOutAfterMs, starvedEaters: report.starvedEaters, foodFullAfterMs: report.foodFullAfterMs },
+    offline: { ...plan, efficiency, starvedMs: report.starvedMs, foodRanOutAfterMs: report.foodRanOutAfterMs, starvedEaters: report.starvedEaters, foodFullAfterMs: report.foodFullAfterMs, findsAway: Math.max(0, totalFinds(after) - totalFinds(state)) },
   };
 }
 

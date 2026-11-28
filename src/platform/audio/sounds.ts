@@ -85,7 +85,7 @@ export const SOUNDS: Readonly<Record<SoundCue, readonly Voice[]>> = Object.freez
  * At most this many of a cue in any 1 s (UX-DR37): hatches can come many to a
  * tick and a held button repeats up to 8 times a second.
  */
-export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2 });
+export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2, discovery: 2 });
 
 /** The window the limits count over. */
 export const SOUND_RATE_WINDOW_MS = 1000;

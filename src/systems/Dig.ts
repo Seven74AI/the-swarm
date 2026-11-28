@@ -7,6 +7,7 @@ import { Phase } from '../phases/phases';
 import { crowdedPercent, getCrowding } from './Crowding';
 import { mandibleBalance } from '../data/balance/mandibles';
 import { rhythmBalance } from '../data/balance/rhythm';
+import { applyFinds } from './Finds';
 
 /**
  * DIG (Story 9.2, FR55): the dig state is `state.dig` (`roomsDug`, `progress`
@@ -144,13 +145,15 @@ export function addDigPoints(s: GameState, points: number): GameState {
     roomsDug += 1;
     opened += 1;
   }
-  return {
+  const dug: GameState = {
     ...s,
     dig: { ...s.dig, progress, roomsDug },
     // Every room opens plain and never assigned (Story 9.14).
     roomJobs: opened > 0 ? { ...s.roomJobs, fresh: s.roomJobs.fresh + opened } : s.roomJobs,
     resources: opened > 0 ? { ...s.resources, nestCapacity: s.resources.nestCapacity + opened * digBalance.roomSize } : s.resources,
   };
+  // Each room opened rolls its find (Story 9.22), here and not in a listener, so every path gives the same finds.
+  return applyFinds(dug, s.dig.roomsDug, roomsDug);
 }
 
 /** One DIG press of the player's own: its chunk of dig points (mandibles included), and the stone for the dirt dug (whole stone, the fraction kept). */

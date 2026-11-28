@@ -1,3 +1,4 @@
+import { findsAwayLine } from '../../data/content/finds';
 import type { OfflineLoadInfo } from '../../engine/resume';
 import { OFFLINE_WORKER_FLOOR_SHARE } from '../../data/constants';
 import type { GameState } from '../../state/GameState';
@@ -106,6 +107,11 @@ export function OfflineSummarySheet({ summary }: { summary: OfflineSummary }) {
       {info.foodFullAfterMs !== null && info.foodFullAfterMs !== undefined && (
         <p class="offline-warn" data-offline-warn="food-limit">
           {info.foodFullAfterMs > 0 ? colonyLine('offline_food_limit', { time: formatAway(info.foodFullAfterMs) }) : colonyLine('offline_food_limit_already')}
+        </p>
+      )}
+      {(info.findsAway ?? 0) > 0 && (
+        <p class="offline-finds" data-offline-finds={String(info.findsAway)}>
+          {findsAwayLine(info.findsAway ?? 0)}
         </p>
       )}
       {info.capped && (

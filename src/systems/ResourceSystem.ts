@@ -14,6 +14,7 @@ import { getEffects } from './BuildingSystem';
 import { addDigPoints, digRate } from './Dig';
 import { productionMultiplierFor } from '../engine/ProgressionCurve';
 import { crowdingBites, getCrowding } from './Crowding';
+import { findsBetween } from './Finds';
 import { capFood, getFoodLimit } from './FoodLimit';
 import { getPrestigeBonuses } from './PrestigeBonusSystem';
 import { getMutationEffects } from './MutationSystem';
@@ -325,6 +326,18 @@ export class ResourceSystem {
       const whole = Math.floor(exact);
       dug = addDigPoints({ ...state, dig: { ...state.dig, carry: exact - whole } }, whole);
     }
+    // What the rooms the diggers opened turned up (Story 9.22) joins this step's stocks.
+    if (dug.finds !== state.finds) {
+      food += dug.resources.food - state.resources.food;
+      wood += dug.resources.wood - state.resources.wood;
+      stone += dug.resources.stone - state.resources.stone;
+      nectar += dug.resources.nectar - state.resources.nectar;
+      foodLost += dug.foodLostAtLimit - state.foodLostAtLimit;
+      foodChanged ||= dug.resources.food !== state.resources.food;
+      woodChanged ||= dug.resources.wood !== state.resources.wood;
+      stoneChanged ||= dug.resources.stone !== state.resources.stone;
+      nectarChanged ||= dug.resources.nectar !== state.resources.nectar;
+    }
     const nestCapacity = dug.resources.nestCapacity;
     const effectiveNestCapacity = nestCapacity + (getEffects('warehouse', state.buildings.warehouse.level).nestCapacity ?? 0);
 
@@ -426,11 +439,12 @@ export class ResourceSystem {
       // Story 9.21: once crowding bites, the run remembers it (it opens the reinforcement card).
       dig: !dug.dig.crowdedThisRun && crowdingBites(state) ? { ...dug.dig, crowdedThisRun: true } : dug.dig,
       roomJobs: dug.roomJobs,
+      finds: dug.finds,
       resourceRemainder: remainder,
       foodLostAtLimit: state.foodLostAtLimit + foodLost,
     };
 
-    if (result.dig.roomsDug > state.dig.roomsDug) events.emit('room_opened', { roomsDug: result.dig.roomsDug });
+    if (result.dig.roomsDug > state.dig.roomsDug) events.emit('room_opened', { roomsDug: result.dig.roomsDug, finds: findsBetween(state, result) });
     if (eggsChanged) events.emit('eggs_changed', { eggs: result.resources.eggs });
     if (larvaeChanged) events.emit('larvae_changed', { larvae: result.resources.larvae });
     if (foodChanged) events.emit('food_changed', { food: result.resources.food });

@@ -972,6 +972,18 @@ function migrateV41toV42(data: SaveData): SaveData {
   return { ...data, version: 42, gameState: { ...gs, dig: { ...dig, reinforced, crowdedThisRun } } as unknown as GameState };
 }
 
+/** v42 → v43 (Story 9.22): no finds yet this run. */
+function migrateV42toV43(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const old = (gs.finds ?? {}) as { counts?: Record<string, unknown>; last?: unknown };
+  const counts: Record<string, number> = {};
+  for (const k of ['seed_cache', 'stone_seam', 'nectar_pocket', 'old_root']) {
+    const v = old.counts?.[k];
+    counts[k] = typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  }
+  return { ...data, version: 43, gameState: { ...gs, finds: { counts, last: null } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1014,6 +1026,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   39: migrateV39toV40,
   40: migrateV40toV41,
   41: migrateV41toV42,
+  42: migrateV42toV43,
 };
 
 /**

@@ -362,3 +362,14 @@ describe('createResumePath: pause lasts only while the page is watched', () => {
     expect(h.running()).toBe(true);
   });
 });
+
+describe('finds while away (Story 9.22)', () => {
+  it('counts the finds of the rooms the diggers opened during an absence', async () => {
+    const { totalFinds } = await import('../../../src/systems/Finds');
+    const { Phase } = await import('../../../src/phases/phases');
+    const s = makeState({ phase: Phase.COLONY, seed: 5, resources: { workers: 60, food: 1e6 }, workersAssigned: { dig: 60 } });
+    const r = resume(s, 8 * 3_600_000, catchUpDeps());
+    expect(r.state.dig.roomsDug).toBeGreaterThan(s.dig.roomsDug);
+    expect(r.offline?.findsAway).toBe(totalFinds(r.state) - totalFinds(s));
+  });
+});

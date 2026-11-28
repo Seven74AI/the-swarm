@@ -207,7 +207,7 @@ describe('Story 9.14: only a DIG press offers the choice', () => {
     let s: GameState = { ...base, dig: { ...base.dig, progress: roomCost(0) - 1 } };
     const actions = testActions(bus, () => s, (n) => (s = n));
     expect(actions.dig().ok).toBe(true);
-    expect(seen).toEqual([{ roomsDug: 1, byPress: true }]);
+    expect(seen).toEqual([expect.objectContaining({ roomsDug: 1, byPress: true })]);
   });
 });
 
