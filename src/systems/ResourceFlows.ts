@@ -3,6 +3,10 @@ import { itemCost, itemTarget, listItems } from './NextAction';
 import { roleBalance } from '../data/balance/roles';
 import { digBalance } from '../data/balance/dig';
 import { soldierBalance } from '../data/balance/soldiers';
+import { territoryBalance } from '../data/balance/territory';
+import { TERRAIN_NAMES } from '../data/content/territory';
+import { PHASE_ORDER, Phase } from '../phases/phases';
+import type { TileType } from '../state/GameState';
 
 /**
  * Where a resource comes from and what spends it (Story 9.10, the resource
@@ -23,7 +27,6 @@ function sources(): Readonly<Record<string, readonly string[]>> {
     larvae: ['EGGS THAT HATCH'],
     workers: ['LARVAE THAT MATURE, OR FED INTO A FREE ROOM'],
     food: [...yes(roleBalance.gatherFoodPerSec, 'GATHERERS'), ...yes(roleBalance.idleFoodPerSec, 'IDLE WORKERS')],
-    // Story 6.2: claimed land brings in nothing by itself; outposts (Story 6.3) list it again.
     wood: [...yes(roleBalance.gatherWoodPerSec, 'GATHERERS')],
     stone: [...yes(roleBalance.digStonePerSec, 'DIGGERS'), ...yes(digBalance.pointsPerStone, 'DIG PRESSES')],
     nectar: [...yes(roleBalance.forageNectarPerSec, 'FORAGERS')],
@@ -53,9 +56,17 @@ function upkeep(id: string): string[] {
   }
 }
 
+/** The outposts that bring a resource in (Story 6.3), from the terrain yields: `OUTPOSTS ON FOREST`. Open from Expansion on. */
+function outpostSources(s: GameState, id: string): string[] {
+  if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
+  return (Object.entries(territoryBalance.yields) as [TileType, { resource: string; perWorkerPerSec: number }][])
+    .filter(([, y]) => y.resource === id && y.perWorkerPerSec > 0)
+    .map(([type]) => `OUTPOSTS ON ${TERRAIN_NAMES[type]}`);
+}
+
 export function resourceFlows(s: GameState, id: string): ResourceFlows {
   const items = listItems()
     .filter((ref) => (itemCost(s, ref)?.[id as keyof NonNullable<ReturnType<typeof itemCost>>] ?? 0) > 0)
     .map((ref) => itemTarget(s, ref));
-  return { from: sources()[id] ?? [], spentOn: [...new Set([...upkeep(id), ...items])] };
+  return { from: [...(sources()[id] ?? []), ...outpostSources(s, id)], spentOn: [...new Set([...upkeep(id), ...items])] };
 }

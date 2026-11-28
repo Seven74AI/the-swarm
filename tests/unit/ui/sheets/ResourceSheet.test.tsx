@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/preact';
 import '@preact/signals';
 import { gameState } from '../../../../src/state/gameSignal';
-import { createInitialState, type GameState } from '../../../../src/state/GameState';
+import { TileType, createInitialState, type GameState } from '../../../../src/state/GameState';
 import { Phase } from '../../../../src/phases/phases';
 import { selectEffectiveNestCapacity } from '../../../../src/state/selectors';
 import { RESOURCES, RESOURCE_BY_ID, type ResourceId } from '../../../../src/ui/shell/resourceCatalog';
@@ -282,6 +282,19 @@ describe('resource sheet: the food block (Story 9.12)', () => {
     act(() => void openResourceSheet(sheets, feed, { onFoodJump }));
     act(() => sheet().querySelector<HTMLButtonElement>('[data-food-jump="soldiers"]')!.click());
     expect(onFoodJump).toHaveBeenLastCalledWith('soldiers');
+  });
+
+  it('names the meadow outposts while they bring food, and the name opens MAP (Story 6.3)', () => {
+    const onFoodJump = vi.fn();
+    const base = colony();
+    const tiles = base.mapTiles.map((t, i) => (i === 0 ? { ...t, type: TileType.MEADOW, discovered: true, claimed: true, posted: 4 } : t));
+    gameState.value = { ...base, resources: { ...base.resources, workers: base.resources.workers + 4 }, mapTiles: tiles };
+    feed = createResourceFeed();
+    act(() => void openResourceSheet(sheets, feed, { onFoodJump }));
+    const name = sheet().querySelector<HTMLButtonElement>('[data-food-jump="outposts"]')!;
+    expect(name.textContent).toBe('outposts 4');
+    act(() => name.click());
+    expect(onFoodJump).toHaveBeenLastCalledWith('outposts');
   });
 
   it('reads the food limit, FULL IN <t> while food rises, and FULL at the limit (Story 9.15)', async () => {

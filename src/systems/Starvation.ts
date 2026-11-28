@@ -1,7 +1,8 @@
 import { STARVE_ORDERS, type StarveOrder } from '../data/content/starveOrders';
 import type { RefusalReason } from '../actions/result';
 import type { GameState } from '../state/GameState';
-import { TerritorySystem, type TerritoryBonuses } from './TerritorySystem';
+import { TerritorySystem, postedOn, type TerritoryBonuses } from './TerritorySystem';
+import { territoryBalance } from '../data/balance/territory';
 import { starvationBalance } from '../data/balance/starvation';
 import { MS_PER_SEC } from '../data/constants';
 import { hashString, keyedStream } from '../utils/rng';
@@ -63,38 +64,58 @@ function dueAfter(s: GameState, ms: number): number {
 /** Roles that bring in no food (Gather does): a worker on one eats and makes nothing to eat. */
 const NON_FOOD_ROLES: readonly WorkerRole[] = ['forage', 'tend', 'dig', 'guard'];
 
+/** A non-food place a worker can die from: a role that brings in no food, or an outpost on a tile that brings no food (by its map index). */
+type NonFoodPlace = { readonly role: WorkerRole } | { readonly tile: number };
+
+/** The non-food places with workers on them, in a fixed order (roles, then outposts by map index), with their counts. */
+function nonFoodPlaces(s: GameState): { readonly place: NonFoodPlace; readonly n: number }[] {
+  const out: { place: NonFoodPlace; n: number }[] = [];
+  for (const role of NON_FOOD_ROLES) if (s.workersAssigned[role] > 0) out.push({ place: { role }, n: s.workersAssigned[role] });
+  s.mapTiles.forEach((t, tile) => {
+    const n = postedOn(t);
+    // Story 6.3: an outpost on a meadow brings food (its workers never starve); any other one is a non-food role.
+    if (n > 0 && territoryBalance.yields[t.type]?.resource !== 'food') out.push({ place: { tile }, n });
+  });
+  return out;
+}
+
 /**
  * The eaters whose death raises the food rate (Story 9.16: shrink to fit,
  * never wipe): free workers while an idle worker eats more than it makes,
- * workers on a role that brings in no food, and soldiers. Gatherers, and
- * free workers who feed themselves, never starve: their death would only
- * deepen the hunger.
+ * workers on a role or an outpost that brings in no food (Story 6.3), and
+ * soldiers. Gatherers, meadow outposts and free workers who feed themselves
+ * never starve: their death would only deepen the hunger.
  */
 function candidates(s: GameState, bonuses?: TerritoryBonuses): { readonly free: number; readonly roles: number; readonly soldiers: number } {
   const p = foodParts(s, bonuses ?? territory.getBonuses(s));
-  const share = p.counts.workers > 0 ? p.in.territory / p.counts.workers : 0;
   const idleMakes = p.counts.idle > 0 ? p.in.idle / p.counts.idle : 0;
-  const free = p.perWorkerEats > idleMakes + share ? p.counts.idle : 0;
-  const roles = p.perWorkerEats > share ? NON_FOOD_ROLES.reduce((n, r) => n + s.workersAssigned[r], 0) : 0;
+  const free = p.perWorkerEats > idleMakes ? p.counts.idle : 0;
+  const roles = p.perWorkerEats > 0 ? nonFoodPlaces(s).reduce((n, x) => n + x.n, 0) : 0;
   const soldiers = p.perSoldierEats > 0 ? s.combatSoldiers + s.soldierPipeline.count : 0;
   return { free, roles, soldiers };
 }
 
-/** One worker dies: off the free pool first, else off a non-food role picked by its count from the stream. */
+/** One worker dies: off the free pool first, else off a non-food role or outpost picked by its count from the stream. */
 function removeWorker(s: GameState, fromFree: boolean, roll: number): GameState {
   const workers = s.resources.workers - 1;
   if (fromFree) return { ...s, resources: { ...s.resources, workers } };
-  const total = NON_FOOD_ROLES.reduce((n, r) => n + s.workersAssigned[r], 0);
+  const places = nonFoodPlaces(s);
+  const total = places.reduce((n, x) => n + x.n, 0);
   let left = roll * total;
-  let role = NON_FOOD_ROLES.find((r) => s.workersAssigned[r] > 0)!;
-  for (const r of NON_FOOD_ROLES) {
-    if (left < s.workersAssigned[r]) {
-      role = r;
+  let place = places[0].place;
+  for (const x of places) {
+    if (left < x.n) {
+      place = x.place;
       break;
     }
-    left -= s.workersAssigned[r];
+    left -= x.n;
   }
-  return { ...s, resources: { ...s.resources, workers }, workersAssigned: { ...s.workersAssigned, [role]: s.workersAssigned[role] - 1 } };
+  if ('role' in place) {
+    return { ...s, resources: { ...s.resources, workers }, workersAssigned: { ...s.workersAssigned, [place.role]: s.workersAssigned[place.role] - 1 } };
+  }
+  const tiles = [...s.mapTiles];
+  tiles[place.tile] = { ...tiles[place.tile], posted: postedOn(tiles[place.tile]) - 1 };
+  return { ...s, resources: { ...s.resources, workers }, mapTiles: tiles };
 }
 
 /** The starve order in force: the chosen one once the mess hall is built (Story 9.24), else as they come. */
@@ -156,7 +177,7 @@ export interface Settle {
  * already fed settles where it is. Pure.
  */
 export function getSettlesAt(s: GameState, bonuses?: TerritoryBonuses): Settle {
-  // Deaths never change the territory: its bonuses are read once (Story 9.17 reads this from the sheet).
+  // Deaths never change the food from territory (meadow outposts never starve, Story 6.3): its bonuses are read once.
   const b = bonuses ?? territory.getBonuses(s);
   let cur = s;
   while (netFoodOf(cur, b) < 0) {

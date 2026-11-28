@@ -8,13 +8,14 @@ import type { FindKind } from '../data/content/finds';
 import { computed, type ReadonlySignal } from '@preact/signals-core';
 import { gameState } from './gameSignal';
 import type { GameState, PhaseGoal } from './GameState';
-import type { Phase } from '../phases/phases';
 import { getEffects } from '../systems/BuildingSystem';
 import { armyUpkeepPerSec, computeResourceRates, foodParts, isStarving, type FoodParts } from '../systems/ResourceSystem';
 import { affordableKeys } from './affordances';
 import { getBuildAction, getNextAction, type NextAction } from '../systems/NextAction';
 import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
-import { TerritorySystem } from '../systems/TerritorySystem';
+import { TerritorySystem, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
+import { PHASE_ORDER, Phase } from '../phases/phases';
 import { getSoldierDefense, getSoldierMaxHp, getSoldierSpeed, getSoldierStrength } from '../systems/SoldierSystem';
 import { canChoose } from '../systems/DecisionSystem';
 import { getEnemyDef, scaleEnemy } from '../systems/EnemySystem';
@@ -68,7 +69,6 @@ import { digBalance } from '../data/balance/dig';
 import { feedRefusal } from '../systems/Brood';
 import { resourceFlows, type ResourceFlows } from '../systems/ResourceFlows';
 import { getVerdict, settlesText, verdictText, type Verdict } from '../systems/Verdict';
-import { Phase as PhaseId } from '../phases/phases';
 import type { ResearchProjectId, ResearchProjectStatus } from './GameState';
 import { getCrowding } from '../systems/Crowding';
 import { getFoodLimit } from '../systems/FoodLimit';
@@ -306,7 +306,7 @@ const sameNextRoom = (a: NextRoom, b: NextRoom): boolean =>
  */
 export const selectNextRoom = computed<NextRoom | null>(() => {
   const s = gameState.value;
-  if (s.phase === PhaseId.EGG_LAYING) return null;
+  if (s.phase === Phase.EGG_LAYING) return null;
   const next = nextRoom(s);
   if (lastNextRoom && sameNextRoom(lastNextRoom, next)) return lastNextRoom;
   lastNextRoom = next;
@@ -398,7 +398,8 @@ let lastFoodParts: FoodParts | null = null;
 const sameFoodParts = (a: FoodParts, b: FoodParts): boolean =>
   a.in.total === b.in.total && a.eaten.total === b.eaten.total && a.in.gatherers === b.in.gatherers && a.in.idle === b.in.idle &&
   a.eaten.workers === b.eaten.workers && a.eaten.soldiers === b.eaten.soldiers && a.oneGathererFeeds === b.oneGathererFeeds &&
-  a.counts.gatherers === b.counts.gatherers && a.counts.idle === b.counts.idle && a.counts.workers === b.counts.workers && a.counts.soldiers === b.counts.soldiers;
+  a.counts.gatherers === b.counts.gatherers && a.counts.idle === b.counts.idle && a.counts.workers === b.counts.workers && a.counts.soldiers === b.counts.soldiers &&
+  a.in.territory === b.in.territory && a.counts.outposts === b.counts.outposts;
 
 /**
  * The resource sheet's food block (Story 9.12, UX-DR51): where the food comes
@@ -411,6 +412,46 @@ export const selectFoodParts = computed<FoodParts>(() => {
   if (lastFoodParts && sameFoodParts(lastFoodParts, next)) return lastFoodParts;
   lastFoodParts = next;
   return next;
+});
+
+/** Whether outposts are open (Story 6.3): from Expansion on, where the land can be claimed. */
+export const selectOutpostsOpen = computed(() => PHASE_ORDER.indexOf(gameState.value.phase as Phase) >= PHASE_ORDER.indexOf(Phase.EXPANSION));
+
+let lastOutposts: { readonly workers: number; readonly tiles: number } | null = null;
+/** WRKR's `OUTPOSTS <n> WORKERS ON <n> TILES` (Story 6.3). Keeps its value while the counts hold (#186). */
+export const selectOutposts = computed(() => {
+  const next = outposts(gameState.value);
+  if (lastOutposts && lastOutposts.workers === next.workers && lastOutposts.tiles === next.tiles) return lastOutposts;
+  lastOutposts = next;
+  return next;
+});
+
+/** One outpost row on MAP (Story 6.3): a claimed tile other than home that brings something in. */
+export interface OutpostRow {
+  readonly x: number;
+  readonly y: number;
+  readonly type: string;
+  readonly resource: TerritoryResource;
+  readonly perWorkerPerSec: number;
+  readonly posted: number;
+  readonly cap: number;
+  /** Why one more worker can't be posted, or null. */
+  readonly addRefusal: string | null;
+}
+let lastOutpostRows: { readonly key: string; readonly rows: readonly OutpostRow[] } | null = null;
+/** The outpost rows, in map order (until the tile peek of Story 6.4). Keeps its value while no row changed (#186). */
+export const selectOutpostRows = computed<readonly OutpostRow[]>(() => {
+  const s = gameState.value;
+  const rows: OutpostRow[] = [];
+  for (const t of s.mapTiles) {
+    const y = territoryBalance.yields[t.type];
+    if (!t.claimed || !y || (t.x === territoryBalance.home.x && t.y === territoryBalance.home.y)) continue;
+    rows.push({ x: t.x, y: t.y, type: t.type, resource: y.resource, perWorkerPerSec: y.perWorkerPerSec, posted: postedOn(t), cap: territoryBalance.outpostCap, addRefusal: postRefusal(s, t.x, t.y, 1) });
+  }
+  const key = JSON.stringify(rows);
+  if (lastOutpostRows && lastOutpostRows.key === key) return lastOutpostRows.rows;
+  lastOutpostRows = { key, rows };
+  return rows;
 });
 
 /** Resources whose sheet row no longer reads NEW this run (Story 9.10); null: all seen (an older save). */

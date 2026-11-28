@@ -59,7 +59,8 @@ export interface ResourceSheetOptions {
 }
 
 /** What a name in the food block opens (Story 9.12). */
-export type FoodJump = 'gather' | 'idle' | 'workers' | 'soldiers';
+/** `outposts` (Story 6.3): the meadow outposts, on FRONT → MAP. */
+export type FoodJump = 'gather' | 'idle' | 'outposts' | 'workers' | 'soldiers';
 
 
 export const SETTINGS_NOT_READY = 'Settings are not available yet';
@@ -187,7 +188,7 @@ function SinceLine({ before, now }: { before: SheetMoment; now: SheetMoment }) {
 
 /**
  * The food block (Story 9.12, UX-DR51), under the verdict from Colony on:
- * `FOOD IN +n/S ← gatherers n · idle n`, `EATEN −n/S → workers n · soldiers n`,
+ * `FOOD IN +n/S ← gatherers n · idle n` (`· outposts n` while meadows bring food, Story 6.3), `EATEN −n/S → workers n · soldiers n`,
  * `SPENT THIS HOUR: <item> n · …` (the session's one-off spends) and
  * `ONE GATHERER FEEDS <n>.`, from `selectFoodParts`: IN − EATEN is WRKR's net.
  * Each name is a button to its WRKR row, or WAR for soldiers.
@@ -217,6 +218,12 @@ function FoodBlock({ onFoodJump, close }: { onFoodJump?: (t: FoodJump) => void; 
         <span class="visually-hidden">from</span> {name('gather', 'gatherers', p.counts.gatherers)}
         <Sep />
         {name('idle', 'idle', p.counts.idle)}
+        {p.counts.outposts > 0 && (
+          <>
+            <Sep />
+            {name('outposts', 'outposts', p.counts.outposts)}
+          </>
+        )}
       </p>
       <p data-food="eaten">
         EATEN {formatSheetRate(-p.eaten.total)} <span aria-hidden="true">→</span>

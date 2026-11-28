@@ -90,7 +90,8 @@ export function recruitScout(deps: ActionDeps): ActionResult {
   const s = current(deps);
   if (s.buildings.barracks.level < SCOUT_BARRACKS_LEVEL) return refuse('locked');
   if (s.soldiers.scouts >= getMaxScouts(s)) return refuse('at_capacity');
-  if (s.resources.workers < 1) return refuse('no_free_workers');
+  // A worker on a role or at an outpost (Story 6.3) is not free.
+  if (freeWorkers(s) < 1) return refuse('no_free_workers');
   if (s.resources.food < SCOUT_FOOD_COST) return refuse('cannot_afford');
   const next = recruitScoutFrom(s);
   return commit(deps, s, next === s ? s : recordManual(next, 'scout'));
@@ -101,7 +102,8 @@ export function recruitWarrior(deps: ActionDeps): ActionResult {
   const s = current(deps);
   if (s.buildings.barracks.level < WARRIOR_BARRACKS_LEVEL) return refuse('locked');
   if (s.soldiers.warriors >= getMaxWarriors(s)) return refuse('at_capacity');
-  if (s.resources.workers < 1) return refuse('no_free_workers');
+  // A worker on a role or at an outpost (Story 6.3) is not free.
+  if (freeWorkers(s) < 1) return refuse('no_free_workers');
   if (s.resources.food < WARRIOR_FOOD_COST) return refuse('cannot_afford');
   const next = recruitWarriorFrom(s);
   return commit(deps, s, next === s ? s : recordManual(next, 'warrior'));

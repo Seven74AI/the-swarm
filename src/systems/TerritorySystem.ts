@@ -4,6 +4,7 @@ import type { RefusalReason } from '../actions/result';
 
 const GRID = 8;
 
+/** Territory income a second, for the whole colony (Story 6.3: no longer per worker). */
 export interface TerritoryBonuses {
   food: number;
   stone: number;
@@ -11,7 +12,7 @@ export interface TerritoryBonuses {
   wood: number;
 }
 
-/** No territory income (Story 6.2: until outposts, Story 6.3, claimed land brings in nothing by itself). */
+/** No territory income: no worker is posted (Story 6.3). */
 const NO_BONUSES: TerritoryBonuses = Object.freeze({ food: 0, stone: 0, nectar: 0, wood: 0 });
 
 /** The tiles claimed: `territory.ownedTiles` is this count, never kept on its own (Story 6.2). */
@@ -98,10 +99,78 @@ export function frontier(s: GameState): Tile[] {
   return s.mapTiles.filter((t) => t.discovered && !t.claimed && t.type !== TileType.ENEMY_NEST && neighbours(t.x, t.y).some((n) => s.mapTiles[n].claimed));
 }
 
+/** Workers posted to a tile (Story 6.3). */
+export const postedOn = (t: Tile): number => t.posted ?? 0;
+
+/** Every worker posted to an outpost (Story 6.3): out of the free pool, out of the nest. */
+export function postedWorkers(s: GameState): number {
+  let n = 0;
+  for (const t of s.mapTiles) n += postedOn(t);
+  return n;
+}
+
+/** The outposts: workers posted, and the tiles that have any (WRKR's `OUTPOSTS <n> WORKERS ON <n> TILES`). */
+export function outposts(s: GameState): { readonly workers: number; readonly tiles: number } {
+  let workers = 0;
+  let tiles = 0;
+  for (const t of s.mapTiles) {
+    const n = postedOn(t);
+    if (n > 0) {
+      workers += n;
+      tiles += 1;
+    }
+  }
+  return { workers, tiles };
+}
+
+/** Workers posted to meadows: they bring in food (the food block names them, starvation spares them). */
+export function meadowWorkers(s: GameState): number {
+  let n = 0;
+  for (const t of s.mapTiles) if (territoryBalance.yields[t.type]?.resource === 'food') n += postedOn(t);
+  return n;
+}
+
+export type PostRefusal = Extract<RefusalReason, 'locked' | 'unavailable' | 'no_free_workers' | 'at_capacity' | 'none_assigned'>;
+
 /**
- * TerritorySystem: territory income. Pure logic, no DOM. Story 6.2 removed
- * the old "every worker × every claimed tile" bonus; outposts (Story 6.3)
- * bring the land's income back, from the workers posted to it.
+ * Why `delta` workers can't be posted to (x, y) now (negative: called back),
+ * or null. Only a claimed tile other than home with something to bring in
+ * takes an outpost; steps are whole; never past `outpostCap`.
+ */
+export function postRefusal(s: GameState, x: number, y: number, delta: number): PostRefusal | null {
+  if (x < 0 || x >= GRID || y < 0 || y >= GRID) return 'locked';
+  const tile = s.mapTiles[y * GRID + x];
+  if (!tile || !tile.claimed) return 'locked';
+  if (x === territoryBalance.home.x && y === territoryBalance.home.y) return 'locked';
+  if (!territoryBalance.yields[tile.type]) return 'unavailable';
+  if (!Number.isInteger(delta) || delta === 0) return 'unavailable';
+  const on = postedOn(tile);
+  if (delta < 0) return on < -delta ? 'none_assigned' : null;
+  if (on + delta > territoryBalance.outpostCap) return 'at_capacity';
+  const free = s.resources.workers - rolesAndPosts(s);
+  if (free < delta) return 'no_free_workers';
+  return null;
+}
+
+/** Workers on a job role or at an outpost (ResourceSystem's assigned count; read here so this file needs no import of it). */
+function rolesAndPosts(s: GameState): number {
+  const a = s.workersAssigned;
+  return a.gather + a.forage + a.tend + a.dig + a.guard + postedWorkers(s);
+}
+
+/** Post `delta` free workers to (x, y) (negative: back to the free pool). One spread write; unchanged when refused. */
+export function post(s: GameState, x: number, y: number, delta: number): GameState {
+  if (postRefusal(s, x, y, delta) !== null) return s;
+  const index = y * GRID + x;
+  const tiles = [...s.mapTiles];
+  tiles[index] = { ...tiles[index], posted: postedOn(tiles[index]) + delta };
+  return { ...s, mapTiles: tiles };
+}
+
+/**
+ * TerritorySystem: territory income. Pure logic, no DOM. Claimed land brings
+ * in nothing by itself (Story 6.2); each worker posted to an outpost brings in
+ * its terrain's yield a second (Story 6.3).
  */
 export class TerritorySystem {
   /** Check if two tiles are adjacent (8-directional: orthogonal + diagonal). */
@@ -110,8 +179,20 @@ export class TerritorySystem {
     return Math.abs(x1 - x2) <= 1 && Math.abs(y1 - y2) <= 1;
   }
 
-  /** Territory income, per worker (the shape `computeResourceRates` reads): none until outposts (Story 6.3). */
-  getBonuses(_state: GameState): TerritoryBonuses {
-    return NO_BONUSES;
+  /** Territory income a second, for the whole colony (the shape `computeResourceRates` reads): the outposts' yields. */
+  getBonuses(state: GameState): TerritoryBonuses {
+    let food = 0;
+    let wood = 0;
+    let stone = 0;
+    for (const t of state.mapTiles) {
+      const n = postedOn(t);
+      const y = n > 0 && t.claimed ? territoryBalance.yields[t.type] : undefined;
+      if (!y) continue;
+      const v = n * y.perWorkerPerSec;
+      if (y.resource === 'food') food += v;
+      else if (y.resource === 'wood') wood += v;
+      else stone += v;
+    }
+    return food === 0 && wood === 0 && stone === 0 ? NO_BONUSES : { food, wood, stone, nectar: 0 };
   }
 }

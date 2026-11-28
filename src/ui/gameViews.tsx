@@ -111,14 +111,13 @@ export function gameViews(d: GameViewDeps): ShellViews {
               d.jump.jump('phase_indicator');
               if (fix === 'room_jobs') openRoomJobs(d.sheets, d.actions);
             }}
-            // A name in the food block opens its row (Story 9.12): WRKR's Gather row, WRKR, or WAR for soldiers.
-            onFoodJump={(target) =>
-              target === 'soldiers'
-                ? d.jump.jump('soldier_panel')
-                : target === 'gather'
-                  ? d.jump.jump('worker_assignment', '[data-role="gather"]')
-                  : d.jump.jump('worker_assignment')
-            }
+            // A name in the food block opens its row (Story 9.12): WRKR's Gather row, WRKR, WAR for soldiers, MAP for outposts (Story 6.3).
+            onFoodJump={(target) => {
+              if (target === 'soldiers') return d.jump.jump('soldier_panel');
+              if (target === 'outposts') return d.jump.jump('map_panel');
+              if (target === 'gather') return d.jump.jump('worker_assignment', '[data-role="gather"]');
+              d.jump.jump('worker_assignment');
+            }}
           />
         </Panel>
         {/* Outside the panel: shown whenever writes fail, in any phase (Story 2.2). */}
@@ -151,7 +150,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
       wrkr: (
         <>
           <Panel id="worker_assignment" domId="worker-assignment" class="panel worker-assignment-panel">
-            <WorkersTab actions={d.actions} />
+            <WorkersTab actions={d.actions} onOpenMap={() => d.jump.jump('map_panel')} />
           </Panel>
           <Panel id="food_display" domId="food-display" class="panel food-display-panel">
             <FoodStock />

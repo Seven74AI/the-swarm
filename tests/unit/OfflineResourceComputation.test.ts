@@ -75,7 +75,8 @@ describe('computeResourceRates', () => {
 
     expect(rates10.foodProducedPerSec).toBeGreaterThan(rates5.foodProducedPerSec);
     expect(rates10.woodPerSec).toBeGreaterThan(rates5.woodPerSec);
-    expect(rates10.stonePerSec).toBeGreaterThan(rates5.stonePerSec);
+    // Story 6.3: territory income is the colony's (its outposts'), not each worker's.
+    expect(rates10.stonePerSec).toBe(rates5.stonePerSec);
   });
 
   it('rates are pure — same state → same rates', () => {

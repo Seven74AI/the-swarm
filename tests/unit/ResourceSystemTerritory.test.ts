@@ -66,10 +66,11 @@ describe('ResourceSystem territory bonuses', () => {
         result = system.tick(result, bonuses);
       }
 
-      // All three should be positive after enough ticks
+      // All three should be positive after enough ticks: whole units plus the carried fraction (Story 2.5).
+      // Story 6.3: the bonuses are the colony's income a second, no longer per worker.
       expect(result.resources.food).toBeGreaterThan(0);
-      expect(result.resources.stone).toBeGreaterThan(0);
-      expect(result.resources.nectar).toBeGreaterThan(0);
+      expect(result.resources.stone + result.resourceRemainder.stone).toBeGreaterThan(0);
+      expect(result.resources.nectar + result.resourceRemainder.nectar).toBeGreaterThan(0);
     });
 
     it('zero bonuses produce no extra resources', () => {

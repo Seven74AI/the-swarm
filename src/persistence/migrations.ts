@@ -1047,6 +1047,17 @@ function migrateV46toV47(data: SaveData): SaveData {
   return { ...data, version: 47, gameState: { ...gs, territory: { ...territory, ownedTiles } } as unknown as GameState };
 }
 
+/**
+ * v47 → v48 (Story 6.3): outposts. Every map tile gets `posted: 0`; no
+ * worker was posted before, so the free pool is unchanged.
+ */
+function migrateV47toV48(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const tiles = Array.isArray(gs.mapTiles) ? (gs.mapTiles as Record<string, unknown>[]) : [];
+  const mapTiles = tiles.map((t) => ({ ...t, posted: 0 }));
+  return { ...data, version: 48, gameState: { ...gs, mapTiles } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1094,6 +1105,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   44: migrateV44toV45,
   45: migrateV45toV46,
   46: migrateV46toV47,
+  47: migrateV47toV48,
 };
 
 /**
