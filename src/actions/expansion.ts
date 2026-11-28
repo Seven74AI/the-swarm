@@ -1,6 +1,7 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { MAX_ACTIVE_EXPEDITIONS, launchExpedition } from '../systems/ExpeditionSystem';
+import { claim, claimRefusal } from '../systems/TerritorySystem';
 
 const GRID = 8;
 
@@ -16,13 +17,15 @@ export function startExpedition(deps: ActionDeps, scouts: number, warriors: numb
 }
 
 /** Claim a discovered map tile next to owned territory. */
+/**
+ * Claim the tile at (x, y) (Story 6.2, FR48): revealed, next to the land,
+ * not an enemy nest, for its food and wood. Refusals explain themselves:
+ * `hidden`, `already_owned`, `not_adjacent`, `cannot_afford`, `locked` (a nest
+ * or off the map).
+ */
 export function claimTile(deps: ActionDeps, x: number, y: number): ActionResult {
   const s = current(deps);
-  const tile = x >= 0 && x < GRID && y >= 0 && y < GRID ? s.mapTiles[y * GRID + x] : undefined;
-  if (!tile || !tile.discovered) return refuse('locked');
-  if (tile.claimed) return refuse('already_owned');
-  // claimTile mutates what it is given: hand it a copy of the parts it writes.
-  const draft = { ...s, mapTiles: [...s.mapTiles], territory: { ...s.territory } };
-  if (!deps.territorySystem.claimTile(x, y, draft)) return refuse('not_adjacent');
-  return commit(deps, s, draft);
+  const why = claimRefusal(s, x, y);
+  if (why) return refuse(why);
+  return commit(deps, s, claim(s, x, y));
 }

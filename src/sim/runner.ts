@@ -252,6 +252,8 @@ export class SimRunner {
         return this.actions.setAutomation(move.verb, move.on);
       case 'setRoomJob':
         return this.actions.setRoomJob(move.from, move.to);
+      case 'claimTile':
+        return this.actions.claimTile(move.x, move.y);
     }
   }
 

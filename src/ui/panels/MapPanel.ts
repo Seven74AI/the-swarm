@@ -83,7 +83,7 @@ export class MapPanel {
 
     // Always update summary, even without canvas context
     if (this.summary) {
-      this.summary.textContent = `Territory: ${state.territory.ownedTiles} tiles`;
+      this.summary.textContent = `Territory: ${state.mapTiles.filter((t) => t.claimed).length} tiles`;
     }
 
     if (!this.canvas || !this.ctx) return;

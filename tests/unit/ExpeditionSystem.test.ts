@@ -138,7 +138,7 @@ describe('ExpeditionSystem', () => {
   });
 
   describe('resolveExpedition', () => {
-    it('on success, adds loot, returns soldiers, and discovers tiles', () => {
+    it('on success, adds loot and returns soldiers; it claims no tile', () => {
       // Guarantee full success (roll >= 0.21 for risk=0.01)
       const exp = { id: 'e1', scouts: 2, warriors: 1, destination: 'forest_tile', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
       state.expeditions = [exp];
@@ -159,8 +159,8 @@ describe('ExpeditionSystem', () => {
       expect(result.soldiers.warriors).toBeGreaterThanOrEqual(0);
       // Casualties may occur even on low-risk expeditions (RNG-dependent)
       expect(result.soldiers.totalKilled).toBeGreaterThanOrEqual(0);
-      // Tiles discovered on success
-      expect(result.territory.ownedTiles).toBeGreaterThan(0);
+      // Story 6.2: an expedition no longer counts tiles as owned (only claims do; Story 6.5 reveals real ones).
+      expect(result.territory.ownedTiles).toBe(state.territory.ownedTiles);
       // Resources never go negative
       expect(result.resources.food).toBeGreaterThanOrEqual(0);
       expect(result.resources.wood).toBeGreaterThanOrEqual(0);

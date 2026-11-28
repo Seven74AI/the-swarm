@@ -16,6 +16,7 @@ export const REFUSAL_TEXT: Record<RefusalReason, string> = {
   no_soldiers: 'NO SOLDIERS',
   not_ready: 'NOT READY YET',
   not_adjacent: 'NOT NEXT TO YOUR TERRITORY',
+  hidden: 'NOT REVEALED YET',
   unknown_id: 'UNKNOWN',
   unavailable: 'NOT AVAILABLE',
   starving: 'THE COLONY IS STARVING',

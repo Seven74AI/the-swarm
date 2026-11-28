@@ -489,8 +489,9 @@ export interface ResourceRemainder {
  */
 export function createEmptyMap(): Tile[] {
   const tiles: Tile[] = [];
-  for (let x = 0; x < 8; x++) {
-    for (let y = 0; y < 8; y++) {
+  // Row by row, the `y * 8 + x` index every system reads (Story 6.2).
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
       tiles.push({ x, y, type: TileType.EMPTY, discovered: false, claimed: false });
     }
   }

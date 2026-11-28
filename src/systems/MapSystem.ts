@@ -1,14 +1,9 @@
 import { TileType, type GameState, type Tile } from '../state/GameState';
 import { rngStream, type RngStream } from '../utils/rng';
+import { territoryBalance } from '../data/balance/territory';
 
-/** Weighted tile distribution for map generation. */
-const TILE_WEIGHTS: [TileType, number][] = [
-  [TileType.EMPTY, 30],
-  [TileType.FOREST, 25],
-  [TileType.MOUNTAIN, 15],
-  [TileType.MEADOW, 20],
-  [TileType.ENEMY_NEST, 10],
-];
+/** Weighted tile distribution for map generation (`data/balance/territory.ts`, Story 6.2). */
+const TILE_WEIGHTS: [TileType, number][] = (Object.entries(territoryBalance.weights) as [TileType, number][]);
 
 const TOTAL_WEIGHT = TILE_WEIGHTS.reduce((sum, [, w]) => sum + w, 0);
 

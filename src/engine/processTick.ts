@@ -1,3 +1,5 @@
+import { settleHome } from '../systems/TerritorySystem';
+import { PHASE_ORDER, Phase } from '../phases/phases';
 import { advanceIntruder } from '../systems/Intruders';
 import type { GameState } from '../state/GameState';
 import type { EventSink } from './events';
@@ -51,6 +53,8 @@ export function processTick(
   if (state.mapTiles.length > 0 && state.mapTiles.every((t) => t.type === 'empty' && !t.discovered)) {
     workingState = mapSystem.generateMap(workingState, undefined, rng);
   }
+  // Expansion's starting ground (Story 6.2): the home tile, once, whenever a colony in Expansion or later has none.
+  workingState = settleHome(workingState, PHASE_ORDER.indexOf(workingState.phase as Phase) >= PHASE_ORDER.indexOf(Phase.EXPANSION));
 
   const bonuses = territorySystem.getBonuses(workingState);
   let newState = resourceSystem.tick(workingState, bonuses, dtSec, skipDeterministicResources, events);
