@@ -139,6 +139,8 @@ export interface GameState {
     roomsByHand: number;
     /** Auto-dig bought (Story 9.5): the diggers press DIG on their own. */
     auto: boolean;
+    /** Sharper mandibles level (Story 9.19, save v41): each adds to the player's own DIG presses. Reset by prestige. */
+    mandibles: number;
   };
   /**
    * Room jobs (Story 9.14, save v38): rooms by job, never more in total than
@@ -551,7 +553,7 @@ export function createInitialState(): GameState {
     battlesLost: 0,
     nextEnemy: peekEnemy(rngFromSeed(DEFAULT_SEED), 0).type as EnemyType,
     soldierPipeline: { count: 0, progress: 0 },
-    dig: { roomsDug: 0, progress: 0, carry: 0, roomsByHand: 0, auto: false },
+    dig: { roomsDug: 0, progress: 0, carry: 0, roomsByHand: 0, auto: false, mandibles: 0 },
     roomJobs: { jobs: { gallery: 0, pantry: 0, larder: 0 }, fresh: 0 },
     starvation: { ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
     foodLostAtLimit: 0,

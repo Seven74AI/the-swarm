@@ -16,7 +16,8 @@ import { combatBalance } from '../data/balance/combat';
 import { MAX_SHIP_LEVEL, canAffordShipCost, getShipCost } from './SpaceshipSystem';
 import { OFFLINE_RESEARCH_ID, canStartProject, getAssignedResearchers, getProjectStatus, getProjects } from './ResearchSystem';
 import { canBuildParticleLab, getParticleLabCost, isParticleLabOpen } from './ResourceConversionSystem';
-import { canBuyAutoDig, getAutoDigCost, isAutoDigOpen } from './Dig';
+import { mandibleBalance } from '../data/balance/mandibles';
+import { canBuyAutoDig, canBuyMandibles, getAutoDigCost, getMandibleCost, isAutoDigOpen, isMandiblesOpen } from './Dig';
 import {
   AUTOMATION_BUILDINGS,
   RESEARCHES,
@@ -41,7 +42,7 @@ export type ActionIntent =
   | { readonly action: 'buyUpgrade'; readonly id: string }
   | { readonly action: 'buyBuilding'; readonly id: BuildingType }
   | { readonly action: 'buyMutation'; readonly id: string }
-  | { readonly action: 'upgradeWeapon' | 'upgradeArmor' | 'buildShip' | 'upgradeShip' | 'buildParticleLab' | 'buyAutoDig' }
+  | { readonly action: 'upgradeWeapon' | 'upgradeArmor' | 'buildShip' | 'upgradeShip' | 'buildParticleLab' | 'buyAutoDig' | 'buyMandibles' }
   | { readonly action: 'startResearch'; readonly id: ResearchProjectId }
   | { readonly action: 'researchAutomation'; readonly id: ResearchType }
   | { readonly action: 'buildAutomation'; readonly id: AutomationBuildingType };
@@ -199,6 +200,17 @@ function defOf(ref: ItemRef): ItemDef {
         target: () => 'AUTO-DIG',
         intent: () => ({ action: 'buyAutoDig' }),
       };
+    case 'mandibles':
+      return {
+        panel: 'building_panel',
+        name: 'Sharper mandibles',
+        open: isMandiblesOpen,
+        cost: (s) => nonZero({ ...getMandibleCost(s.dig.mandibles ?? 0) }),
+        affordable: canBuyMandibles,
+        verb: () => 'BUY',
+        target: (s) => `SHARPER MANDIBLES LV.${(s.dig.mandibles ?? 0) + 1}`,
+        intent: () => ({ action: 'buyMandibles' }),
+      };
     case 'research': {
       const def = getProjects().find((p) => p.id === ref.id);
       return {
@@ -292,6 +304,9 @@ export function itemEffects(s: GameState, ref: ItemRef): ItemEffects | null {
       const def = MUTATIONS.find((m) => m.id === ref.id);
       return def ? positives(def.effects) : null;
     }
+    case 'mandibles':
+      // Story 9.19: the dig points a level adds to each of the player's own presses.
+      return (s.dig.mandibles ?? 0) < mandibleBalance.maxLevel ? { pressPoints: mandibleBalance.perLevel } : {};
     case 'research':
       return ref.id === OFFLINE_RESEARCH_ID ? { offlineEfficiencyPoints: OFFLINE_EFFICIENCY_STEP_POINTS } : null;
     default:
@@ -316,6 +331,7 @@ export function listItems(): ItemRef[] {
     { kind: 'ship' },
     { kind: 'particle_lab' },
     { kind: 'autodig' },
+    { kind: 'mandibles' },
   ];
 }
 

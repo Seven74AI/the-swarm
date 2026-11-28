@@ -5,6 +5,7 @@ import { MS_PER_SEC, PERCENT } from '../data/constants';
 import { automationBalance } from '../data/balance/automation';
 import { Phase } from '../phases/phases';
 import { crowdedPercent, getCrowding } from './Crowding';
+import { mandibleBalance } from '../data/balance/mandibles';
 
 /**
  * DIG (Story 9.2, FR55): the dig state is `state.dig` (`roomsDug`, `progress`
@@ -27,6 +28,39 @@ export function roomCost(roomsDug: number): number {
  */
 export function pressChunk(s: GameState): number {
   return digBalance.pressPoints + Math.floor(digBalance.pressPointsPerDigger * s.workersAssigned.dig * getCrowding(s).multiplier);
+}
+
+/**
+ * The dig points one of the player's own presses adds (Story 9.19): the chunk
+ * plus the sharper mandibles. Auto-dig's presses use `pressChunk` alone.
+ */
+export function ownPressPoints(s: GameState): number {
+  return pressChunk(s) + mandibleBalance.perLevel * Math.max(0, Math.floor(s.dig.mandibles ?? 0));
+}
+
+/** Stone for mandible level `level + 1` (Story 9.19). */
+export function getMandibleCost(level: number): { readonly stone: number } {
+  return { stone: Math.floor(mandibleBalance.baseCost * mandibleBalance.costMultiplier ** Math.max(0, level)) };
+}
+
+/** The mandibles card is on sale: from Colony on, after enough rooms by hand, below the last level. */
+export function isMandiblesOpen(s: GameState): boolean {
+  return s.phase !== Phase.EGG_LAYING && s.dig.roomsByHand >= mandibleBalance.offerAfterRooms && (s.dig.mandibles ?? 0) < mandibleBalance.maxLevel;
+}
+
+export function canBuyMandibles(s: GameState): boolean {
+  return isMandiblesOpen(s) && s.resources.stone >= getMandibleCost(s.dig.mandibles ?? 0).stone;
+}
+
+/** Buy one mandible level: the stone goes, presses dig more. Unchanged when it can't be bought. */
+export function buyMandibles(s: GameState): GameState {
+  if (!canBuyMandibles(s)) return s;
+  const level = s.dig.mandibles ?? 0;
+  return {
+    ...s,
+    resources: { ...s.resources, stone: s.resources.stone - getMandibleCost(level).stone },
+    dig: { ...s.dig, mandibles: level + 1 },
+  };
 }
 
 /** Dig points the diggers dig a second on their own (Tunnels speed them up, Story 4.7; crowding slows them, Story 9.13). */
@@ -99,9 +133,9 @@ export function addDigPoints(s: GameState, points: number): GameState {
   };
 }
 
-/** One DIG press: its chunk of dig points, and the stone for the dirt dug (whole stone, the fraction kept). */
+/** One DIG press of the player's own: its chunk of dig points (mandibles included), and the stone for the dirt dug (whole stone, the fraction kept). */
 export function digPress(s: GameState): GameState {
-  const chunk = pressChunk(s);
+  const chunk = ownPressPoints(s);
   const exact = s.resourceRemainder.stone + chunk / digBalance.pointsPerStone;
   const stone = Math.floor(exact);
   const withStone: GameState = {
@@ -145,7 +179,7 @@ export function nextRoom(s: GameState): NextRoom {
     progress,
     cost,
     percent: Math.min(PERCENT - 1, Math.floor((progress * PERCENT) / cost)),
-    presses: Math.max(1, Math.ceil(left / pressChunk(s))),
+    presses: Math.max(1, Math.ceil(left / ownPressPoints(s))),
     timeLeftMs: rate > 0 ? Math.ceil((Math.max(0, left - s.dig.carry) / rate) * MS_PER_SEC) : null,
     auto: s.dig.auto,
     crowdedPercent: crowdedPercent(s),

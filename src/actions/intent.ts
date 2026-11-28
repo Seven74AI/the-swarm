@@ -15,6 +15,7 @@ export interface IntentTargets {
   upgradeShip(): ActionResult;
   buildParticleLab(): ActionResult;
   buyAutoDig(): ActionResult;
+  buyMandibles(): ActionResult;
   startResearch(id: Extract<ActionIntent, { action: 'startResearch' }>['id']): ActionResult;
   researchAutomation(id: Extract<ActionIntent, { action: 'researchAutomation' }>['id']): ActionResult;
   buildAutomation(id: Extract<ActionIntent, { action: 'buildAutomation' }>['id']): ActionResult;
@@ -51,6 +52,8 @@ export function performIntent(actions: IntentTargets, intent: ActionIntent): Act
       return actions.buildParticleLab();
     case 'buyAutoDig':
       return actions.buyAutoDig();
+    case 'buyMandibles':
+      return actions.buyMandibles();
     case 'startResearch':
       return actions.startResearch(intent.id);
     case 'researchAutomation':

@@ -4,7 +4,8 @@ import { getAssignedWorkers, getUpgradeCost, upgradeRefusal, type WorkerRole } f
 import { freeWorkers, moveWorkers as move, roleCount, stepRole as step, type MoveSource } from '../systems/Workforce';
 import type { RoleId } from '../data/content/roles';
 import { recordManual } from '../systems/AutomationTargets';
-import { buyAutoDig as buyAuto, canBuyAutoDig, digPress, isAutoDigOpen } from '../systems/Dig';
+import { buyAutoDig as buyAuto, buyMandibles as buyMandibleLevel, canBuyAutoDig, canBuyMandibles, digPress, isAutoDigOpen, isMandiblesOpen } from '../systems/Dig';
+import { mandibleBalance } from '../data/balance/mandibles';
 import { feedBrood, feedRefusal } from '../systems/Brood';
 import { applyRoomJob, roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { Phase } from '../phases/phases';
@@ -66,6 +67,19 @@ export function buyAutoDig(deps: ActionDeps): ActionResult {
   if (!isAutoDigOpen(s)) return refuse(s.dig.auto ? 'already_owned' : 'locked');
   if (!canBuyAutoDig(s)) return refuse('cannot_afford');
   return commit(deps, s, buyAuto(s));
+}
+
+/**
+ * Buy a level of sharper mandibles (Story 9.19, FR67): stone only; each of the
+ * player's own DIG presses then digs more. Refused before it is offered, at the
+ * last level (`max_level`) or without the stone.
+ */
+export function buyMandibles(deps: ActionDeps): ActionResult {
+  const s = current(deps);
+  if ((s.dig.mandibles ?? 0) >= mandibleBalance.maxLevel) return refuse('max_level');
+  if (!isMandiblesOpen(s)) return refuse('locked');
+  if (!canBuyMandibles(s)) return refuse('cannot_afford');
+  return commit(deps, s, buyMandibleLevel(s));
 }
 
 /**

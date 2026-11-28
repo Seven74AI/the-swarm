@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { defaultPolicy, type SimMove } from '../../src/sim/policy';
+import { defaultPolicy, wantsMandibles, type SimMove } from '../../src/sim/policy';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { goalFor } from '../../src/phases/transitions';
 import { getNextAction } from '../../src/systems/NextAction';
-import { getAutoDigCost } from '../../src/systems/Dig';
+import { getAutoDigCost, nextRoom, roomCost } from '../../src/systems/Dig';
 import { automationBalance } from '../../src/data/balance/automation';
 
 function deepFreeze<T>(o: T): T {
@@ -134,5 +134,43 @@ describe('defaultPolicy', () => {
     for (const m of defaultPolicy(s, { taps: 3 })) {
       if (m.kind === 'intent') expect(m.intent.action).not.toMatch(/prestige|decision/i);
     }
+  });
+});
+
+describe('sharper mandibles (Story 9.19)', () => {
+  // A Colony nest that is full (it needs a room), dug by hand far enough for the card, with stone to spare.
+  function digging(over: { taps?: number; auto?: boolean; roomsDug?: number } = {}): { s: GameState; taps: number } {
+    const base = createInitialState();
+    const rooms = over.roomsDug ?? 60;
+    const s: GameState = {
+      ...base,
+      phase: Phase.COLONY,
+      // Stone for a mandible level but short of auto-dig, so the policy isn't saving for auto-dig.
+      resources: { ...base.resources, workers: 50, nestCapacity: 50, stone: getAutoDigCost().stone - 1, food: 1_000 },
+      dig: { ...base.dig, roomsDug: rooms, roomsByHand: rooms, auto: over.auto ?? false },
+    };
+    return { s, taps: over.taps ?? 20 };
+  }
+
+  it('buys a level on a look where it digs by hand and the next room is more presses away than the look has taps', () => {
+    const { s, taps } = digging();
+    expect(nextRoom(s).presses).toBeGreaterThan(taps);
+    expect(wantsMandibles(s, { taps })).toBe(true);
+  });
+
+  it('never on a look without taps, with auto-dig on or about to be bought, or with a free room', () => {
+    const { s } = digging();
+    expect(wantsMandibles(s, { taps: 0 })).toBe(false);
+    expect(wantsMandibles(digging({ auto: true }).s, { taps: 20 })).toBe(false);
+    const autoDigOpen = { ...s, dig: { ...s.dig, roomsByHand: Math.max(s.dig.roomsByHand, automationBalance.autoDig.unlockAfterRoomsByHand) }, resources: { ...s.resources, stone: Math.max(s.resources.stone, getAutoDigCost().stone) } };
+    expect(wantsMandibles(autoDigOpen, { taps: 20 })).toBe(false);
+    const roomy = { ...s, resources: { ...s.resources, nestCapacity: s.resources.workers * 10 } };
+    expect(wantsMandibles(roomy, { taps: 20 })).toBe(false);
+  });
+
+  it("not while the next room is within this look's taps", () => {
+    const { s } = digging();
+    const near = { ...s, dig: { ...s.dig, progress: roomCost(s.dig.roomsDug) - 1 } };
+    expect(wantsMandibles(near, { taps: nextRoom(near).presses })).toBe(false);
   });
 });

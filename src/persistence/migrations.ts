@@ -955,6 +955,14 @@ function migrateV39toV40(data: SaveData): SaveData {
   return { ...data, version: 40, gameState: { ...gs, roomJobs: { ...rj, jobs }, foodLostAtLimit: lost } as unknown as GameState };
 }
 
+/** v40 → v41 (Story 9.19): sharper mandibles, at level 0. */
+function migrateV40toV41(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const dig = (gs.dig ?? {}) as Record<string, unknown>;
+  const mandibles = typeof dig.mandibles === 'number' && Number.isFinite(dig.mandibles) ? Math.max(0, Math.floor(dig.mandibles)) : 0;
+  return { ...data, version: 41, gameState: { ...gs, dig: { ...dig, mandibles } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -995,6 +1003,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   37: migrateV37toV38,
   38: migrateV38toV39,
   39: migrateV39toV40,
+  40: migrateV40toV41,
 };
 
 /**

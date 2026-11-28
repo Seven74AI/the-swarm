@@ -18,6 +18,7 @@ import { PhaseLine, phaseClass } from './shell/GoalMeter';
 import type { ConfirmSettings } from './primitives/HoldToConfirm';
 import { NestPrimary } from './nest/NestPrimary';
 import { AutoDigCard } from './build/AutoDigCard';
+import { MandiblesCard } from './build/MandiblesCard';
 import { NestSceneArea } from './nest/NestSceneArea';
 import { openRoomJobs } from './sheets/RoomJobSheet';
 import { ClickPowerCard } from './nest/ClickPowerCard';
@@ -176,6 +177,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
           <Panel id="building_panel" tag="section" domId="building-panel" class="build-section building-panel">
             <BuildingCards buy={(id) => d.actions.buyBuilding(id)} />
             <AutoDigCard buy={() => d.actions.buyAutoDig()} />
+            <MandiblesCard buy={() => d.actions.buyMandibles()} />
           </Panel>
           <Panel id="research_panel" tag="section" domId="research-panel" class="build-section research-panel">
             <ResearchCards

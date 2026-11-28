@@ -16,7 +16,7 @@ import type { AutomationVerb } from '../data/content/automation';
 import { automationCount, isAutomationActive, isAutomationShown, maxAutomationTarget } from '../systems/AutomationTargets';
 import { getEffects } from '../systems/BuildingSystem';
 import { feedRefusal, freeRooms } from '../systems/Brood';
-import { canBuyAutoDig } from '../systems/Dig';
+import { canBuyAutoDig, canBuyMandibles, nextRoom } from '../systems/Dig';
 
 /**
  * One move of the simulated player (Story 3.7, AR15). Each names the action
@@ -189,6 +189,20 @@ function needsRoom(s: GameState): boolean {
   return s.resources.workers + s.resources.eggs + s.resources.larvae >= nestCapacity(s);
 }
 
+
+/**
+ * Sharper mandibles (Story 9.19): bought, a level a look, only on a look where
+ * the player is digging by hand (it has taps and the nest is short of room),
+ * while auto-dig is neither on nor about to be bought, and only when the next
+ * room is more presses away than the look has taps (an early check-in is
+ * thousands of presses, more than any Colony room: the spec's "one check-in"
+ * would never buy, so the look is the yardstick).
+ */
+export function wantsMandibles(s: GameState, turn: PolicyTurn): boolean {
+  if (turn.taps <= 0 || s.dig.auto || canBuyAutoDig(s) || !needsRoom(s) || !canBuyMandibles(s)) return false;
+  return nextRoom(s).presses > turn.taps;
+}
+
 /**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
@@ -203,6 +217,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   const moves: SimMove[] = [...layAutomation(s), ...roomJobMoves(s)];
   // Auto-dig (Story 9.5): bought as soon as it can be; from then on the diggers dig and the player stops pressing DIG.
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
+  if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
   // The player's presses FEED larvae into free rooms (Story 9.4), else go to DIG while the nest is short of room
   // (Story 9.2), else to LAY EGG while the goal needs workers.
   if (turn.taps > 0 && feedRefusal(s) === null) moves.push({ kind: 'feed', taps: Math.min(turn.taps, freeRooms(s)) });
