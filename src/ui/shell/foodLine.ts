@@ -9,8 +9,15 @@
  * whole numbers once they reach 100.
  */
 export function foodLineDecimals(production: number, upkeep: number): number {
-  return Math.max(Math.abs(production), Math.abs(upkeep)) < 100 ? 1 : 0;
+  let dec = Math.max(Math.abs(production), Math.abs(upkeep)) < 100 ? 1 : 0;
+  // Never round a real gap away (#494): add decimals, up to MAX_DECIMALS, until the rounded parts differ as the rates do.
+  const real = Math.sign(production - upkeep);
+  while (dec < MAX_DECIMALS && real !== 0 && Math.sign(Math.round(production * 10 ** dec) - Math.round(upkeep * 10 ** dec)) !== real) dec += 1;
+  return dec;
 }
+
+/** The finest the food line ever shows: a thousandth of food a second. */
+const MAX_DECIMALS = 3;
 
 /**
  * The net WRKR shows, scaled by its precision (`10 ** foodLineDecimals`): the
