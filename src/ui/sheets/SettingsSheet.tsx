@@ -143,6 +143,8 @@ const ROWS: readonly ChoiceRow[] = [
     ],
   }),
   row({ key: 'keyboardShortcuts', title: 'KEYBOARD SHORTCUTS', options: ON_OFF }),
+  // Story 9.25: the first-time lines.
+  row({ key: 'tips', title: 'TIPS', options: ON_OFF }),
 ];
 
 const SHORTCUT_NAMES: Readonly<Record<ShortcutId, string>> = {

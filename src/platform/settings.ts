@@ -8,16 +8,16 @@
  * `SETTINGS_VERSION` here.
  *
  * Version 2 (Story 1.12) added `coachMarksSeen`; version 3 (Story 1.27) added
- * `keyBindings`. Older versions in `READABLE_VERSIONS` are read field by
+ * `keyBindings`; version 4 (Story 9.25) added `tips`. Older versions in `READABLE_VERSIONS` are read field by
  * field, so an older file keeps its values and gets each new field's default.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals-core';
 import type { Capabilities } from './capabilities';
 
 export const SETTINGS_KEY = 'the_swarm_settings';
-export const SETTINGS_VERSION = 3;
+export const SETTINGS_VERSION = 4;
 /** Stored versions this build can read; each missing field takes its default. */
-const READABLE_VERSIONS: readonly number[] = [1, 2, SETTINGS_VERSION];
+const READABLE_VERSIONS: readonly number[] = [1, 2, 3, SETTINGS_VERSION];
 
 /** `os` follows the device's reduced-motion preference. */
 export type ReducedMotionSetting = 'os' | 'on' | 'off';
@@ -76,6 +76,8 @@ export interface Settings {
   readonly keyBindings: KeyBindings;
   /** Concepts whose coach mark was shown and dismissed (Story 1.12): each shows once, ever. */
   readonly coachMarksSeen: readonly string[];
+  /** First-time lines (Story 9.25): on by default; off, no tip is written and none is marked seen. */
+  readonly tips: boolean;
 }
 
 /** Allowed hold-to-confirm durations, in ms. */
@@ -102,6 +104,7 @@ export function defaultSettings(capabilities: Capabilities): Settings {
     keyboardShortcuts: true,
     keyBindings: DEFAULT_KEY_BINDINGS,
     coachMarksSeen: NO_CONCEPTS,
+    tips: true,
   });
 }
 
@@ -147,6 +150,7 @@ const VALID: { readonly [K in keyof Settings]: (v: unknown) => boolean } = {
   keyboardShortcuts: isBoolean,
   keyBindings: isBindingMap,
   coachMarksSeen: isConceptList,
+  tips: isBoolean,
 };
 
 /** The stored form of a valid field: whole ms, key maps merged onto `base`, concept lists without repeats, frozen. */

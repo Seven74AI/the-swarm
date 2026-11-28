@@ -315,6 +315,8 @@ export interface GameState {
    */
   lifetime: {
     revealsSeen: string[];
+    /** First-time lines already written (Story 9.25, save v46): each tip is told once per save; prestige keeps them. */
+    tipsSeen?: string[];
     /**
      * The phases a run has moved out of (Story 5.6, FR32, save v34): `commit`
      * adds each one, prestige keeps the list. Phase Skip never starts a run
@@ -595,7 +597,7 @@ export function createInitialState(): GameState {
     victoryAchieved: false,
     phaseGoal: null,
     decision: { open: null, nextSpawnSessionMs: null },
-    lifetime: { revealsSeen: [], phasesCompleted: [] },
+    lifetime: { revealsSeen: [], phasesCompleted: [], tipsSeen: [] },
     spaceship: {
       level: 0,
       fuel: 0,

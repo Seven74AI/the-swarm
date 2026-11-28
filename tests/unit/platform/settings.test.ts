@@ -53,6 +53,7 @@ describe('settings store (Story 1.10)', () => {
       keyboardShortcuts: true,
       keyBindings: DEFAULT_KEY_BINDINGS,
       coachMarksSeen: [],
+      tips: true,
     });
   });
 
@@ -295,5 +296,15 @@ describe('settings store (Story 1.10)', () => {
         expect(store.settings.value.keyBindings).toEqual(DEFAULT_KEY_BINDINGS);
       }
     });
+  });
+});
+
+describe('TIPS (Story 9.25)', () => {
+  it('a settings file from before tips keeps its values and gets tips on', () => {
+    const storage = memoryStore();
+    storage.setItem(SETTINGS_KEY, JSON.stringify({ version: 3, settings: { sound: true } }));
+    const store = createSettingsStore({ storage, capabilities: caps() });
+    expect(store.settings.value.sound).toBe(true);
+    expect(store.settings.value.tips).toBe(true);
   });
 });

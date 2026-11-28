@@ -1,3 +1,5 @@
+import { dueTips } from '../systems/Tips';
+import type { TipId } from '../data/content/tips';
 import { starveOrder } from '../systems/Starvation';
 import type { IntruderKind, IntruderTarget } from '../data/content/intruders';
 import { intruderBalance } from '../data/balance/intruders';
@@ -128,6 +130,13 @@ export const selectFoodLimitLine = computed<string>(() => {
 /** Room jobs (Story 9.14): counts by job and the rooms never assigned. */
 export const selectRoomJobs = slice('roomJobs');
 export const selectRoomsDug = computed(() => gameState.value.dig.roomsDug);
+/** The first-time lines due now (Story 9.25): conditions met, not yet told. Keeps its reference while the list reads the same. */
+let lastDue: readonly TipId[] = [];
+export const selectDueTips = computed<readonly TipId[]>(() => {
+  const next = dueTips(gameState.value);
+  if (next.length !== lastDue.length || next.some((id, i) => id !== lastDue[i])) lastDue = next;
+  return lastDue;
+});
 /** The starve order in force (Story 9.24): as they come until the mess hall is built. */
 export const selectStarveOrder = computed(() => starveOrder(gameState.value));
 /**

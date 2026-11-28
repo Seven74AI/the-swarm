@@ -1,3 +1,4 @@
+import type { TipId } from '../data/content/tips';
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { EventQueue } from '../engine/events';
@@ -27,6 +28,18 @@ export function continuePhase(deps: ActionDeps): ActionResult {
  * `lifetime.revealsSeen`, so that phase's reveal can be skipped from now on
  * (in this run after prestige, and in every later one).
  */
+/**
+ * A first-time line was written (Story 9.25): record it in `lifetime.tipsSeen`,
+ * so it is never told again in this save. Only the tip writer calls it, once
+ * the line is in the chronicle.
+ */
+export function markTipSeen(deps: ActionDeps, id: TipId): ActionResult {
+  const s = current(deps);
+  const seen = s.lifetime?.tipsSeen ?? [];
+  if (seen.includes(id)) return refuse('already_owned');
+  return commit(deps, s, { ...s, lifetime: { ...s.lifetime, tipsSeen: [...seen, id] } });
+}
+
 export function markRevealSeen(deps: ActionDeps, phase: Phase): ActionResult {
   const s = current(deps);
   const seen = s.lifetime?.revealsSeen ?? [];
