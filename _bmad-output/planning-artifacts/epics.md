@@ -212,6 +212,7 @@ UX-DR49: Dig feel: each press a crunch, a small shake (none under reduced motion
 UX-DR50: Resource sheet verdict line: the first line names the worst state (`FOOD LASTS 14M`, `NEST FULL · 3 LARVAE WAIT`, `EVERYTHING IS GROWING`) with a runway (`LASTS <t>` when falling, `FULL IN <t>` when a limit exists); tapping it opens the screen that fixes it (never on its own); a `SINCE <time>` line shows what changed since the sheet was last opened.
 UX-DR51: Resource sheet food block (from Colony): `FOOD IN +n/S ← gatherers n · idle n`, `EATEN −n/S → workers n · soldiers n`, `SPENT THIS HOUR: <item> n · …`, `ONE GATHERER FEEDS <n>.`; each name opens its role row or WAR; controls that add an eater show its food cost (`+0.75/S EATEN`).
 UX-DR52 (batch 3): Nest close-up: a full-screen overlay of the nest scene, opened by a tap on the scene (not the brood) or `VIEW NEST`; each part (queen, brood, workers chamber, room groups by job, intruder, finds) is a labelled button whose facts show in a bottom panel; `CLOSE` in the thumb zone, Escape closes; never stacked on a sheet; no horizontal scroll at 320 px.
+UX-DR53 (Epic 6): The Expansion ending: an overlay of at most 5 min (the map fills with the colony's colour tile by tile, the scene pulls back, closing lines), skippable after its first line, once per save, a still sequence under reduced motion; then a sheet with PRESTIGE NOW and ON TO THE STARS.
 
 ### FR Coverage Map
 
@@ -264,12 +265,12 @@ FR44: Epic 8 - Countable-ant nest scene (full version, MVP by owner decision 202
 FR45: Epic 1 - Tab bar ≤ 5, primary action, hold-repeat, steppers
 FR46: Epic 1 - Decision sheet with paused timer
 FR47: Epic 1 - Desktop columns and keyboard shortcuts
-FR48: Epic 6 - Territory on mobile (post-MVP)
-FR49: Epic 6 - Ships and planets on mobile (post-MVP)
-FR50: Epic 6 - Entropy tuning (post-MVP)
-FR51: Epic 6 - Expansion ending and victory; Epic 7 - Transcendence as a prestige loop (post-MVP)
+FR48: Epic 6 - Territory on mobile (Stories 6.2–6.6)
+FR49: Epic 7 - Ships and planets on mobile
+FR50: Epic 7 - Entropy tuning
+FR51: Epic 6 - Expansion ending and victory (Stories 6.9–6.11); Epic 7 - Transcendence as a prestige loop
 FR52: Epic 7 - Legacy balance for the second run (post-MVP)
-FR53: Epic 6 - Phase 4–5 depth and units (post-MVP)
+FR53: Epic 6 - Phase 4 depth and units (Stories 6.1, 6.2, 6.7, 6.8, 6.13); Epic 7 - Phase 5
 FR54: Epic 9 - Session shape (sim schedule, Story 9.1; tuning, Story 9.9 and batch 2)
 FR55: Epic 9 - DIG (Story 9.2)
 FR56: Epic 9 - NEXT ROOM progress (Story 9.3)
@@ -289,7 +290,7 @@ FR69: Epic 9 - Mess hall starvation order (Story 9.24)
 FR70: Epic 9 - First-time lines and milestones (Stories 9.25–9.26)
 FR71: Epic 9 - Nest close-up (Story 9.27)
 
-NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13: Epic 2 · NFR12: Epic 3 · NFR11: Epic 8 · UX-DR47–UX-DR52: Epic 9
+NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13: Epic 2 · NFR12: Epic 3 · NFR11: Epic 8 · UX-DR47–UX-DR52: Epic 9 · UX-DR44, UX-DR45 (map, expeditions), UX-DR53: Epic 6
 
 ## Epic List
 
@@ -317,13 +318,13 @@ Phases 1–3 each meet the depth bar, and Combat meets the combat interest bar.
 Prestige wipes the run except LP, Legacy upgrades, lifetime stats and the victory record (#192), and old saves migrate.
 **FRs covered:** FR28, FR29, FR30, FR31, FR32
 
-### Epic 6: Expansion, the main game, and the victory (post-MVP, placeholder)
-Expansion is the main game (weeks 2–6), playable one-handed, meets the depth bar and ends in the victory (GDD decisions #64–#65). Stories are written by the run-all-stories session (decision #67).
-**FRs covered:** FR48, FR49, FR50, FR53
+### Epic 6: Expansion, the main game, and the victory
+Expansion is the main game (weeks 2–6), playable one-handed, meets the depth bar and ends in the victory (GDD decisions #64–#65). Stories 6.1–6.13, written by the run-all-stories session (decision #67).
+**FRs covered:** FR33 (win), FR48, FR51 (the ending), FR53 (Phase 4)
 
 ### Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
 About 4 optional weeks after the victory; Transcendence (about week 10) is a replayable prestige loop (decision #66). Stories are written by the run-all-stories session (decision #67).
-**FRs covered:** FR51, FR52 (FR33's win moves to Epic 6)
+**FRs covered:** FR49, FR50, FR51 (Transcendence as a prestige loop), FR52, FR53 (Phase 5)
 
 ### Epic 8: Each phase looks and sounds like itself
 Phases 1–3 each have their own palette, glyphs, sounds and a living countable-ant nest.
@@ -1877,9 +1878,325 @@ So that every phase is played at least once.
 
 **Covers:** FR32
 
-## Epic 6: Expansion, the main game, and the victory (post-MVP, placeholder)
+## Epic 6: Expansion, the main game, and the victory
 
-Expansion is the main game: about 5 weeks of check-ins (weeks 2–6), playable one-handed in portrait, meeting the depth bar, and ending in the victory (GDD decisions #64–#65; the GDD's E6 in `gdds/gdd-the-swarm-2026-11-20/epics.md` lists its stories at a high level). Covers FR33 (win), FR48, FR53 (Phase 4) and UX-DR44. The owner no longer waits for an MVP playtest: the run-all-stories session writes these stories with `gds-correct-course` and `gds-create-epics-and-stories` (decision #67). Until then, the Phase 4–5 legacy panels stay hosted in FRONT → MAP and STARS (Story 1.25).
+Expansion is the main game: weeks 2–6 of check-ins (about 5 weeks), playable one-handed in portrait, meeting the depth bar, and ending in the victory (GDD decisions #64–#65). Written by the run-all-stories session (decision #67, 2026-11-28) after Epic 9 shipped.
+
+**Where it starts (the code on 2026-11-28).** The surface exists but can't be played: no tile is ever claimed, so every claim is refused (`TerritorySystem.claimTile` needs a claimed neighbour, and nothing sets the first); expeditions last seconds and only bump `territory.ownedTiles` without revealing a tile; territory income is `0.5 × every worker × every claimed tile` a second (about 750 wood/s from one forest tile at 1,500 workers); FRONT → MAP is the vanilla `MapPanel` canvas, which never redraws; Expansion has no decision event, building, beat or research of its own; its goal is 5,000 workers and 5,000 food; and the simulated player has no Expansion move, so its post-week check-ins last 10 s (gate 3, #507). The victory is still set at Transcendence.
+
+**The binding rule (GDD *Difficulty Curve*, decisions #64–#66):** for the *Session Shape* player, Expansion ends in weeks 5–7 (days 29–49; target day 42), with the ending sequence (≤ 5 min) and the victory; its check-ins have a median of 90–120 s, a decision in every one, and none idle. Every story that changes balance keeps gates 1 and 2 and the first-week bounds (Stories 9.16, 9.18, 9.28) and asks for the `pnpm sim` verdicts before and after; every story that adds an Expansion action adds the simulated player's move for it, through the same intent. Order: measure first (6.1), make the surface playable (6.2–6.6), give it its choices (6.7–6.8), its goal and ending (6.9–6.11), its look (6.12), then tune (6.13).
+
+### Story 6.1: The pacing report measures the main game and the endgame
+
+As the developer,
+I want `pnpm sim` to play past the first week and judge Phases 4–6 against their targets,
+So that every Epic 6 and Epic 7 story is measured against the weeks it must fill.
+
+**Acceptance Criteria:**
+
+**Given** `pacingTargets` (`src/data/balance/pacing.ts`)
+**When** the Phase 4–6 targets are added
+**Then** `phases` gains Expansion (finish on days 29–49, target day 42) and Space (finish, which is Transcendence reached, on days 57–77, target day 70), as data from the GDD *Difficulty Curve* (decisions #64–#66); Transcendence gets no finish row (it is a loop); `PhaseTarget` is extended with an optional post-week check-in target (median 90–120 s, every check-in with a decision), set for Expansion and Space; no number is restated in a test
+**And** `pacingReportDefaults.days` becomes at least 77; the first-week schedule's steady check-ins after day 7 are unchanged
+
+**Given** the report
+**When** it runs to its default length
+**Then** it prints, for Expansion and Space, the day each was entered and ended, its played and real time, and a verdict (FAST, ok, SLOW, open) against its window, plus per phase the check-in median, the share with a decision and the idle check-ins; gate 3 is judged over every check-in after day 7 to the end of the run
+**And** the "Later phases (no GDD target in the MVP)" section is replaced by these rows; a phase never reached reads `not reached`, never a pass
+
+**Given** CI
+**When** the sim tests run
+**Then** the default 77-day run is not part of CI; the sim tests use a reduced `days` and assert invariants only; `pnpm sim --days <n>` still works
+
+**Given** the report today
+**When** this story lands
+**Then** its PR prints the current verdicts as the epic's baseline (nothing is tuned here)
+
+**Covers:** FR65 (Phases 4–6), FR53 · #507 (measured)
+
+### Story 6.2: The surface can be claimed
+
+As a player entering Expansion,
+I want my nest to stand on the map and the tiles around it to be there to claim,
+So that the surface is a place I can grow into.
+
+**Acceptance Criteria:**
+
+**Given** Expansion is entered (CONTINUE from Combat) or a save already in Expansion or later loads
+**When** the map is ready
+**Then** the home tile (named in `data/balance/territory.ts`, near the map's centre) is claimed and revealed with its eight neighbours, once (a numbered save migration fixes saves already past Combat); `territory.ownedTiles` is derived from `mapTiles` (claimed count), never counted on its own
+**And** the map stays generated from the run's seeded stream, and `createEmptyMap` uses the same `y*8+x` index as `MapSystem` (the E2E seeds that copy it migrate in the same PR)
+
+**Given** the tile table
+**When** it moves to data
+**Then** terrain weights, yields and risks live in `data/balance/territory.ts`, names and lines in `data/content/territory.ts`; the yield unit is whole resources a second per worker posted (FR53's per-tick ambiguity resolved as per second, the unit the code applies); forest yields wood, meadow food, mountain stone, empty nothing, and an enemy-nest tile can't be claimed (raided in Story 6.6)
+**And** until Story 6.3, claimed tiles bring in nothing: the old "every worker × every tile" territory bonus goes in this story (so claiming can't flood a stock)
+
+**Given** a revealed, unclaimed, non-nest tile next to a claimed one
+**When** the player claims it (`actions.claimTile`, `Result`)
+**Then** it costs a claim price that rises with the tiles owned (food and wood, `data/balance/`), the tile becomes claimed, its neighbours are revealed, and `claimTile` no longer mutates its input (one spread write); refusals explain themselves (`not_adjacent`, `hidden`, `cannot_afford`, `already_owned`, `locked` for a nest)
+
+**Given** the simulated player in Expansion
+**When** it looks
+**Then** it claims the best affordable frontier tile through the same intent, and the report prints tiles owned per day
+
+**Covers:** FR48, FR53 (units) · Pillar 1
+
+### Story 6.3: Outposts put workers on the land
+
+As a player with claimed tiles,
+I want to post workers to each tile so it brings in its resource,
+So that splitting the workforce across the surface is the skill of Expansion.
+
+**Acceptance Criteria:**
+
+**Given** a claimed tile other than home
+**When** the player posts workers to it (`actions.postWorkers(tile, delta)`, `Result`; a stepper in the tile's peek from Story 6.4, a row per outpost until then)
+**Then** posted workers leave the free pool, each brings in its terrain's yield a second (Story 6.2's unit), up to a per-tile cap (`outpostCap` in `data/balance/territory.ts`); posted workers count for upkeep and **not** for nest crowding (they live on the surface: a relief valve that costs their work in the nest)
+**And** the state stores posted workers per tile (`mapTiles[i].posted`, a numbered save migration adds 0); invariant (property test): posted + role + free workers equals the worker count, and no resource ever becomes fractional
+
+**Given** the yields
+**When** territory income is computed
+**Then** it comes only from posted workers, through the same rates offline (any step length gives the same income); the resource sheet's food block names outposts where meadows bring food (Story 9.12); starvation's death order (Story 9.16) treats workers posted to a non-food tile as non-food roles and those on a meadow as food bringers
+
+**Given** WRKR
+**When** Expansion is open
+**Then** one line shows `OUTPOSTS <n> WORKERS ON <n> TILES` with a jump to MAP
+
+**Given** the simulated player
+**When** workers are free and a claimed tile is under its cap
+**Then** it posts them through the same intent, by the colony's scarcest resource; gates 1 and 2 still pass (before and after verdicts in the PR)
+
+**Covers:** FR48 · Pillar 3 (allocation) · Pillar 1
+
+### Story 6.4: FRONT → MAP works one-handed
+
+As a player on a phone,
+I want the map to be a grid of tiles I tap to look at, with the actions in a sheet,
+So that a mis-tap never spends anything and every tile is reachable with a thumb.
+
+**Acceptance Criteria:**
+
+**Given** FRONT → MAP in Expansion
+**When** it renders
+**Then** it is a Preact view (ADR 0004, replacing the vanilla `MapPanel` canvas) reading only `select*` selectors: an 8×8 grid of 40 px tiles with 2 px gaps, each a button labelled with its terrain and state (claimed with posted workers, frontier, hidden `?`), and with only home's neighbours revealed `SEND SCOUTS TO SEE.` (UX-DR44)
+**And** the E2E specs keep their hooks where they still apply (`[data-tile]`, `[data-x]`, `[data-y]`) or migrate in the same PR
+
+**Given** a tap on a tile
+**When** it lands
+**Then** it selects the tile (inverse video) and opens a peek sheet with its terrain, yield, risk and the actions available for it, listed from a table (CLAIM and the outpost stepper now; Story 6.5 adds EXPEDITION, Story 6.6 adds RAID), each with its price or reason; a tap never commits; tapping another tile retargets; the selected tile sits at least 16 px above the sheet; FRONT's primary is hidden while the peek is open
+
+**Given** a content width below 352 px
+**When** the map overflows
+**Then** tiles stay 40 px, the map pans, and a `[◂ ▸ ▴ ▾]` pan control appears (no drag needed); a Playwright spec at 360×512 and at 320 px shows no horizontal page scroll and every tile reachable
+
+**Given** the map's look
+**When** it draws
+**Then** it uses the Expansion palette and code-drawn terrain glyphs in the line glyph set (ADR 0042: forest, meadow, mountain, empty, enemy nest, home), never colour alone
+
+**Covers:** FR48 · UX-DR44 · FR43 (terrain glyphs)
+
+### Story 6.5: Expeditions go somewhere and come back with news
+
+As a player planning a check-in,
+I want to send a party to a tile and have it come back later with what it found,
+So that each check-in starts with results and ends with a plan.
+
+**Acceptance Criteria:**
+
+**Given** a hidden or revealed tile
+**When** the player sends an expedition to it (EXPEDITION in the tile's peek, with steppers for scouts and warriors bounded by those held; Barracks caps how many can be recruited)
+**Then** it takes real time scaled by the distance from the nearest claimed tile (minutes to hours, `data/balance/territory.ts`), uses one of the three slots, and the MAP primary reads `3 of 3 out · back in 14m` when they are full (UX-DR45)
+**And** the expedition stores its target tile and end time (a numbered save migration moves in-flight expeditions from their `destination` string to a tile); catch-up resolves it with the same formula, seeded by the expedition's id, for any step length
+
+**Given** an expedition returns
+**When** it resolves
+**Then** it reveals its target and the tiles around it (`discoverTiles` reveals real tiles and no longer touches `ownedTiles`), applies its loot on return with no tap (NFR14: whole amounts of its terrain's resource, and the 10% space drops kept, so void crystals, antimatter and dark matter are still first produced in Expansion; never silk, chitin or venom), and may lose scouts or warriors by its risk (Walls and warriors cut it, within a floor and a ceiling)
+**And** a result sheet shows success / partial / failure, losses, loot and tiles revealed (UX-DR45); while away, the return summary counts them in one line
+
+**Given** the simulated player
+**When** a slot is free and a hidden tile borders the claimed land
+**Then** it sends a party through the same intent, and the report prints expeditions per day and tiles revealed; the no-catch-22 test still passes
+
+**Covers:** FR48, FR37 · UX-DR45 · Pillar 2
+
+### Story 6.6: Enemy nests hold the best ground
+
+As a player with an army,
+I want to raid the enemy nests on the map,
+So that Combat's soldiers have work in Expansion and the best tiles cost a fight.
+
+**Acceptance Criteria:**
+
+**Given** a revealed enemy-nest tile next to a claimed tile
+**When** the player raids it with combat soldiers (RAID in its peek; `actions.raidNest(tile)`, `Result`)
+**Then** the raid is a battle through the existing battle system against a nest enemy, its type shown before the raid (Story 4's traits), its strength growing with the nests taken (`nestsTaken` in state, a numbered save migration adds 0); losses cost soldiers as in Combat, and a won raid makes the tile claimed, with loot (combat drops and the tile's resource)
+**And** a taken nest tile has a higher outpost yield and cap than any plain tile (the best ground), so raiding competes with claiming
+
+**Given** the map's seed
+**When** the map is generated
+**Then** one enemy nest at the far edge is the rival queen's nest (in state, generated with the map), the strongest fight in Expansion, raidable only once the nests next to it are taken
+
+**Given** the simulated player
+**When** a raid's matchup favours its army (`assessMatchup`, as in Combat)
+**Then** it raids through the same intent; Story 4.4's army trade-off still holds in Combat
+
+**Covers:** FR48 · Pillar 2 · Pillar 4
+
+### Story 6.7: Expansion has its own buildings
+
+As a player in Expansion,
+I want buildings that serve the surface,
+So that every check-in has something worth buying that competes for the same stocks.
+
+**Acceptance Criteria:**
+
+**Given** BUILD in Expansion
+**When** it renders
+**Then** at least four new purchasables open (data in `data/balance/buildings.ts` and `data/content/buildings.ts`): a **Waystation** (raises `outpostCap`), a **Trail Network** (shortens expedition times), a **Watchtower** (cuts expedition and raid risk), and a **Granary** (raises the food limit by tiles owned); levels and costs in the surface's own stocks (wood, stone and food the outposts bring in)
+
+**Given** the depth bar (`tests/unit/depthBar.test.ts`)
+**When** it judges Expansion
+**Then** its "own currencies" for Expansion are the stocks the outposts bring in (a recorded decision: Expansion's first-produced currencies are only the 10% space drops, so the Colony rule would count nothing); the test changes in this PR; none of the four is strictly dominant, and every price is payable from what Expansion produces before its guard (the no-catch-22 test covers Expansion)
+
+**Given** the critical path (`data/content/criticalPath.ts`)
+**When** Expansion's row is rewritten
+**Then** it lists the new buildings in an order that serves the goal, and the next-action rule suggests them
+
+**Given** the simulated player
+**When** one is affordable
+**Then** it buys through the same intent; verdicts before and after in the PR
+
+**Covers:** FR53 (Phase 4 depth), FR7 · Pillar 4
+
+### Story 6.8: Expansion has its own decisions and its story
+
+As a player in the main game,
+I want events and beats of Expansion's own,
+So that the surface tells a story and asks me things the nest never did.
+
+**Acceptance Criteria:**
+
+**Given** decision events (`data/content/decisions.ts`)
+**When** Expansion is open
+**Then** at least three new events fire only in Expansion — a **border raid** on an outpost (send soldiers, or lose that outpost's yield for a while), a **migrating herd** (post workers to hunt it for food now, or let it pass), a **rival scouts' trail** (follow it to reveal tiles at risk to scouts, or cover it) — each with a cost on every choice (Pillar 4) and the same timer and offline rules as every event (never queued offline)
+
+**Given** narrative beats
+**When** the beat phases (`MVP_PHASES` in `data/content/narrative.ts`, and the depth bar's and reachability's phase lists) widen to Expansion
+**Then** Expansion has an entry beat and a near-goal beat (Story 4.9's shape), the phase reveal text matches, and the reachability test's ceiling reads Expansion's target from `pacingTargets`
+
+**Given** the depth bar
+**When** it runs for Expansion
+**Then** Phase 4 passes: at least 3 unique decision events, at least 4 competing purchasables (Story 6.7), the entry and near-goal beats, and the goal readout (the generic goal meter, from `transitions.ts`)
+
+**Covers:** FR53 (Phase 4 depth), FR19 · Pillar 2
+
+### Story 6.9: Winning the surface is Expansion's goal
+
+As a player deep in the main game,
+I want a clear finish: hold the surface and take the rival queen's nest,
+So that the five weeks build toward one moment.
+
+**Acceptance Criteria:**
+
+**Given** `EXPANSION_TO_SPACE` (`src/phases/transitions.ts`, the only guard source)
+**When** it is rewritten
+**Then** its conditions are a share of the map claimed, a worker floor, and the rival queen's nest taken (Story 6.6), values in `transitions.ts`; a test asserts the guard is unmet with any one condition missing; worker targets still rise along the phase order (Story 9.9's property); the reachability test passes for Expansion with no prestige
+
+**Given** the victory (decision #65)
+**When** the goal is met and the player taps CONTINUE
+**Then** the victory is recorded there (`victoryAchieved` and the `victory` event move from `SPACE_TO_TRANSCENDENCE` to this commit), the ending plays (Story 6.10), and the phase becomes Space; `SPACE_TO_TRANSCENDENCE` no longer sets the victory
+**And** the specs and copy that tie the victory to Transcendence migrate in this PR: `tests/e2e/transcendence-victory.spec.ts`, the unit tests `victoryRecord`, `phases`, `Transcendence.test.tsx`, `LogTab`, `phasesCompleted` and `migrations`, `LifetimeStats`' `TRANSCENDED` row (it reads `THE SURFACE WON`), and the v34 migration's phase inference stays as it was for old saves
+
+**Given** a save in Space or later with no victory recorded
+**When** it loads
+**Then** a numbered migration records the victory (it passed Expansion), with no ending replay; a save that won through Transcendence keeps its victory
+
+**Covers:** FR33 (win), FR51 · decision #65
+
+### Story 6.10: The ending
+
+As a player who just won the surface,
+I want an ending that feels like one,
+So that the main game closes.
+
+**Acceptance Criteria:**
+
+**Given** the victory commit (Story 6.9)
+**When** it lands
+**Then** an ending overlay (the overlay layer, ADR 0014; its own kind) plays in at most 5 minutes: the map fills with the colony's colour tile by tile, the scene pulls back, and lines close the story (copy in `data/content/`); it can be skipped at any point after its first line, plays once (`lifetime.endingSeen`, a numbered save migration sets it for saves that already won), and under reduced motion it is a still sequence of its lines
+
+**Given** the ending
+**When** it plays
+**Then** no sheet or decision opens over it (the overlay hold), the game keeps its state, and it passes axe and the spoken-tree check (Story 1.32)
+
+**Covers:** FR51 · UX-DR53
+
+### Story 6.11: After the victory, prestige or keep playing
+
+As a player who has won,
+I want to choose a new queen now or carry on into the endgame,
+So that the endgame stays optional.
+
+**Acceptance Criteria:**
+
+**Given** the ending is over
+**When** it closes
+**Then** a sheet offers **PRESTIGE NOW** (a new queen, with the LP this run earned) and **KEEP PLAYING** (the colony is already in Space, the optional endgame); LOG → LEGACY's lifetime stats show the victory and the day it came
+
+**Given** the prestige rule
+**When** a run has passed Expansion (its phase is Space or later this run)
+**Then** prestige is available in that run even if the building and lifetime thresholds are not met (a recorded decision; the GDD *Prestige and Reset Mechanics* section is updated in this PR); the victory record itself never unlocks it on a later run (it skips, unlocks or shortcuts nothing, GDD), and `prestigeCondition.test.ts` covers both
+
+**Covers:** FR51, FR28, FR31
+
+### Story 6.12: Expansion looks and sounds like itself
+
+As a player arriving on the surface,
+I want Expansion's icons and sounds to feel like a new place,
+So that the reveal is a reward (Pillar 2).
+
+**Acceptance Criteria:**
+
+**Given** Epic 8's Phase 4 assets
+**When** they are added
+**Then** every Expansion resource and building has a line glyph (ADR 0042; code-drawn, no outside asset; the terrain glyphs came in Story 6.4), the map, its peeks and the ending use the Expansion palette (`[data-phase="expansion"]`, ADR 0043), and the glyph count test covers them
+
+**Given** the sounds (ADR 0044)
+**When** Expansion's moments happen
+**Then** a claim, an expedition's return and a raid's result each have a synthesized cue in the game-feel table, within the rate limits and the mute rules
+
+**Covers:** FR43 (Phase 4), FR42 · Epic 8 (Phase 4)
+
+### Story 6.13: Tune Expansion to weeks 2–6
+
+As the developer,
+I want Expansion's values tuned together against the main game's targets,
+So that the five weeks pace right and every check-in is worth opening.
+
+**Acceptance Criteria:**
+
+**Given** the Expansion values in `data/balance/` (claim prices, expedition times, outpost caps and yields, raid strength, building costs, event rates) and `EXPANSION_TO_SPACE`'s targets
+**When** the agent tunes them against `pnpm sim` (default schedule and length, seeds 1–4)
+**Then** Expansion ends on days 29–49 (target 42), with the ending; after day 7 the median check-in is 90–120 s and every check-in offers a decision (gate 3, #507 folded in), and no check-in is idle
+**And** gates 1 and 2 and the first-week bounds (Stories 9.16, 9.18, 9.28) still pass
+
+**Given** Expansion's critical moments
+**When** the report judges them
+**Then** each has a lower and an upper bound in `pacingTargets`: food-critical check-ins in Expansion (at least one, at most a share), and no stretch with every expedition slot idle longer than one check-in
+**And** Colony's food-critical check-in (#532) and Colony's end margin past session 1 (#541) are restored if that can be done without breaking a gate, or reported again
+
+**Given** gate 3 can't be met by values alone
+**When** the agent tunes
+**Then** it may add Expansion purchasables or recurring decision events (decision #31), each listed in the PR with its pillar; if a window still can't be met, it keeps the closest result and files a `needs-triage` issue with the verdicts (never widening a window)
+
+**Given** the changes
+**When** CI runs
+**Then** the reachability test passes for every phase, no test hard-codes a tuned number, and the story file records the before and after report
+
+**Covers:** FR53, FR65 · #507, #532, #541
+
+**Done when (Epic 6):** every Epic 6 story is closed; Phase 4 passes the depth-bar checklist; every map action works on a 360×640 touch viewport; finishing Expansion always records the victory, plays the ending and offers prestige; and the Story 6.13 sim run ends Expansion in weeks 5–7 with every gate passing.
 
 ## Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
 
