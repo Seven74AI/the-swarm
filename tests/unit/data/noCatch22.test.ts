@@ -97,6 +97,9 @@ function probes(ref: ItemRef, phase: Phase): GameState[] {
     case 'autodig':
       // On sale once enough rooms were opened by hand (Story 9.5).
       return [{ ...s, dig: { ...s.dig, roomsByHand: 1_000, auto: false } }];
+    case 'mandibles':
+      // On sale once enough rooms were opened by hand (Story 9.19), each level probed.
+      return levels.map((l) => ({ ...s, dig: { ...s.dig, roomsByHand: 1_000, mandibles: l } }));
     case 'mutation':
       return [{ ...s, mutations: MUTATIONS.map((m) => ({ id: m.id, purchased: m.id !== ref.id })) }];
     case 'research': {

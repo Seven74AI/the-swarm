@@ -18,6 +18,8 @@ export type ItemRef =
   | { readonly kind: 'particle_lab' }
   /** Auto-dig (Story 9.5): one-off, on BUILD. */
   | { readonly kind: 'autodig' }
+  /** Sharper mandibles (Story 9.19): stone levels, on BUILD beside auto-dig. */
+  | { readonly kind: 'mandibles' }
   | { readonly kind: 'research'; readonly id: ResearchProjectId }
   | { readonly kind: 'auto_research'; readonly id: ResearchType }
   | { readonly kind: 'auto_building'; readonly id: AutomationBuildingType };

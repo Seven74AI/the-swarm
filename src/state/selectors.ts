@@ -53,7 +53,8 @@ import type { AutomationBlock, AutomationVerb } from '../data/content/automation
 import type { PrestigeUpgradeId } from '../data/prestigeTree';
 import { progressionBalance } from '../data/balance/progression';
 import { PERCENT } from '../data/constants';
-import { canBuyAutoDig, isAutoDigOpen, nextRoom, pressChunk, type NextRoom } from '../systems/Dig';
+import { canBuyAutoDig, canBuyMandibles, isAutoDigOpen, isMandiblesOpen, nextRoom, ownPressPoints, type NextRoom } from '../systems/Dig';
+import { mandibleBalance } from '../data/balance/mandibles';
 import { digBalance } from '../data/balance/dig';
 import { feedRefusal } from '../systems/Brood';
 import { resourceFlows, type ResourceFlows } from '../systems/ResourceFlows';
@@ -281,7 +282,8 @@ const selectFeedReason = computed<'phase' | 'ok' | FeedBlock>(() => {
  */
 export const selectDigHint = computed<string>(() => {
   const s = gameState.value;
-  const chunk = pressChunk(s);
+  // The player's own press (Story 9.19: mandibles included).
+  const chunk = ownPressPoints(s);
   const perPress = chunk / digBalance.pointsPerStone;
   if (feedRefusal(s) === null) return `chunk +${chunk} · tap the brood`;
   const stone = perPress >= 1 ? `${Math.floor(perPress)} stone` : `1 stone/${Math.ceil(1 / perPress)} digs`;
@@ -415,6 +417,13 @@ export const selectCanBuildParticleLab = computed(() => canBuildParticleLab(game
 export const selectAutoDigOpen = computed(() => isAutoDigOpen(gameState.value));
 export const selectCanBuyAutoDig = computed(() => canBuyAutoDig(gameState.value));
 export const selectAutoDigOn = computed(() => gameState.value.dig.auto);
+/** Sharper mandibles (Story 9.19): the level, whether the card shows (on sale, or bought to the last level), whether a level can be bought now. */
+export const selectMandibleLevel = computed(() => gameState.value.dig.mandibles ?? 0);
+export const selectMandiblesShown = computed(() => {
+  const s = gameState.value;
+  return isMandiblesOpen(s) || (s.dig.mandibles ?? 0) >= mandibleBalance.maxLevel;
+});
+export const selectCanBuyMandibles = computed(() => canBuyMandibles(gameState.value));
 
 /** Whether BUILD lists the building in this phase (Story 3.5). */
 export function selectBuildingUnlocked(id: BuildingType): ReadonlySignal<boolean> {

@@ -43,7 +43,7 @@ describe('NextRoomStrip', () => {
   });
 
   it('reads NEXT ROOM · AUTO-DIG ON once auto-dig is bought (Story 9.5)', () => {
-    gameState.value = { ...colony(4, 100), dig: { roomsDug: 1, progress: 100, carry: 0, roomsByHand: 3, auto: true } };
+    gameState.value = { ...colony(4, 100), dig: { roomsDug: 1, progress: 100, carry: 0, roomsByHand: 3, auto: true, mandibles: 0 } };
     const { container } = render(<NextRoomStrip />);
     expect(container.querySelector('[data-next-room]')!.getAttribute('data-auto-dig')).toBe('on');
     expect(container.querySelector('.next-room__label')!.textContent).toMatch(/^NEXT ROOM\s*·.*AUTO-DIG ON$/);
