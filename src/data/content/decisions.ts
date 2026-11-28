@@ -32,7 +32,11 @@ export type DecisionId =
   | 'wounded_return'
   | 'shed_shells'
   | 'envoy'
-  | 'scout_report';
+  | 'scout_report'
+  /** Story 6.8: Expansion's own. */
+  | 'border_raid'
+  | 'migrating_herd'
+  | 'rival_trail';
 export type IgnorePolicy = 'free' | 'costly' | 'unavoidable';
 
 /**
@@ -92,7 +96,9 @@ export type DecisionEffect =
   /** Lose a share of a stock, floored. */
   | { readonly kind: 'lose_percent'; readonly stock: DecisionStock; readonly percent: number }
   /** Discover up to `count` undiscovered map tiles, nearest the nest first. */
-  | { readonly kind: 'reveal_tiles'; readonly count: number };
+  | { readonly kind: 'reveal_tiles'; readonly count: number }
+  /** Story 6.8: the busiest outpost's workers come home (free); its yield stops until they are posted again. */
+  | { readonly kind: 'recall_outpost' };
 
 export interface DecisionChoiceDef {
   readonly id: string;
@@ -115,9 +121,10 @@ export interface DecisionDef {
   readonly timerMs?: number;
   /**
    * When the event may spawn, beyond its phase: `crowded` waits for crowding
-   * to bite (`crowdingBites`, Story 9.13).
+   * to bite (`crowdingBites`, Story 9.13); `outpost` for a worker at an
+   * outpost (Story 6.8).
    */
-  readonly spawnsWhen?: 'crowded';
+  readonly spawnsWhen?: 'crowded' | 'outpost';
   /** The event's name, upper case with a full stop (`OVERCROWDING.`, UX-DR42). */
   readonly title: string;
   /** The situation. */
@@ -135,7 +142,8 @@ const TIMER_MS = 30_000;
  * Story 4.5 (FR13, FR14): three events unique to each MVP phase, each with an
  * ignore policy (EXPERIENCE Flow 4: Beetle Sighting is costly, OVERCROWDING.
  * unavoidable). The pillar each serves and why neither choice is strictly
- * dominated is in the story's PR. Scout Report stays the Expansion and Space event.
+ * dominated is in the story's PR. Story 6.8 gives Expansion three of its own;
+ * Scout Report stays the Expansion and Space event.
  */
 export const DECISIONS: readonly DecisionDef[] = [
   // ─── Egg Laying ──────────────────────────────────────────────────────────
@@ -367,6 +375,89 @@ export const DECISIONS: readonly DecisionDef[] = [
         risk: { chance: 0.5, effects: [{ kind: 'lose_percent', stock: 'soldiers', percent: 20 }] },
       },
     ],
+  },
+  // ─── Expansion (Story 6.8) ───────────────────────────────────────────────
+  {
+    id: 'border_raid',
+    phases: [Phase.EXPANSION],
+    ignorePolicy: 'costly',
+    timerMs: TIMER_MS,
+    spawnsWhen: 'outpost',
+    title: 'BORDER RAID.',
+    situation: 'RAIDERS CREEP UP ON THE BUSIEST OUTPOST. ITS WORKERS CAN SEE THEM COMING.',
+    ignoreLine: 'THE OUTPOST FALLS: ITS WORKERS RUN HOME AND 10% OF THE FOOD IS TAKEN',
+    choices: [
+      {
+        id: 'defend',
+        label: 'SEND SOLDIERS',
+        costLine: '−3 SOLDIERS · THE OUTPOST HOLDS',
+        requires: { stock: 'soldiers', amount: 3 },
+        effects: [{ kind: 'add', stock: 'soldiers', amount: -3 }],
+      },
+      {
+        id: 'withdraw',
+        label: 'CALL THEM HOME',
+        costLine: 'NO ONE LOST · THE OUTPOST STANDS EMPTY UNTIL YOU POST AGAIN',
+        effects: [{ kind: 'recall_outpost' }],
+      },
+    ],
+    ignore: [{ kind: 'recall_outpost' }, { kind: 'lose_percent', stock: 'food', percent: 10 }],
+  },
+  {
+    id: 'migrating_herd',
+    phases: [Phase.EXPANSION],
+    ignorePolicy: 'free',
+    timerMs: TIMER_MS,
+    title: 'A MIGRATING HERD.',
+    situation: 'APHIDS IN THE THOUSANDS CROSS THE CLAIMED GROUND. THEY ARE FOOD, AND THEY ARE MOVING ON.',
+    ignoreLine: 'NOTHING HAPPENS',
+    choices: [
+      {
+        id: 'hunt',
+        label: 'HUNT IT',
+        costLine: '+400 FOOD · 1 IN 3: −3 WORKERS',
+        requires: { stock: 'workers', amount: 3 },
+        effects: [{ kind: 'add', stock: 'food', amount: 400 }],
+        risk: { chance: 1 / 3, effects: [{ kind: 'add', stock: 'workers', amount: -3 }] },
+      },
+      {
+        id: 'trail',
+        label: 'PICK OFF THE STRAGGLERS',
+        costLine: '+100 FOOD · −100 WOOD FOR TRAPS',
+        requires: { stock: 'wood', amount: 100 },
+        effects: [
+          { kind: 'add', stock: 'food', amount: 100 },
+          { kind: 'add', stock: 'wood', amount: -100 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rival_trail',
+    phases: [Phase.EXPANSION],
+    ignorePolicy: 'costly',
+    timerMs: TIMER_MS,
+    title: "THE RIVAL'S SCOUTS.",
+    situation: "A TRAIL OF THE RIVAL QUEEN'S SCOUTS CUTS ACROSS THE LAND. IT LEADS OUT, AND IT LEADS BACK.",
+    ignoreLine: 'THE RIVAL FINDS THE STORES: 10% OF THE FOOD IS TAKEN',
+    choices: [
+      {
+        id: 'follow',
+        label: 'FOLLOW IT',
+        costLine: 'UP TO 4 TILES · 1 IN 2: −1 SCOUT',
+        requires: { stock: 'scouts', amount: 1 },
+        effects: [{ kind: 'reveal_tiles', count: 4 }],
+        risk: { chance: 0.5, effects: [{ kind: 'add', stock: 'scouts', amount: -1 }] },
+      },
+      {
+        id: 'cover',
+        label: 'COVER IT',
+        costLine: '−300 STONE · THE TRAIL IS GONE',
+        requires: { stock: 'stone', amount: 300 },
+        effects: [{ kind: 'add', stock: 'stone', amount: -300 }],
+      },
+    ],
+    ignore: [{ kind: 'lose_percent', stock: 'food', percent: 10 }],
   },
   // ─── Expansion and Space ─────────────────────────────────────────────────
   {

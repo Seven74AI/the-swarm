@@ -27,7 +27,7 @@ import { BUILDING_UNLOCK_PHASE } from '../../src/data/content/buildings';
 /**
  * Story 4.11 (FR19, FR12, FR14; GDD Level Progression "Depth bar for a
  * complete phase"): each MVP phase is complete as a fact. For Egg Laying,
- * Colony and Combat:
+ * Colony, Combat and (Story 6.8) Expansion:
  * - at least 3 decision events unique to the phase;
  * - at least 4 purchasables competing for the phase's own currencies, none
  *   strictly dominant (helpers/choices.ts);
@@ -43,15 +43,24 @@ import { BUILDING_UNLOCK_PHASE } from '../../src/data/content/buildings';
 /** The depth bar (GDD decision 13). These are the bar, not balance. */
 const BAR = { decisionEvents: 3, purchasables: 4, enemyTypes: 3 } as const;
 
-/** Currencies first produced in `phase`: the stock the phase's purchases compete for. */
+/**
+ * Currencies first produced in `phase`: the stock the phase's purchases compete for. Expansion's are the stocks
+ * the outposts bring in (Story 6.7, decision #84): the only resources first produced there are the space drops.
+ */
 const currenciesOf = (phase: MvpPhase): string[] =>
-  (Object.keys(FIRST_PRODUCED_IN) as ProducedResource[]).filter((k) => FIRST_PRODUCED_IN[k] === phase);
+  phase === Phase.EXPANSION
+    ? [...new Set(Object.values(territoryBalance.yields).map((y) => y!.resource as string))]
+    : (Object.keys(FIRST_PRODUCED_IN) as ProducedResource[]).filter((k) => FIRST_PRODUCED_IN[k] === phase);
 
-/** The phase's purchasables that spend at least one of its own currencies. */
+/**
+ * The phase's purchasables that spend at least one of its own currencies. In Expansion, whose currencies the
+ * earlier phases already spend, only the purchasables that open in Expansion count (Story 6.7).
+ */
 function competingIn(phase: MvpPhase): ItemRef[] {
   const s = freshIn(phase);
   const own = new Set(currenciesOf(phase));
-  return purchasablesIn(phase, s).filter((ref) => Object.keys(itemCost(s, ref) ?? {}).some((k) => own.has(k)));
+  const opensHere = (ref: ItemRef) => phase !== Phase.EXPANSION || (ref.kind === 'building' && BUILDING_UNLOCK_PHASE[ref.id] === Phase.EXPANSION);
+  return purchasablesIn(phase, s).filter((ref) => opensHere(ref) && Object.keys(itemCost(s, ref) ?? {}).some((k) => own.has(k)));
 }
 
 /** A colony far past every goal: every condition of a phase's guard is met in it. */
@@ -124,27 +133,6 @@ describe.each(MVP_PHASES)('depth bar: %s (Story 4.11)', (phase) => {
       expect(rows.map((r) => r.getAttribute('data-condition'))).toEqual(goal.conditions.map((c) => c.id));
       for (const row of rows) expect(row.querySelector('[data-condition-value]')?.textContent?.length).toBeGreaterThan(0);
     });
-  });
-});
-
-/**
- * Story 6.7 (decision #84): Expansion's own currencies are the stocks the
- * outposts bring in, since the only resources first produced in Expansion are
- * the space drops (the Colony rule above would count nothing). Its own
- * purchasables are the ones that open in Expansion.
- */
-describe('depth bar: Expansion purchasables (Story 6.7)', () => {
-  const own = new Set<string>(Object.values(territoryBalance.yields).map((y) => y!.resource));
-  const s = freshIn(Phase.EXPANSION);
-  const items = purchasablesIn(Phase.EXPANSION, s).filter(
-    (ref) => ref.kind === 'building' && BUILDING_UNLOCK_PHASE[ref.id] === Phase.EXPANSION && Object.keys(itemCost(s, ref) ?? {}).some((k) => own.has(k)),
-  );
-
-  it(`has at least ${BAR.purchasables} purchasables competing for the outposts' stocks, none strictly dominant`, () => {
-    expect(items.length).toBeGreaterThanOrEqual(BAR.purchasables);
-    for (const a of items) {
-      for (const b of items) if (a !== b) expect(dominates(s, a, b), `${itemKey(a)} dominates ${itemKey(b)}`).toBe(false);
-    }
   });
 });
 

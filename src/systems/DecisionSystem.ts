@@ -1,3 +1,4 @@
+import { postedWorkers, recallBusiestOutpost, unpost } from './TerritorySystem';
 import type { EventSink } from '../engine/events';
 import { crowdedPercent } from './Crowding';
 import type { GameState, OpenDecision } from '../state/GameState';
@@ -124,7 +125,10 @@ export function isOvercrowded(state: GameState): boolean {
 
 /** Whether `def` may spawn in this state, beyond its phase (Story 4.5: OVERCROWDING. needs a crowded nest). */
 export function isEligible(state: GameState, def: DecisionDef): boolean {
-  return def.spawnsWhen !== 'crowded' || isOvercrowded(state);
+  if (def.spawnsWhen === 'crowded') return isOvercrowded(state);
+  // Story 6.8: a border raid needs an outpost with workers to raid.
+  if (def.spawnsWhen === 'outpost') return postedWorkers(state) > 0;
+  return true;
 }
 
 /** How much of a decision stock the colony holds. */
@@ -172,14 +176,16 @@ function removeWorkers(state: GameState, count: number, floor: number, fromRole?
     left -= off;
   }
   const jobs = JOB_ORDER.reduce((a, j) => a + assigned[j], 0);
-  // Free workers cover what is left first; the roles give up only the rest.
-  let owed = Math.max(0, jobs - (have - lost));
+  // Free workers cover what is left first; the roles give up only the rest, then the outposts (Story 6.3:
+  // posted + role + free stays the worker count).
+  let owed = Math.max(0, jobs + postedWorkers(state) - (have - lost));
   for (const j of JOB_ORDER) {
     const off = Math.min(owed, assigned[j]);
     assigned[j] -= off;
     owed -= off;
   }
-  return { ...state, resources: { ...state.resources, workers: have - lost }, workersAssigned: assigned };
+  const out = { ...state, resources: { ...state.resources, workers: have - lost }, workersAssigned: assigned };
+  return owed > 0 ? unpost(out, owed) : out;
 }
 
 /** Set a stock to `value` (whole, ≥ 0); eggs and larvae move their pipeline with them. */
@@ -246,6 +252,8 @@ function applyEffect(state: GameState, e: DecisionEffect, floor: number): GameSt
     }
     case 'reveal_tiles':
       return revealTiles(state, e.count);
+    case 'recall_outpost':
+      return recallBusiestOutpost(state);
   }
 }
 

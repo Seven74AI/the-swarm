@@ -123,8 +123,11 @@ describe('the sheet shows what each choice costs or risks', () => {
           } else if (e.kind === 'lose_percent') {
             expect(c.costLine, where).toContain(`${MINUS}${e.percent}%`);
             expect(mentions(c.costLine, e.stock), where).toBe(true);
-          } else {
+          } else if (e.kind === 'reveal_tiles') {
             expect(c.costLine, where).toContain(`${e.count}`);
+          } else {
+            // Story 6.8: a recall says the outpost stands empty.
+            expect(c.costLine, where).toMatch(/OUTPOST/);
           }
         }
       }
