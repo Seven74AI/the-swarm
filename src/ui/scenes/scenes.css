@@ -296,3 +296,9 @@
 :root[data-reduced-motion="true"] .nest-svg__puff {
   display: none;
 }
+
+/* A find in the newest room (Story 9.22): a small accent diamond, no motion. */
+.nest-svg__find {
+  fill: var(--color-accent);
+  stroke: none;
+}

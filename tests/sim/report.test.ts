@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -570,5 +570,17 @@ describe('phase targets follow the first-week Difficulty Curve (Story 9.1)', () 
     });
     expect(judgeSpan(ended(0), colony).realTime).toBe('fast');
     expect(judgeSpan(ended(2), colony).realTime).toBe('ok');
+  });
+});
+
+describe('finds per day (Story 9.22)', () => {
+  it("each day's finds are what its check-ins added to the running count", async () => {
+    const { findsPerDay } = await import('../../src/sim/report');
+    const day = 24 * HOUR_MS;
+    const ins = [checkIn(0, { startMs: 0, finds: 3 }), checkIn(1, { startMs: HOUR_MS, finds: 5 }), checkIn(2, { startMs: day + HOUR_MS, finds: 9 })];
+    expect(findsPerDay(ins)).toEqual([
+      { day: 1, finds: 5 },
+      { day: 2, finds: 4 },
+    ]);
   });
 });

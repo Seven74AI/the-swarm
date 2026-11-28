@@ -77,7 +77,8 @@ export const SOUND_EVENTS: readonly SoundEvent[] = Object.freeze([
   // A DIG press: the dirt puff at the dig face; a room breaking through: it arrives in the scene (Story 9.8).
   // In rhythm (Story 9.20) the press plays the higher beat instead.
   { event: 'dig_pressed', cues: ['crunch', 'beat'], visual: 'data-dig-puff', samples: [{}, { rhythm: 1 }] },
-  { event: 'room_opened', cues: ['breakthrough'], visual: 'data-arrive' },
+  // A room that turned up a find (Story 9.22) also plays the discovery cue.
+  { event: 'room_opened', cues: ['breakthrough', 'discovery'], visual: 'data-arrive', samples: [{ roomsDug: 1 }, { roomsDug: 1, finds: [{ kind: 'seed_cache', amount: 1, room: 0 }] }] },
   { event: 'upgrade_purchased', cues: ['key'], visual: 'data-pressed' },
   { event: 'building_complete', cues: ['key'], visual: 'data-pressed' },
   { event: 'mutation_purchased', cues: ['key'], visual: 'data-pressed' },
@@ -143,7 +144,10 @@ export function bindSoundFeedback(bus: EventBus, audio: Audio, start: HatchCount
   on('battle_completed', (r) => audio.play(BATTLE_CUES[r.outcome] ?? (r.victory ? 'victory' : 'defeat')));
   on('phase_committed', cue('phase'));
   on('dig_pressed', (p) => audio.play((p.rhythm ?? 0) > 0 ? 'beat' : 'crunch'));
-  on('room_opened', cue('breakthrough'));
+  on('room_opened', (p) => {
+    audio.play('breakthrough');
+    if ((p.finds?.length ?? 0) > 0) audio.play('discovery');
+  });
   on('decision_spawned', cue('decision'));
   on('prestige_triggered', cue('prestige'));
   on('expedition_return', cue('discovery'));

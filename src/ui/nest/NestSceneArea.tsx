@@ -1,5 +1,5 @@
 import { Phase } from '../../phases/phases';
-import { selectFeed, selectNestView, selectNextRoom, selectPhase } from '../../state/selectors';
+import { selectFeed, selectNestView, selectNewestFind, selectNextRoom, selectPhase } from '../../state/selectors';
 import { sceneBalance } from '../../data/balance/scene';
 import { useThrottledSignal } from '../primitives/throttledSignal';
 import { NestScene } from '../scenes/NestScene';
@@ -65,6 +65,7 @@ export function NestSceneArea({
         crack={room ? crackStage(room.percent) : 0}
         feed={feedState}
         pulse={phase1 ? 0 : digPulse.value}
+        find={selectNewestFind.value}
         queen={phase1 ? undefined : <LayEggButton variant="secondary" lay={lay} />}
       />
       <NextRoomStrip />

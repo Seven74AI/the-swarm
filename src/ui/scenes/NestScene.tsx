@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { feelBalance } from '../../data/balance/feel';
 import type { NestView } from '../../state/nestView';
+import type { FindKind } from '../../data/content/finds';
 import { formatFull } from '../../utils/format';
 import { Sep } from '../primitives/Deco';
 import { ANT_BODY, ANT_SCALE, EGG_SHAPE, LARVA_PATH, MIN_STAGE_PX, crackPath, nestLayout, type Ant, type ChamberGeometry, type ChamberId, type Token, type Tunnel } from './nestLayout';
@@ -77,12 +78,21 @@ export interface NestSceneProps {
    */
   readonly queen?: ComponentChildren;
   /**
+   * The newest find (Story 9.22): its kind and room. A small mark sits in that
+   * room (`[data-scene-part="find"][data-find=<kind>]`) until the next room
+   * opens; the container passes it only while that room is the newest.
+   */
+  readonly find?: { readonly kind: FindKind; readonly room: number } | null;
+  /**
    * DIG presses that landed (Story 9.8, `ui/nest/digPulse.ts`): each new value
    * puffs dirt at the dig face (`[data-dig-puff]`) and shakes the stage once
    * (`[data-dig-shake]`), within a frame; none under reduced motion (CSS).
    */
   readonly pulse?: number;
 }
+
+/** Half the size of a find's mark (Story 9.22), in scene units. */
+const FIND_MARK = 3;
 
 type ArriveKind = 'egg' | 'larva' | 'worker' | 'room';
 
@@ -269,7 +279,7 @@ function Queen({ t }: { t: Token }) {
   );
 }
 
-export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0 }: NestSceneProps) {
+export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
@@ -339,6 +349,14 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
           {layout.rooms.map((r) => (
             <Arrival key={r.index} kind="room" live={live} extra={<Dirt x={r.cx} y={r.cy} />}>
               <path data-scene-part="room" data-room={String(r.index)} class="nest-svg__chamber nest-svg__room" d={r.wall} />
+              {find && find.room === r.index && (
+                <path
+                  data-scene-part="find"
+                  data-find={find.kind}
+                  class="nest-svg__find"
+                  d={`M ${r.cx} ${r.cy - FIND_MARK} L ${r.cx + FIND_MARK} ${r.cy} L ${r.cx} ${r.cy + FIND_MARK} L ${r.cx - FIND_MARK} ${r.cy} Z`}
+                />
+              )}
             </Arrival>
           ))}
           {pulse > 0 && (

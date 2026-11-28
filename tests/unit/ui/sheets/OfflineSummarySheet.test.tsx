@@ -12,6 +12,7 @@ import { PHASE_ORDER } from '../../../../src/phases/phases';
 import { createInitialState } from '../../../../src/state/GameState';
 import { makeState } from '../../helpers/makeState';
 import { visibleText } from '../../helpers/a11y';
+import { findsAwayLine } from '../../../../src/data/content/finds';
 
 /**
  * The offline summary sheet (Story 1.14; Story 2.9: FR23, FR27, UX-DR24).
@@ -110,6 +111,16 @@ describe('offline summary sheet', () => {
     act(() => void openOfflineSummary(sheets, summary({ info: info({ foodFullAfterMs: 90 * 60_000 }) })));
     const warn = popup()!.querySelector('[data-offline-warn="food-limit"]');
     expect(warn?.textContent).toBe(COLONY_LINES.offline_food_limit.text.replace('{time}', formatAway(90 * 60_000).toUpperCase()));
+  });
+
+  it('counts the finds of the absence in one line, and says nothing of none (Story 9.22)', () => {
+    act(() => void openOfflineSummary(sheets, summary({ info: info({ findsAway: 4 }) })));
+    expect(popup()!.querySelector('[data-offline-finds]')?.textContent).toBe(findsAwayLine(4));
+  });
+
+  it('shows no finds line when the absence turned up none (Story 9.22)', () => {
+    act(() => void openOfflineSummary(sheets, summary({ info: info({ findsAway: 0 }) })));
+    expect(popup()!.querySelector('[data-offline-finds]')).toBeNull();
   });
 
   it('says the store was already full when it filled on leaving (Story 9.15)', () => {

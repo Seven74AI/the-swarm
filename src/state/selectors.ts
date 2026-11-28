@@ -1,3 +1,4 @@
+import type { FindKind } from '../data/content/finds';
 import { computed, type ReadonlySignal } from '@preact/signals-core';
 import { gameState } from './gameSignal';
 import type { GameState, PhaseGoal } from './GameState';
@@ -123,6 +124,15 @@ export const selectFoodLimitLine = computed<string>(() => {
 /** Room jobs (Story 9.14): counts by job and the rooms never assigned. */
 export const selectRoomJobs = slice('roomJobs');
 export const selectRoomsDug = computed(() => gameState.value.dig.roomsDug);
+/** The newest find while its room is still the newest room (Story 9.22), else null; keeps its reference while it reads the same. */
+let lastFindView: { readonly kind: FindKind; readonly room: number } | null = null;
+export const selectNewestFind = computed(() => {
+  const s = gameState.value;
+  const f = s.finds?.last ?? null;
+  const next = f && f.room === s.dig.roomsDug - 1 ? f : null;
+  if (next?.kind !== lastFindView?.kind || next?.room !== lastFindView?.room) lastFindView = next ? { kind: next.kind, room: next.room } : null;
+  return lastFindView;
+});
 
 /** One way to change a room (Story 9.14): its stone cost (0 = free) and why it is refused, or null. */
 export interface RoomJobChange {

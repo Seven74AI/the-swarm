@@ -1,3 +1,4 @@
+import type { FindKind } from '../data/content/finds';
 import type { RoomJobId } from '../systems/RoomJobs';
 import { soldierBalance } from '../data/balance/soldiers';
 import { DEFAULT_SEED } from './seed';
@@ -157,6 +158,12 @@ export interface GameState {
   };
   /** Food income lost at the food limit this run (Story 9.15, save v40): whole food. Reset by prestige. */
   foodLostAtLimit: number;
+  /**
+   * Finds (Story 9.22, save v43): the run's finds by kind, and the newest one
+   * (its kind and room), which the scene marks until the next room opens.
+   * Reset by prestige with the run.
+   */
+  finds: { counts: Record<FindKind, number>; last: { kind: FindKind; room: number } | null };
   /**
    * The starvation clock (Story 9.16, save v39): `ms` starving in the current
    * stretch (food at zero, eating more than it makes), `stretchDeaths` in it,
@@ -561,6 +568,7 @@ export function createInitialState(): GameState {
     roomJobs: { jobs: { gallery: 0, pantry: 0, larder: 0 }, fresh: 0 },
     starvation: { ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
     foodLostAtLimit: 0,
+    finds: { counts: { seed_cache: 0, stone_seam: 0, nectar_pocket: 0, old_root: 0 }, last: null },
     // Phase 1's resources are there from the start: never NEW.
     seenResources: ['eggs', 'larvae', 'workers', 'food'],
     resourceRemainder: { food: 0, wood: 0, stone: 0, nectar: 0 },

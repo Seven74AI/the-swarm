@@ -118,3 +118,17 @@ describe('the DIG beat (Story 9.20)', () => {
     expect(played).toEqual(['crunch', 'crunch', 'beat']);
   });
 });
+
+describe('a find (Story 9.22)', () => {
+  it('a room with a find plays the discovery cue after the breakthrough; one without, only the breakthrough', async () => {
+    const { bindSoundFeedback } = await import('../../../src/platform/feedback');
+    const { EventBus } = await import('../../../src/engine/EventBus');
+    const bus = new EventBus();
+    const played: string[] = [];
+    const unbind = bindSoundFeedback(bus, { play: (c: string) => played.push(c) } as never, { workers: 0, larvae: 0 });
+    bus.emit('room_opened', { roomsDug: 1 });
+    bus.emit('room_opened', { roomsDug: 2, finds: [{ kind: 'stone_seam', amount: 3, room: 1 }] });
+    unbind();
+    expect(played).toEqual(['breakthrough', 'breakthrough', 'discovery']);
+  });
+});

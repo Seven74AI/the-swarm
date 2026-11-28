@@ -255,3 +255,33 @@ describe('NestSceneArea: the starving line (Story 9.16)', () => {
     expect(area().querySelector('[data-starving-line]')).toBeNull();
   });
 });
+
+describe('a find in the scene (Story 9.22)', () => {
+  beforeEach(() => {
+    sheets = createSheetController();
+  });
+  afterEach(() => {
+    cleanup();
+    gameState.value = initial;
+  });
+  const at = (last: { kind: 'stone_seam'; room: number } | null, rooms: number) =>
+    makeState({
+      phase: Phase.COLONY,
+      dig: { roomsDug: rooms, progress: 0, carry: 0, roomsByHand: 0, auto: false, mandibles: 0, reinforced: 0, crowdedThisRun: false },
+      finds: { counts: { seed_cache: 0, stone_seam: last ? 1 : 0, nectar_pocket: 0, old_root: 0 }, last },
+    });
+
+  it('marks the room of the newest find while it is the newest room', () => {
+    gameState.value = at({ kind: 'stone_seam', room: 2 }, 3);
+    const mark = area().querySelector('svg [data-scene-part="find"]');
+    expect(mark?.getAttribute('data-find')).toBe('stone_seam');
+  });
+
+  it('the mark goes once the next room opens, and there is none without a find', () => {
+    gameState.value = at({ kind: 'stone_seam', room: 2 }, 4);
+    expect(area().querySelector('svg [data-scene-part="find"]')).toBeNull();
+    cleanup();
+    gameState.value = at(null, 4);
+    expect(area().querySelector('svg [data-scene-part="find"]')).toBeNull();
+  });
+});

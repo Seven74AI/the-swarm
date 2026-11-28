@@ -5,6 +5,7 @@ import { Phase } from '../../src/phases/phases';
 import { getDecision } from '../../src/data/content/decisions';
 import { COLONY_LINES } from '../../src/data/content/colonyLines';
 import { NARRATIVE_BEATS } from '../../src/data/content/narrative';
+import { findLine } from '../../src/data/content/finds';
 
 describe('EventLog', () => {
   let bus: EventBus;
@@ -22,6 +23,19 @@ describe('EventLog', () => {
   function getLatestEntry(): string {
     return getEntries()[0] ?? '';
   }
+
+  // ── Finds (Story 9.22) ──
+  describe('finds', () => {
+    it('writes one line per find a room turned up, naming it and its amount', () => {
+      bus.emit('room_opened', { roomsDug: 3, finds: [{ kind: 'seed_cache', amount: 41, room: 1 }, { kind: 'old_root', amount: 9, room: 2 }] });
+      expect(getEntries().slice(0, 2)).toEqual([findLine('old_root', 9), findLine('seed_cache', 41)]);
+    });
+    it('writes nothing for a room without one', () => {
+      const before = getEntries().length;
+      bus.emit('room_opened', { roomsDug: 1 });
+      expect(getEntries().length).toBe(before);
+    });
+  });
 
   // ── Decision events (Story 1.28) ──
   describe('decision events', () => {

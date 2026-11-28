@@ -1,3 +1,4 @@
+import { totalFinds } from '../systems/Finds';
 import type { GameState } from '../state/GameState';
 import { getNextAction, isCapacityCritical, isFoodCritical, isItemAffordable, itemKey, listItems } from '../systems/NextAction';
 import { conditionMet, goalFor } from '../state/queries';
@@ -60,6 +61,8 @@ export interface CheckInRecord {
   readonly starvedTotal: number;
   /** The run's food lost at the limit so far, when the check-in ended (Story 9.15, `state.foodLostAtLimit`). */
   readonly foodLostAtLimit: number;
+  /** The run's finds so far, when the check-in ended (Story 9.22, `totalFinds`). */
+  readonly finds: number;
 }
 
 /** Eggs laid since the previous sample (Story 3.9): `tapped` of the `laid` came from LAY EGG taps. */
@@ -146,6 +149,7 @@ interface OpenCheckIn {
   startAtFloor: boolean;
   starving: boolean;
   foodLostAtLimit: number;
+  finds: number;
 }
 
 /**
@@ -188,7 +192,7 @@ export class Probes {
     this.lastCheckIn = index;
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
-      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit,
+      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s),
     };
     this.critical(s);
   }
@@ -199,6 +203,7 @@ export class Probes {
     if (!o) return;
     this.lastStarved = s.starvation.starvedWorkers + s.starvation.starvedSoldiers;
     o.foodLostAtLimit = s.foodLostAtLimit;
+    o.finds = totalFinds(s);
     if (!o.starving && isStarvingNow(s)) o.starving = true;
     if (s.phase !== o.phase) return;
     if (!o.foodCritical && isFoodCritical(s)) o.foodCritical = true;

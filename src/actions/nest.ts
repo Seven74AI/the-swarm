@@ -11,6 +11,7 @@ import { buyReinforcement, canBuyReinforcement, isReinforceOpen } from '../syste
 import { feedBrood, feedRefusal } from '../systems/Brood';
 import { applyRoomJob, roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { Phase } from '../phases/phases';
+import { findsBetween } from '../systems/Finds';
 
 /** Lay eggs by hand. Always allowed. */
 export function layEgg(deps: ActionDeps): ActionResult {
@@ -34,7 +35,7 @@ export function dig(deps: ActionDeps, opts: { readonly rhythmStep?: number } = {
   if (r.ok) {
     deps.bus.emit('dig_pressed', { rhythm: clampRhythmStep(opts.rhythmStep ?? 0) });
     const rooms = current(deps).dig.roomsDug;
-    if (rooms > s.dig.roomsDug) deps.bus.emit('room_opened', { roomsDug: rooms, byPress: true });
+    if (rooms > s.dig.roomsDug) deps.bus.emit('room_opened', { roomsDug: rooms, byPress: true, finds: findsBetween(s, current(deps)) });
   }
   return r;
 }

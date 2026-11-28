@@ -1,3 +1,4 @@
+import type { Find } from '../data/content/finds';
 import type { GameState } from '../state/GameState';
 import type { Phase } from '../phases/phases';
 import type { BattleResult } from '../systems/BattleSystem';
@@ -29,7 +30,8 @@ export interface SwarmEvents {
   dig_pressed: { readonly rhythm?: number };
   /** A room opened, by a press, the diggers or auto-dig (Story 9.8): the breakthrough. `roomsDug` after it. */
   /** A room opened; `byPress` when a DIG press opened it (Story 9.14: only those offer the job choice). */
-  room_opened: { roomsDug: number; byPress?: boolean };
+  /** `finds`: what the rooms it opened turned up (Story 9.22). */
+  room_opened: { roomsDug: number; byPress?: boolean; finds?: readonly Find[] };
 
   // ── Resources (ResourceSystem) ──
   eggs_changed: { eggs: number };
