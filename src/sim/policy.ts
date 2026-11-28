@@ -301,7 +301,7 @@ export function outpostToPost(s: GameState): { readonly x: number; readonly y: n
   const stock = (t: (typeof open)[number]) => s.resources[territoryBalance.yields[t.type]!.resource];
   const territory = new TerritorySystem();
   for (const t of [...open].sort((a, b) => stock(a) - stock(b))) {
-    let n = Math.min(free, outpostCapOf(t.type) - postedOn(t));
+    let n = Math.min(free, outpostCapOf(s, t.type) - postedOn(t));
     const food = territoryBalance.yields[t.type]!.resource === 'food';
     while (n > 0 && !food) {
       const next = post(s, t.x, t.y, n);

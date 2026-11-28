@@ -99,10 +99,10 @@ describe('raiding (Story 6.6)', () => {
     const nestYield = territoryBalance.yields[TileType.ENEMY_NEST]!.perWorkerPerSec;
     for (const type of [TileType.FOREST, TileType.MEADOW, TileType.MOUNTAIN]) {
       expect(nestYield).toBeGreaterThan(territoryBalance.yields[type]!.perWorkerPerSec);
-      expect(outpostCapOf(TileType.ENEMY_NEST)).toBeGreaterThan(outpostCapOf(type));
+      expect(outpostCapOf(s, TileType.ENEMY_NEST)).toBeGreaterThan(outpostCapOf(s, type));
     }
-    const worked = post(after, HOME.x + 1, HOME.y, outpostCapOf(TileType.ENEMY_NEST));
-    expect(worked.mapTiles[NEST].posted).toBe(outpostCapOf(TileType.ENEMY_NEST));
+    const worked = post(after, HOME.x + 1, HOME.y, outpostCapOf(s, TileType.ENEMY_NEST));
+    expect(worked.mapTiles[NEST].posted).toBe(outpostCapOf(s, TileType.ENEMY_NEST));
     expect(new TerritorySystem().getBonuses(worked).food).toBeGreaterThan(0);
   });
 });

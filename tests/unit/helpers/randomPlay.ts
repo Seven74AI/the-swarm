@@ -62,7 +62,7 @@ export const arbState: fc.Arbitrary<GameState> = fc
     combatSoldiers: amount(80),
     scouts: amount(20),
     warriors: amount(20),
-    buildingLevels: fc.array(amount(6), { minLength: 9, maxLength: 9 }),
+    buildingLevels: fc.array(amount(6), { minLength: 13, maxLength: 13 }),
     equipment: fc.array(amount(5), { minLength: 2, maxLength: 2 }),
     clickPower: amount(20),
     // Egg-chamber levels (Story 4.6), up to each one's last level.
@@ -116,7 +116,7 @@ export const arbState: fc.Arbitrary<GameState> = fc
     s.soldierPipeline = { count: r.training, progress: 0 };
     s.combatSoldiers = r.combatSoldiers;
     s.soldiers = { ...s.soldiers, scouts: r.scouts, warriors: r.warriors };
-    const [barracks, walls, warehouse, silk, chitin, venom, garden, tunnels, midden] = r.buildingLevels;
+    const [barracks, walls, warehouse, silk, chitin, venom, garden, tunnels, midden, waystation, trails, tower, granary] = r.buildingLevels;
     s.buildings = {
       barracks: { level: barracks, count: barracks },
       walls: { level: walls },
@@ -128,6 +128,10 @@ export const arbState: fc.Arbitrary<GameState> = fc
       venom_lab: { level: venom },
       midden: { level: midden },
       mess_hall: { level: Math.min(1, midden) },
+      waystation: { level: waystation },
+      trail_network: { level: trails },
+      watchtower: { level: tower },
+      granary: { level: granary },
     };
     s.starvation = { ...s.starvation, order: r.starveOrder };
     s.equipment = { weapon: r.equipment[0], armor: r.equipment[1] };

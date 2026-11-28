@@ -5,6 +5,7 @@ import type { RefusalReason } from '../actions/result';
 import { hashString } from '../utils/rng';
 import { claimAt } from './TerritorySystem';
 import { MapSystem } from './MapSystem';
+import { getEffects } from './BuildingSystem';
 
 /**
  * Raids on enemy nests (Story 6.6, FR48): the enemy nests hold the best
@@ -41,7 +42,9 @@ export interface NestEnemy {
 /** The nest's enemy: fixed by the seed and the tile (the rival queen's is always `raid.rivalType`). */
 export function nestEnemy(s: GameState, index: number): NestEnemy {
   const rival = s.rivalNest === index;
-  const level = R.levelBase + R.levelPerNest * s.nestsTaken + (rival ? R.rivalLevelBonus : 0);
+  // The Watchtower (Story 6.7) weakens every nest by whole levels.
+  const cut = getEffects('watchtower', s.buildings.watchtower?.level ?? 0).raidLevelCut ?? 0;
+  const level = Math.max(0, R.levelBase + R.levelPerNest * s.nestsTaken + (rival ? R.rivalLevelBonus : 0) - cut);
   if (rival) return { type: R.rivalType as EnemyType, level, rival };
   const type = ENEMY_TYPES[hashString(`nest:${s.seed}:${index}`) % ENEMY_TYPES.length];
   return { type, level, rival };

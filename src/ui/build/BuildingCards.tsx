@@ -43,6 +43,14 @@ function effectLine(id: BuildingType, level: number): string {
       return `CHITIN PER FALLEN SOLDIER ${whole(now.salvagePerFallen)} → ${whole(next.salvagePerFallen)}`;
     case 'mess_hall':
       return level >= 1 ? 'CHOOSE WHO STARVES FIRST' : 'LETS YOU CHOOSE WHO STARVES FIRST';
+    case 'waystation':
+      return `WORKERS EACH OUTPOST HOLDS +${whole(now.outpostCapBonus)} → +${whole(next.outpostCapBonus)}`;
+    case 'trail_network':
+      return `EXPEDITION TIME −${pct(now.expeditionTimeCut)}% → −${pct(next.expeditionTimeCut)}%`;
+    case 'watchtower':
+      return `EXPEDITION RISK −${pct(now.expeditionRiskCut)}% → −${pct(next.expeditionRiskCut)}% · NESTS ${whole(now.raidLevelCut)} → ${whole(next.raidLevelCut)} LEVELS WEAKER`;
+    case 'granary':
+      return `FOOD LIMIT +${whole(now.foodLimitPerTile)} → +${whole(next.foodLimitPerTile)} PER TILE OWNED`;
   }
 }
 

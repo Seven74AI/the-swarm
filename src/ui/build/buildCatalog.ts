@@ -29,6 +29,11 @@ export const BUILDING_CARDS: readonly BuildingCardDef[] = [
   { id: 'venom_lab', name: 'VENOM LAB', glyph: BUILDING_GLYPHS.venom_lab },
   { id: 'midden', name: 'MIDDEN', glyph: BUILDING_GLYPHS.midden },
   { id: 'mess_hall', name: 'MESS HALL', glyph: BUILDING_GLYPHS.mess_hall },
+  // Story 6.7: the surface's buildings.
+  { id: 'waystation', name: 'WAYSTATION', glyph: BUILDING_GLYPHS.waystation },
+  { id: 'trail_network', name: 'TRAIL NETWORK', glyph: BUILDING_GLYPHS.trail_network },
+  { id: 'watchtower', name: 'WATCHTOWER', glyph: BUILDING_GLYPHS.watchtower },
+  { id: 'granary', name: 'GRANARY', glyph: BUILDING_GLYPHS.granary },
 ];
 
 export const RESEARCH_GLYPH = '⌕';
