@@ -19,6 +19,7 @@ import type { ConfirmSettings } from './primitives/HoldToConfirm';
 import { NestPrimary } from './nest/NestPrimary';
 import { AutoDigCard } from './build/AutoDigCard';
 import { MandiblesCard } from './build/MandiblesCard';
+import { ReinforceCard } from './build/ReinforceCard';
 import { NestSceneArea } from './nest/NestSceneArea';
 import { openRoomJobs } from './sheets/RoomJobSheet';
 import { ClickPowerCard } from './nest/ClickPowerCard';
@@ -178,6 +179,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
             <BuildingCards buy={(id) => d.actions.buyBuilding(id)} />
             <AutoDigCard buy={() => d.actions.buyAutoDig()} />
             <MandiblesCard buy={() => d.actions.buyMandibles()} />
+            <ReinforceCard buy={() => d.actions.reinforceRooms()} />
           </Panel>
           <Panel id="research_panel" tag="section" domId="research-panel" class="build-section research-panel">
             <ResearchCards

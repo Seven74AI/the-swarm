@@ -6,6 +6,8 @@ import type { RoleId } from '../data/content/roles';
 import { recordManual } from '../systems/AutomationTargets';
 import { buyAutoDig as buyAuto, buyMandibles as buyMandibleLevel, canBuyAutoDig, canBuyMandibles, clampRhythmStep, digPress, isAutoDigOpen, isMandiblesOpen } from '../systems/Dig';
 import { mandibleBalance } from '../data/balance/mandibles';
+import { reinforceBalance } from '../data/balance/reinforce';
+import { buyReinforcement, canBuyReinforcement, isReinforceOpen } from '../systems/Reinforce';
 import { feedBrood, feedRefusal } from '../systems/Brood';
 import { applyRoomJob, roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { Phase } from '../phases/phases';
@@ -81,6 +83,20 @@ export function buyMandibles(deps: ActionDeps): ActionResult {
   if (!isMandiblesOpen(s)) return refuse('locked');
   if (!canBuyMandibles(s)) return refuse('cannot_afford');
   return commit(deps, s, buyMandibleLevel(s));
+}
+
+/**
+ * Reinforce the rooms a level (Story 9.21, FR67): stone only; the dug rooms
+ * then hold more before they crowd (capacity unchanged). Refused before the
+ * nest has been crowded this run (`locked`), at the last level (`max_level`)
+ * or without the stone.
+ */
+export function reinforceRooms(deps: ActionDeps): ActionResult {
+  const s = current(deps);
+  if ((s.dig.reinforced ?? 0) >= reinforceBalance.maxLevel) return refuse('max_level');
+  if (!isReinforceOpen(s)) return refuse('locked');
+  if (!canBuyReinforcement(s)) return refuse('cannot_afford');
+  return commit(deps, s, buyReinforcement(s));
 }
 
 /**

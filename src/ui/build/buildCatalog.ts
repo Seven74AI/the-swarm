@@ -35,6 +35,8 @@ export const RESEARCH_GLYPH = '⌕';
 export const AUTO_DIG_GLYPH: Glyph = BUILDING_GLYPHS.tunnels;
 /** Sharper mandibles (Story 9.19) share the dig glyph family. */
 export const MANDIBLES_GLYPH: Glyph = BUILDING_GLYPHS.tunnels;
+/** Reinforced rooms (Story 9.21) shore up the nest, like the Walls. */
+export const REINFORCE_GLYPH: Glyph = BUILDING_GLYPHS.walls;
 /** The Particle Lab's card (Story 3.6). */
 export const PARTICLE_LAB_GLYPH = '⊚';
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { defaultPolicy, wantsMandibles, type SimMove } from '../../src/sim/policy';
+import { defaultPolicy, wantsMandibles, wantsReinforcement, type SimMove } from '../../src/sim/policy';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { goalFor } from '../../src/phases/transitions';
@@ -185,5 +185,24 @@ describe('the DIG rhythm in the sim (Story 9.20)', () => {
     const off = runSim({ state: start, seed: 1, schedule, rhythm: 'off' }).state;
     const cap = runSim({ state: start, seed: 1, schedule, rhythm: 'cap' }).state;
     expect(digPoints(cap)).toBeGreaterThan(digPoints(off));
+  });
+});
+
+describe('reinforced rooms (Story 9.21)', () => {
+  function crowded(larvae: number): GameState {
+    const base = createInitialState();
+    return {
+      ...base,
+      phase: Phase.COLONY,
+      resources: { ...base.resources, workers: 50, nestCapacity: 50, larvae, stone: getAutoDigCost().stone - 1 },
+      dig: { ...base.dig, roomsDug: 1, roomsByHand: 1, crowdedThisRun: true },
+    };
+  }
+  it('buys a level at the start of a look that finds the nest badly crowded', () => {
+    expect(wantsReinforcement(crowded(5_000), { taps: 20 })).toBe(true);
+  });
+  it('not on a re-ask (no taps), nor while the nest fits', () => {
+    expect(wantsReinforcement(crowded(5_000), { taps: 0 })).toBe(false);
+    expect(wantsReinforcement(crowded(0), { taps: 20 })).toBe(false);
   });
 });

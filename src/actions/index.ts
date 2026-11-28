@@ -43,6 +43,7 @@ export function createActions(deps: ActionDeps) {
     feed: () => nest.feed(deps),
     buyAutoDig: () => nest.buyAutoDig(deps),
     buyMandibles: () => nest.buyMandibles(deps),
+    reinforceRooms: () => nest.reinforceRooms(deps),
     setRoomJob: (from: RoomSlot, to: RoomSlot) => nest.setRoomJob(deps, from, to),
     markResourcesSeen: (ids: readonly string[]) => nest.markResourcesSeen(deps, ids),
     assignWorker: (role: WorkerRole) => nest.assignWorker(deps, role),

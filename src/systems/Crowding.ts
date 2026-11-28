@@ -2,6 +2,7 @@ import type { GameState } from '../state/GameState';
 import { crowdingBalance } from '../data/balance/crowding';
 import { getEffects } from './BuildingSystem';
 import { PERCENT } from '../data/constants';
+import { reinforcedSpace } from './Reinforce';
 
 /**
  * Crowding (Story 9.13, FR60): every creature that takes up room against the
@@ -14,7 +15,7 @@ import { PERCENT } from '../data/constants';
 export interface Crowding {
   /** Creatures that take up room: workers (researchers included), soldiers (trained and training), scouts and warriors at home, eggs and larvae. Never the queen. */
   readonly creatures: number;
-  /** The room space: the effective nest capacity (`roomSpace`). */
+  /** The room space (`roomSpace`): the effective nest capacity plus reinforcement. */
   readonly space: number;
   /** Creatures past the room space (0 while they fit). */
   readonly overfill: number;
@@ -22,9 +23,14 @@ export interface Crowding {
   readonly multiplier: number;
 }
 
-/** The room space: rooms dug × room size + the starting chambers (`nestCapacity`), plus the Warehouse. */
-export function roomSpace(s: GameState): number {
+/** The effective nest capacity, the hard cap on workers: rooms dug × room size + the starting chambers (`nestCapacity`), plus the Warehouse. */
+export function effectiveCapacity(s: GameState): number {
   return s.resources.nestCapacity + (getEffects('warehouse', s.buildings.warehouse.level).nestCapacity ?? 0);
+}
+
+/** The room space crowding reads: the effective capacity plus what reinforced rooms add (Story 9.21). */
+export function roomSpace(s: GameState): number {
+  return effectiveCapacity(s) + reinforcedSpace(s);
 }
 
 /** Every creature that takes up room (see `Crowding.creatures`). Scouts and warriors away on an expedition are out of the nest. */

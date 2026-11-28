@@ -2,7 +2,7 @@ import type { GameState } from '../state/GameState';
 import type { RefusalReason } from '../actions/result';
 import { Phase } from '../phases/phases';
 import { feedBalance } from '../data/balance/feed';
-import { getEffects } from './BuildingSystem';
+import { effectiveCapacity } from './Crowding';
 
 /**
  * FEED (Story 9.4, FR57, FR2): from Colony on a tap on the brood matures up
@@ -12,8 +12,7 @@ import { getEffects } from './BuildingSystem';
 
 /** Room for more workers: the effective nest capacity (Warehouse included) minus the workers. */
 export function freeRooms(s: GameState): number {
-  const cap = s.resources.nestCapacity + (getEffects('warehouse', s.buildings.warehouse.level).nestCapacity ?? 0);
-  return Math.max(0, Math.floor(cap - s.resources.workers));
+  return Math.max(0, Math.floor(effectiveCapacity(s) - s.resources.workers));
 }
 
 /** Why FEED can't run now (Egg Laying, a full nest, no larvae waiting), or null. */

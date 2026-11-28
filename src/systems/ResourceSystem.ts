@@ -13,7 +13,7 @@ import { roleBalance } from '../data/balance/roles';
 import { getEffects } from './BuildingSystem';
 import { addDigPoints, digRate } from './Dig';
 import { productionMultiplierFor } from '../engine/ProgressionCurve';
-import { getCrowding } from './Crowding';
+import { crowdingBites, getCrowding } from './Crowding';
 import { capFood, getFoodLimit } from './FoodLimit';
 import { getPrestigeBonuses } from './PrestigeBonusSystem';
 import { getMutationEffects } from './MutationSystem';
@@ -423,7 +423,8 @@ export class ResourceSystem {
       },
       eggPipeline: { count: newEggCount, progress: newEggProgress },
       larvaPipeline: { count: newLarvaCount, progress: newLarvaProgress },
-      dig: dug.dig,
+      // Story 9.21: once crowding bites, the run remembers it (it opens the reinforcement card).
+      dig: !dug.dig.crowdedThisRun && crowdingBites(state) ? { ...dug.dig, crowdedThisRun: true } : dug.dig,
       roomJobs: dug.roomJobs,
       resourceRemainder: remainder,
       foodLostAtLimit: state.foodLostAtLimit + foodLost,

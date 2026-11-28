@@ -141,6 +141,10 @@ export interface GameState {
     auto: boolean;
     /** Sharper mandibles level (Story 9.19, save v41): each adds to the player's own DIG presses. Reset by prestige. */
     mandibles: number;
+    /** Reinforced rooms level (Story 9.21, save v42): each lets the dug rooms hold more before they crowd. Reset by prestige. */
+    reinforced: number;
+    /** Crowding has bitten this run (Story 9.21, save v42): the tick sets it; it opens the reinforcement card. Reset by prestige. */
+    crowdedThisRun: boolean;
   };
   /**
    * Room jobs (Story 9.14, save v38): rooms by job, never more in total than
@@ -553,7 +557,7 @@ export function createInitialState(): GameState {
     battlesLost: 0,
     nextEnemy: peekEnemy(rngFromSeed(DEFAULT_SEED), 0).type as EnemyType,
     soldierPipeline: { count: 0, progress: 0 },
-    dig: { roomsDug: 0, progress: 0, carry: 0, roomsByHand: 0, auto: false, mandibles: 0 },
+    dig: { roomsDug: 0, progress: 0, carry: 0, roomsByHand: 0, auto: false, mandibles: 0, reinforced: 0, crowdedThisRun: false },
     roomJobs: { jobs: { gallery: 0, pantry: 0, larder: 0 }, fresh: 0 },
     starvation: { ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
     foodLostAtLimit: 0,
