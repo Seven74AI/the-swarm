@@ -53,8 +53,10 @@ function busyState(seed: number): GameState {
     resources: { ...s.resources, workers: 50, food: 5_000, nestCapacity: 200, surveyData: PROBE_SWARM_THRESHOLD + 4 },
     soldiers: { ...s.soldiers, scouts: 10, warriors: 6 },
   };
-  s = launchExpedition(s, 3, 2, 'FOREST');
-  s = launchExpedition(s, 2, 1, 'DANGER');
+  s = launchExpedition(s, 3, 2, 2);
+  s = launchExpedition(s, 2, 1, 3);
+  // Story 6.5: expeditions take minutes; these come back within the runs below, so their rolls are what is tested.
+  s = { ...s, expeditions: s.expeditions.map((e, i) => ({ ...e, remainingMs: 2_000 + i * 1_000, durationMs: 2_000 + i * 1_000 })) };
   s = launchExploration(s, 'Mars');
   return s;
 }

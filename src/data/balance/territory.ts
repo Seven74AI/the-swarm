@@ -1,4 +1,7 @@
 import { TileType } from '../../state/GameState';
+import { HOUR_MS } from '../constants';
+
+const MINUTE_MS = HOUR_MS / 60;
 
 /**
  * The surface (Stories 6.2–6.6, FR48, FR53). Read by `systems/MapSystem.ts`
@@ -33,4 +36,37 @@ export const territoryBalance = {
   home: { x: 3, y: 3 },
   /** A claim costs `floor(base × growth^(tilesOwned − 1))` of each, so the land gets dearer as it grows. */
   claim: { food: 5000, wood: 3000, growth: 1.3 },
+  /**
+   * Expeditions (Story 6.5, FR48, FR37): a party goes to a tile and comes
+   * back. It takes `baseMs + perTileMs × distance` real time (distance: the
+   * fewest steps from the nearest claimed tile, at least 1), so minutes to a
+   * few hours. Its risk is the terrain's (a hidden tile's is `hidden`, so the
+   * risk never gives the terrain away), cut by each warrior and Walls level,
+   * between `riskFloor` and `riskCeiling`. A roll under the risk loses the
+   * party; within `partialBand` above it, some come back with part of the loot;
+   * above that, all come back with the full loot: `lootPerMember` of the
+   * terrain's resource for each member sent, and a `spaceDropChance` of each
+   * space resource.
+   */
+  expedition: {
+    baseMs: 10 * MINUTE_MS,
+    perTileMs: 20 * MINUTE_MS,
+    risk: {
+      hidden: 0.5,
+      [TileType.EMPTY]: 0.3,
+      [TileType.MEADOW]: 0.3,
+      [TileType.FOREST]: 0.4,
+      [TileType.MOUNTAIN]: 0.5,
+      [TileType.ENEMY_NEST]: 0.8,
+    } as Readonly<Record<TileType | 'hidden', number>>,
+    warriorCut: 0.1,
+    wallsCut: 0.05,
+    riskFloor: 0.1,
+    riskCeiling: 0.9,
+    partialBand: 0.2,
+    partialLoot: 0.5,
+    lootPerMember: 40,
+    spaceDropChance: 0.1,
+    slots: 3,
+  },
 } as const;

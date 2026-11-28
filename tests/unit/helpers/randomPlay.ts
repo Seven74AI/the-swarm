@@ -226,8 +226,8 @@ const arbAction: fc.Arbitrary<Command> = fc.oneof(
   fc.constantFrom(...MUTATION_IDS).map((id): Command => ({ kind: 'action', name: `buyMutation ${id}`, run: (a) => a.buyMutation(id) })),
   act('recruitScout', (a) => a.recruitScout()),
   act('recruitWarrior', (a) => a.recruitWarrior()),
-  fc.tuple(amount(5), amount(5), fc.constantFrom('FOREST', 'MOUNTAIN', 'MEADOW', 'ENEMY NEST')).map(
-    ([sc, wa, dest]): Command => ({ kind: 'action', name: `startExpedition ${sc} ${wa} ${dest}`, run: (a) => a.startExpedition(sc, wa, dest) }),
+  fc.tuple(amount(5), amount(5), fc.integer({ min: -1, max: 8 }), fc.integer({ min: -1, max: 8 })).map(
+    ([sc, wa, x, y]): Command => ({ kind: 'action', name: `startExpedition ${sc} ${wa} ${x},${y}`, run: (a) => a.startExpedition(sc, wa, { x, y }) }),
   ),
   act('buildShip', (a) => a.buildShip()),
   act('upgradeShip', (a) => a.upgradeShip()),

@@ -1,4 +1,8 @@
 /* FRONT → MAP (Story 6.4, UX-DR44): 44 px tiles (the 44 px tap target), 2 px gaps, the phase palette only (ADR 0043). */
+.map-view {
+  padding-bottom: var(--peek-room, 0);
+}
+
 .map-grid {
   display: grid;
   grid-auto-rows: 44px;

@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { EventBus } from '../../src/engine/EventBus';
-import { createExpedition, launchExpedition, tickExpeditions } from '../../src/systems/ExpeditionSystem';
+import { launchExpedition, tickExpeditions } from '../../src/systems/ExpeditionSystem';
 import { createExploration, createProbe, launchExploration, tickExplorations } from '../../src/systems/ExplorationSystem';
 import { getProjects, startProject, tickResearch } from '../../src/systems/ResearchSystem';
 import { BattleSystem } from '../../src/systems/BattleSystem';
@@ -36,7 +36,7 @@ describe('lifecycle state (AR23)', () => {
     const rnd = vi.spyOn(Math, 'random');
     try {
       const s = createInitialState();
-      const a = createExpedition(s, 1, 0, 'Meadow');
+      const a = launchExpedition({ ...s, soldiers: { ...s.soldiers, scouts: 1 } }, 1, 0, 0).expeditions[0];
       const b = createExploration(s, 'Mars');
       const c = createProbe(s, 'Mars', 1);
       expect(a.id).toBe(`exp_${s.nextIds.expedition}`);
@@ -48,7 +48,7 @@ describe('lifecycle state (AR23)', () => {
         expect(x.remainingMs).toBeGreaterThan(0);
         expect(JSON.parse(JSON.stringify(x))).toEqual(x);
       }
-      expect(createExpedition(s, 1, 0, 'Meadow')).toEqual(a);
+      expect(launchExpedition({ ...s, soldiers: { ...s.soldiers, scouts: 1 } }, 1, 0, 0).expeditions[0]).toEqual(a);
       expect(now).not.toHaveBeenCalled();
       expect(rnd).not.toHaveBeenCalled();
     } finally {
@@ -59,8 +59,8 @@ describe('lifecycle state (AR23)', () => {
 
   it('launching gives each new instance the next id', () => {
     let s = withSoldiers(createInitialState());
-    s = launchExpedition(s, 1, 0, 'Meadow');
-    s = launchExpedition(s, 1, 0, 'Forest');
+    s = launchExpedition(s, 1, 0, 0);
+    s = launchExpedition(s, 1, 0, 1);
     expect(new Set(s.expeditions.map((e) => e.id)).size).toBe(2);
     s = launchExploration(s, 'Mars');
     s = launchExploration(s, 'Mars');
@@ -69,7 +69,7 @@ describe('lifecycle state (AR23)', () => {
 
   it('running timers count down in game-time ms by the tick delta', () => {
     let s = withSoldiers(createInitialState());
-    s = launchExploration(launchExpedition(s, 1, 0, 'Meadow'), 'Mars');
+    s = launchExploration(launchExpedition(s, 1, 0, 0), 'Mars');
     const exp = s.expeditions[0].remainingMs;
     const spc = s.spaceExplorations[0].remainingMs;
     s = tickExplorations(tickExpeditions(s, TICK_SEC), TICK_SEC);
@@ -123,7 +123,7 @@ describe('lifecycle state (AR23)', () => {
       combatSoldiers: 20,
     };
     s = startProject(s, def.id);
-    s = launchExpedition(s, 1, 1, 'Forest');
+    s = launchExpedition(s, 1, 1, 1);
     s = launchExploration(s, 'Mars');
     s = { ...s, spaceProbes: [createProbe(s, 'Mars', 1)] };
     s = new BattleSystem(new EventBus()).resolveBattle(s).newState;

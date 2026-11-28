@@ -78,8 +78,8 @@ export function createActions(deps: ActionDeps) {
     recruitScout: () => combat.recruitScout(deps),
     recruitWarrior: () => combat.recruitWarrior(deps),
     // Expansion
-    startExpedition: (scouts: number, warriors: number, destination: string) =>
-      expansion.startExpedition(deps, scouts, warriors, destination),
+    startExpedition: (scouts: number, warriors: number, tile: { readonly x: number; readonly y: number }) =>
+      expansion.startExpedition(deps, scouts, warriors, tile),
     claimTile: (x: number, y: number) => expansion.claimTile(deps, x, y),
     postWorkers: (tile: { readonly x: number; readonly y: number }, delta: number) => expansion.postWorkers(deps, tile, delta),
     // Space

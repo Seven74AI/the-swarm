@@ -124,7 +124,7 @@ describe('actions write once, between ticks', () => {
       actions.trainSoldier(),
       actions.fight(),
       actions.recruitScout(),
-      actions.startExpedition(1, 0, 'Meadow'),
+      actions.startExpedition(1, 0, { x: 0, y: 0 }),
       actions.prestige(),
     ];
     for (const r of results) {
@@ -425,21 +425,21 @@ describe('combat', () => {
 describe('expansion', () => {
   it('starts an expedition as a running lifecycle, refuses without soldiers or slots', () => {
     let before = given(poor());
-    expectRefused(actions.startExpedition(1, 0, 'Meadow'), 'no_soldiers', before);
+    expectRefused(actions.startExpedition(1, 0, { x: 0, y: 0 }), 'no_soldiers', before);
 
     const base = rich();
     before = given({ ...base, soldiers: { ...base.soldiers, scouts: 10, warriors: 10 } });
-    const after = expectApplied(actions.startExpedition(1, 1, 'Meadow'), before);
+    const after = expectApplied(actions.startExpedition(1, 1, { x: 0, y: 0 }), before);
     expect(after.expeditions).toHaveLength(before.expeditions.length + 1);
     const exp = after.expeditions[after.expeditions.length - 1];
     expect(exp.status).toBe('running');
     expect(exp.remainingMs).toBeGreaterThan(0);
     expect(after.soldiers.scouts).toBeLessThan(before.soldiers.scouts);
 
-    for (let i = 1; i < MAX_ACTIVE_EXPEDITIONS; i++) actions.startExpedition(1, 0, 'Forest');
+    for (let i = 1; i < MAX_ACTIVE_EXPEDITIONS; i++) actions.startExpedition(1, 0, { x: 1, y: 0 });
     const full = gameState.value;
     expect(full.expeditions).toHaveLength(MAX_ACTIVE_EXPEDITIONS);
-    expectRefused(actions.startExpedition(1, 0, 'Forest'), 'slots_full', full);
+    expectRefused(actions.startExpedition(1, 0, { x: 1, y: 0 }), 'slots_full', full);
   });
 
   it('claims a discovered tile next to owned territory without mutating the old state', () => {

@@ -62,7 +62,6 @@ const LEGACY_READER_SCOPE = /^ui\/panels\//;
  * only they use. The list may only shrink: migrate a panel, then remove it.
  */
 const LEGACY_PANELS: readonly string[] = [
-  'ui/panels/ExpeditionPanel.ts', // FRONT → MAP, Epic 6
   'ui/panels/SpaceshipPanel.ts', // FRONT → STARS, Epic 6
   'ui/panels/ExplorationPanel.ts', // FRONT → STARS, Epic 6
   'ui/panels/CosmicPanel.ts', // FRONT → STARS, Epic 6

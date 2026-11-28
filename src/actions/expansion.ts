@@ -1,16 +1,24 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
-import { MAX_ACTIVE_EXPEDITIONS, launchExpedition } from '../systems/ExpeditionSystem';
+import { expeditionRefusal, launchExpedition } from '../systems/ExpeditionSystem';
+
+const GRID = 8;
 import { claim, claimRefusal, post, postRefusal } from '../systems/TerritorySystem';
 
-/** Send scouts and warriors on an expedition: a running lifecycle in game-time ms. */
-export function startExpedition(deps: ActionDeps, scouts: number, warriors: number, destination: string): ActionResult {
+/**
+ * Send scouts and warriors to the tile at `tile` (Story 6.5, FR48): a hidden
+ * or seen tile not yet claimed. Refusals: `locked` (off the map),
+ * `already_owned`, `slots_full`, `no_soldiers`, `unavailable` (not whole).
+ */
+export function startExpedition(deps: ActionDeps, scouts: number, warriors: number, tile: { readonly x: number; readonly y: number }): ActionResult {
   const s = current(deps);
-  if (s.expeditions.length >= MAX_ACTIVE_EXPEDITIONS) return refuse('slots_full');
-  if (scouts < 0 || warriors < 0 || scouts + warriors === 0) return refuse('no_soldiers');
-  if (s.soldiers.scouts < scouts || s.soldiers.warriors < warriors) return refuse('no_soldiers');
-  const r = commit(deps, s, launchExpedition(s, scouts, warriors, destination));
-  if (r.ok) deps.bus.emit('expedition_launch', { scouts, warriors, destination });
+  const inMap = tile.x >= 0 && tile.x < GRID && tile.y >= 0 && tile.y < GRID;
+  const index = inMap ? tile.y * GRID + tile.x : -1;
+  const why = expeditionRefusal(s, index, scouts, warriors);
+  if (why) return refuse(why);
+  const next = launchExpedition(s, scouts, warriors, index);
+  const r = commit(deps, s, next);
+  if (r.ok) deps.bus.emit('expedition_launch', { scouts, warriors, destination: next.expeditions[next.expeditions.length - 1].destination, target: index });
   return r;
 }
 

@@ -69,6 +69,8 @@ export interface CheckInRecord {
   readonly intruderHarm: number;
   /** Tiles claimed when the check-in ended (Story 6.2). */
   readonly tilesOwned: number;
+  /** Tiles seen (revealed) when the check-in ended (Story 6.5). */
+  readonly tilesSeen: number;
 }
 
 /** Eggs laid since the previous sample (Story 3.9): `tapped` of the `laid` came from LAY EGG taps. */
@@ -175,6 +177,7 @@ interface OpenCheckIn {
   intruders: number;
   intruderHarm: number;
   tilesOwned: number;
+  tilesSeen: number;
 }
 
 /**
@@ -217,7 +220,7 @@ export class Probes {
     this.lastCheckIn = index;
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
-      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s),
+      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s), tilesSeen: s.mapTiles.filter((t) => t.discovered).length,
     };
     this.critical(s);
   }
@@ -232,6 +235,7 @@ export class Probes {
     o.intruders = s.intrusions.arrived;
     o.intruderHarm = s.intrusions.taken;
     o.tilesOwned = claimedCount(s);
+    o.tilesSeen = s.mapTiles.filter((t) => t.discovered).length;
     if (!o.starving && isStarvingNow(s)) o.starving = true;
     if (s.phase !== o.phase) return;
     if (!o.foodCritical && isFoodCritical(s)) o.foodCritical = true;

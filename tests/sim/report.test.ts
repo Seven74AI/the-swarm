@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -674,5 +674,21 @@ describe('phases judged at the end of a long run (Story 6.1)', () => {
     const { notReached } = await import('../../src/sim/report');
     expect(notReached(spaceTarget, { atMs: 77 * DAY_MS, checkIns: 400 }).realTime).toBe('slow');
     expect(notReached(spaceTarget, { atMs: 20 * DAY_MS, checkIns: 100 }).realTime).toBe('open');
+  });
+});
+
+describe('expeditionsPerDay (Story 6.5)', () => {
+  it('adds up the expeditions sent each day and keeps the tiles seen at its end', async () => {
+    const { expeditionsPerDay } = await import('../../src/sim/report');
+    const DAY = 24 * HOUR_MS;
+    const run = [
+      checkIn(0, { startMs: 0, byAction: { startExpedition: 2 }, tilesSeen: 9 }),
+      checkIn(1, { startMs: HOUR_MS, byAction: { startExpedition: 1 }, tilesSeen: 12 }),
+      checkIn(2, { startMs: DAY, byAction: {}, tilesSeen: 15 }),
+    ];
+    expect(expeditionsPerDay(run)).toEqual([
+      { day: 1, sent: 3, seen: 12 },
+      { day: 2, sent: 0, seen: 15 },
+    ]);
   });
 });

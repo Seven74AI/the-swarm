@@ -130,139 +130,75 @@ async function seedWithFakeTimers(page: Page, overrides?: Record<string, unknown
   await expect(page.locator('#phase-indicator')).toContainText('The Expansion', { timeout: 5000 });
 }
 
-// ── Expeditions ──────────────────────────────────────────────────────────
+// ── Expeditions (Story 6.5: sent from a tile's peek, to a tile) ─────────
+
+/** The first hidden tile on the map (the seed's map is drawn on the first tick; only home's ring is seen). */
+async function hiddenTile(page: Page): Promise<number> {
+  const i = await page.locator('[data-tile][data-state="hidden"]').first().getAttribute('data-tile');
+  return Number(i);
+}
+
+/** Open a hidden tile's peek and SEND its default party (one scout), plus `warriors` more warriors. */
+async function sendFromPeek(page: Page, warriors = 0): Promise<void> {
+  const tile = page.locator(`[data-tile="${await hiddenTile(page)}"]`);
+  await tile.click();
+  const action = page.locator('[data-tile-action="expedition"]');
+  await expect(action).toBeVisible();
+  for (let i = 0; i < warriors; i++) await action.locator('[data-party="warriors"] [data-step="add"]').click();
+  await action.locator('[data-action="send-expedition"]').click();
+  await page.clock.runFor(100);
+  await page.keyboard.press('Escape');
+}
 
 test.describe('Expeditions', () => {
-  test('launch expedition → wait for return → verify rewards', async ({ page }) => {
-    await seedWithFakeTimers(page, {
-      soldiers: { scouts: 5, warriors: 3, totalKilled: 0 },
-      resources: {
-        eggs: 0, larvae: 0, workers: 40, food: 1000,
-        nestCapacity: 50, wood: 200, stone: 200, nectar: 50,
-      },
-    });
+  test('SEND in a hidden tile\'s peek sends a party there: a row with its risk and when it is back', async ({ page }) => {
+    await seedWithFakeTimers(page, { soldiers: { scouts: 5, warriors: 3, totalKilled: 0 } });
+    const target = await hiddenTile(page);
+    await sendFromPeek(page, 1);
 
-    // Click "Send" on MEADOW destination card
-    const meadowCard = page.locator('.expedition-card').filter({ hasText: 'MEADOW' });
-    await expect(meadowCard).toBeVisible({ timeout: 3000 });
-    await meadowCard.locator('button').filter({ hasText: 'Send' }).evaluate(el => (el as HTMLElement).click());
-    await page.clock.runFor(100); // Let signals settle
-
-    // Active expedition row should appear with countdown
-    await expect(page.locator('.expedition-list-title')).toContainText('Active', { timeout: 3000 });
-    const expRow = page.locator('.expedition-row');
-    await expect(expRow).toBeVisible({ timeout: 3000 });
-    await expect(expRow).toContainText('MEADOW');
-    await expect(expRow).toContainText(/\d+s left/);
-
-    // Verify scout count label in expedition header shows deduction (5→4)
-    // Auto-sends min(1, scouts)=1 scout
-    await expect(page.locator('#expedition-panel .panel-sub')).toContainText('Scouts: 4', { timeout: 3000 });
-
-    // Advance clock in small chunks until expedition returns (max 100 seconds)
-    // Avoids crashing the page by processing many ticks at once
-    for (let chunk = 0; chunk < 20; chunk++) {
-      await page.clock.runFor(5000); // 5 seconds per chunk
-      try {
-        const hasReturn = await page.locator('.log-entry').first().textContent();
-        if (hasReturn?.includes('returns')) break;
-      } catch {
-        // Page may be temporarily unstable; continue
-      }
-    }
-
-    // Expedition should have returned — check activity log for return event
-    const logEntry = page.locator('.log-entry').first();
-    await expect(logEntry).toContainText('RETURNS', { timeout: 5000 });
-
-    // Verify scouts returned (at least some on success/partial)
-    const scoutCount = await readGameState(page, 'soldiers.scouts') as number;
-    expect(scoutCount).toBeGreaterThan(0);
+    const row = page.locator('.expedition-row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(/BACK IN/);
+    await expect(row).toContainText(/RISK \d+%/);
+    await expect(page.locator('[data-expeditions-home]')).toContainText('AT HOME: 4 SCOUTS');
+    expect(await readGameState(page, 'expeditions.0.target')).toBe(target);
   });
 
-  test('launch expedition shows risk display on row', async ({ page }) => {
-    await seedWithFakeTimers(page, {
-      soldiers: { scouts: 5, warriors: 3, totalKilled: 0 },
-    });
-
-    // Click "Send" on FOREST card — auto-sends 1 scout + 1 warrior
-    const forestCard = page.locator('.expedition-card').filter({ hasText: 'FOREST' });
-    await forestCard.locator('button').filter({ hasText: 'Send' }).evaluate(el => (el as HTMLElement).click());
-    await page.clock.runFor(100); // Let signals settle
-
-    // Verify risk is shown on the expedition row
-    const row1 = page.locator('.expedition-row');
-    await expect(row1).toBeVisible({ timeout: 3000 });
-    const risk1 = await row1.textContent();
-    expect(risk1).toContain('Risk:');
-    // Verify risk includes a percentage number
-    expect(risk1).toMatch(/Risk:\s*\d+%/);
-
-    // Complete this expedition — advance clock in chunks to avoid crash
-    for (let chunk = 0; chunk < 20; chunk++) {
-      await page.clock.runFor(5000); // 5 seconds per chunk
-      try {
-        const hasReturn = await page.locator('.log-entry').first().textContent();
-        if (hasReturn?.includes('returns')) break;
-      } catch {
-        // Page may be temporarily unstable; continue
-      }
-    }
-    await expect(page.locator('.log-entry').first()).toContainText('RETURNS', { timeout: 5000 });
-
-    // Launch another expedition — risk still shown
-    const meadowCard2 = page.locator('.expedition-card').filter({ hasText: 'MEADOW' });
-    await meadowCard2.locator('button').filter({ hasText: 'Send' }).evaluate(el => (el as HTMLElement).click());
-    await page.clock.runFor(100); // Let signals settle
-
-    const row2 = page.locator('.expedition-row').first();
-    await expect(row2).toBeVisible({ timeout: 3000 });
-    expect(await row2.textContent()).toMatch(/Risk:\s*\d+%/);
-  });
-
-  test('max active expeditions — Send buttons disabled at limit', async ({ page }) => {
-    await seedWithFakeTimers(page, {
-      soldiers: { scouts: 10, warriors: 10, totalKilled: 0 },
-    });
-
-    // Launch 3 expeditions (MAX_ACTIVE_EXPEDITIONS = 3) on all 3 destinations
-    const cards = page.locator('.expedition-card');
-    const cardCount = await cards.count();
-    for (let i = 0; i < cardCount && i < 3; i++) {
-      await cards.nth(i).locator('button').filter({ hasText: 'Send' }).evaluate(el => (el as HTMLElement).click());
-      await page.clock.runFor(100); // Let UI settle
-    }
-
-    // Verify 3 expedition rows are present
-    const rows = page.locator('.expedition-row');
-    await expect(rows).toHaveCount(3, { timeout: 3000 });
-
-    // Send buttons should now be disabled (limit reached)
-    const sendBtns = page.locator('.expedition-card button').filter({ hasText: 'Send' });
-    const btnCount = await sendBtns.count();
-    for (let i = 0; i < btnCount; i++) {
-      await expect(sendBtns.nth(i)).toBeDisabled({ timeout: 3000 });
-    }
-  });
-
-  test('cannot launch expedition with 0 scouts and 0 warriors', async ({ page }) => {
+  test('a party back during play opens its result sheet, brings its soldiers home and writes the log', async ({ page }) => {
     await seedWithFakeTimers(page, {
       soldiers: { scouts: 0, warriors: 0, totalKilled: 0 },
+      // In flight, 10 s from home (the v11 seed counts timers in 50 ms ticks); its target is a tile next to home.
+      expeditions: [{ id: 'exp_1', scouts: 2, warriors: 1, target: 2 * 8 + 2, destination: 'UNKNOWN 3,3', ticksRemaining: 200, risk: 0.1 }],
+      nextIds: { battle: 1, expedition: 2, exploration: 1, probe: 1 },
     });
+    await expect(page.locator('.expedition-row')).toHaveCount(1);
+    await page.clock.runFor(6000);
+    const sheet = page.locator('[data-expedition-result]');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('[data-expedition-fact="losses"]')).toBeVisible();
+    await expect(sheet.locator('[data-expedition-fact="revealed"]')).toContainText(/TILES SEEN \d+/);
+    expect(await readGameState(page, 'expeditions.length')).toBe(0);
+    await expect(page.locator('.log-entry').first()).toContainText(/EXPEDITION/);
+  });
 
-    // Send buttons should be disabled when no soldiers available
-    const sendBtns = page.locator('.expedition-card button').filter({ hasText: 'Send' });
-    const btnCount = await sendBtns.count();
-    for (let i = 0; i < btnCount; i++) {
-      await expect(sendBtns.nth(i)).toBeDisabled({ timeout: 3000 });
-    }
+  test("with every slot out, SEND says so and MAP's line reads 3 of 3 out", async ({ page }) => {
+    await seedWithFakeTimers(page, { soldiers: { scouts: 10, warriors: 10, totalKilled: 0 } });
+    for (let i = 0; i < 3; i++) await sendFromPeek(page);
+    await expect(page.locator('.expedition-row')).toHaveCount(3);
+    await expect(page.locator('[data-map-primary]')).toContainText(/^3 of 3 out · back in /);
+    await page.locator(`[data-tile="${await hiddenTile(page)}"]`).click();
+    const send = page.locator('[data-action="send-expedition"]');
+    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('[data-tile-action="expedition"]')).toContainText(/all slots in use/);
+  });
 
-    // No expedition should exist
-    await expect(page.locator('.expedition-row')).toHaveCount(0, { timeout: 3000 });
-
-    // Header should show 0 counts
-    await expect(page.locator('#expedition-panel .panel-sub')).toContainText('Scouts: 0', { timeout: 3000 });
-    await expect(page.locator('#expedition-panel .panel-sub')).toContainText('Warriors: 0', { timeout: 3000 });
+  test('with no scouts or warriors at home, SEND says why and nothing leaves', async ({ page }) => {
+    await seedWithFakeTimers(page, { soldiers: { scouts: 0, warriors: 0, totalKilled: 0 } });
+    await page.locator(`[data-tile="${await hiddenTile(page)}"]`).click();
+    await expect(page.locator('[data-action="send-expedition"]')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('[data-tile-action="expedition"]')).toContainText(/no soldiers/);
+    await expect(page.locator('.expedition-row')).toHaveCount(0);
+    await expect(page.locator('[data-expeditions-home]')).toContainText('AT HOME: 0 SCOUTS');
   });
 });
 

@@ -238,18 +238,16 @@ test.describe('Golden Path — Full Progression', () => {
     await expect(buildBtns).toHaveCount(await buildingPanel.locator('[data-building]').count());
   });
 
-  test('expedition panel shows launch form', async ({ page }) => {
+  test('the expedition panel lists the party out, and a hidden tile offers EXPEDITION (Story 6.5)', async ({ page }) => {
     await openTab(page, 'front', 'map');
     const expeditionPanel = page.locator('#expedition-panel');
     await expect(expeditionPanel).toBeVisible();
+    // The seed's party in flight (its save from before Story 6.5 got a target tile on load).
+    await expect(expeditionPanel.locator('.expedition-row')).toHaveCount(1);
 
-    // Send button should be present (one per destination)
-    const sendBtn = expeditionPanel.locator('button').filter({ hasText: 'Send' }).first();
-    await expect(sendBtn).toBeVisible();
-
-    // Should show active expedition row
-    const expRows = expeditionPanel.locator('.expedition-row');
-    await expect(expRows).toHaveCount(1);
+    // A party is sent from a hidden tile's peek.
+    await page.locator('[data-tile][data-state="hidden"]').first().click();
+    await expect(page.locator('[data-tile-action="expedition"] [data-action="send-expedition"]')).toBeVisible();
   });
 
   test('activity log has entries', async ({ page }) => {
@@ -367,7 +365,7 @@ test.describe('Golden Path — Full Progression', () => {
     const expContent = await expeditionPanel.textContent();
     // Either active expeditions remain, or they completed — in either case
     // there should be expedition-related text (panel title at minimum)
-    expect(expContent).toContain('Expeditions');
+    expect(expContent).toContain('EXPEDITIONS');
 
     // ─── Verify combat resources preserved ────────────────────────
     // Returning expeditions may add drops; nothing spends them here.

@@ -1,350 +1,230 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+/**
+ * Story 6.5 (FR48, FR37): expeditions go to a tile and come back with news.
+ * Invariants only; numbers come from `territoryBalance.expedition`.
+ */
+import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
 import {
-  launchExpedition,
-  tickExpeditions,
-  resolveExpedition,
   MAX_ACTIVE_EXPEDITIONS,
+  applyOutcome,
+  distanceToLand,
+  expeditionDurationMs,
+  expeditionOutcome,
+  expeditionRefusal,
+  expeditionRisk,
+  launchExpedition,
+  resolveExpedition,
+  tickExpeditions,
 } from '../../src/systems/ExpeditionSystem';
-import { createInitialState, type GameState } from '../../src/state/GameState';
+import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
+import { territoryBalance } from '../../src/data/balance/territory';
 import { fixedRng } from './helpers/rng';
 
-describe('ExpeditionSystem', () => {
-  let state: GameState;
+const E = territoryBalance.expedition;
+const HOME = territoryBalance.home;
+const at = (x: number, y: number) => y * 8 + x;
+const NEAR = at(HOME.x + 1, HOME.y);
+const FAR = at(7, 7);
 
-  beforeEach(() => {
-    state = createInitialState();
+/** Home claimed, its ring seen; the rest hidden. Forests everywhere so loot is wood. */
+function colony(scouts = 10, warriors = 10): GameState {
+  const s = createInitialState();
+  const tiles = s.mapTiles.map((t) => ({
+    ...t,
+    type: TileType.FOREST,
+    discovered: Math.abs(t.x - HOME.x) <= 1 && Math.abs(t.y - HOME.y) <= 1,
+    claimed: t.x === HOME.x && t.y === HOME.y,
+  }));
+  return { ...s, mapTiles: tiles, soldiers: { ...s.soldiers, scouts, warriors } };
+}
+
+describe('sending an expedition (Story 6.5)', () => {
+  it('sends the party to an unclaimed tile: soldiers leave, the expedition holds its target', () => {
+    const s = colony();
+    const next = launchExpedition(s, 2, 1, FAR);
+    expect(next.soldiers.scouts).toBe(s.soldiers.scouts - 2);
+    expect(next.soldiers.warriors).toBe(s.soldiers.warriors - 1);
+    expect(next.expeditions).toHaveLength(1);
+    expect(next.expeditions[0].target).toBe(FAR);
+    expect(next.expeditions[0].destination).toMatch(/8,8$/);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it('refuses claimed land, off the map, a full set of slots, an empty party or more than held', () => {
+    const s = colony(2, 0);
+    expect(expeditionRefusal(s, at(HOME.x, HOME.y), 1, 0)).toBe('already_owned');
+    expect(expeditionRefusal(s, -1, 1, 0)).toBe('locked');
+    expect(expeditionRefusal(s, 64, 1, 0)).toBe('locked');
+    expect(expeditionRefusal(s, FAR, 0, 0)).toBe('no_soldiers');
+    expect(expeditionRefusal(s, FAR, 3, 0)).toBe('no_soldiers');
+    expect(expeditionRefusal(s, FAR, 0, 1)).toBe('no_soldiers');
+    expect(expeditionRefusal(s, FAR, 1.5, 0)).toBe('unavailable');
+    let full = colony();
+    for (let i = 0; i < MAX_ACTIVE_EXPEDITIONS; i++) full = launchExpedition(full, 1, 0, FAR);
+    expect(full.expeditions).toHaveLength(MAX_ACTIVE_EXPEDITIONS);
+    expect(expeditionRefusal(full, FAR, 1, 0)).toBe('slots_full');
+    expect(launchExpedition(full, 1, 0, FAR)).toBe(full);
   });
 
-  describe('launchExpedition', () => {
-    it('deducts soldiers and creates expedition', () => {
-      state.soldiers.scouts = 2;
-      state.soldiers.warriors = 1;
-      const result = launchExpedition(state, 2, 1, 'mountain_tile_1');
-
-      // Soldiers fully deducted
-      expect(result.soldiers.scouts).toBe(0);
-      expect(result.soldiers.warriors).toBe(0);
-      // Expedition created with correct composition
-      expect(result.expeditions).toHaveLength(1);
-      expect(result.expeditions[0].scouts).toBe(2);
-      expect(result.expeditions[0].warriors).toBe(1);
-      expect(result.expeditions[0].destination).toBe('mountain_tile_1');
-    });
-
-    it('sets a game-time length of 30-90 ticks', () => {
-      state.soldiers.scouts = 1;
-      state.soldiers.warriors = 1;
-      const result = launchExpedition(state, 1, 1, 'meadow');
-      expect(result.expeditions[0].remainingMs).toBeGreaterThanOrEqual(30 * 50);
-      expect(result.expeditions[0].remainingMs).toBeLessThanOrEqual(90 * 50);
-    });
-
-    it('sets risk clamped between 0.1 and 0.9', () => {
-      state.soldiers.scouts = 5;
-      state.soldiers.warriors = 3;
-      state.buildings.walls.level = 2;
-      const result = launchExpedition(state, 2, 2, 'forest_zone');
-      expect(result.expeditions[0].risk).toBeGreaterThanOrEqual(0.1);
-      expect(result.expeditions[0].risk).toBeLessThanOrEqual(0.9);
-    });
-
-    it('returns state unchanged if not enough scouts', () => {
-      state.soldiers.scouts = 1;
-      const result = launchExpedition(state, 2, 0, 'test');
-      expect(result).toBe(state);
-    });
-
-    it('returns state unchanged if not enough warriors', () => {
-      state.soldiers.warriors = 0;
-      const result = launchExpedition(state, 1, 2, 'test');
-      expect(result).toBe(state);
-    });
-
-    it('returns state unchanged if max expeditions reached', () => {
-      state.soldiers.scouts = 10;
-      for (let i = 0; i < MAX_ACTIVE_EXPEDITIONS; i++) {
-        state.expeditions.push({
-          id: `exp_${i}`,
-          scouts: 1,
-          warriors: 0,
-          destination: `zone_${i}`,
-          status: 'running' as const, remainingMs: 1500, durationMs: 1500,
-          risk: 0.3,
-        });
-      }
-      const result = launchExpedition(state, 1, 0, 'new_zone');
-      expect(result).toBe(state);
-    });
-
-    it('allows scouts-only expedition (no warriors)', () => {
-      state.soldiers.scouts = 1;
-      const result = launchExpedition(state, 1, 0, 'meadow');
-      expect(result.expeditions).toHaveLength(1);
-      expect(result.soldiers.scouts).toBe(0);
-    });
-
-    it('generates unique IDs for each expedition', () => {
-      state.soldiers.scouts = 2;
-      const result1 = launchExpedition(state, 1, 0, 'a');
-      const result2 = launchExpedition(result1, 1, 0, 'b');
-      expect(result2.expeditions).toHaveLength(2);
-      expect(result2.expeditions[0].id).not.toBe(result2.expeditions[1].id);
-    });
-
-    it('conserves soldier pool when launching (total soldiers = before - sent)', () => {
-      state.soldiers.scouts = 5;
-      state.soldiers.warriors = 5;
-      const beforeScouts = state.soldiers.scouts;
-      const beforeWarriors = state.soldiers.warriors;
-      const result = launchExpedition(state, 3, 2, 'meadow');
-      expect(result.soldiers.scouts).toBe(beforeScouts - 3);
-      expect(result.soldiers.warriors).toBe(beforeWarriors - 2);
-    });
-
-    it('does not allow launching with zero soldiers', () => {
-      state.soldiers.scouts = 5;
-      state.soldiers.warriors = 5;
-      const result = launchExpedition(state, 0, 0, 'test');
-      expect(result).toBe(state);
-      expect(result.expeditions).toHaveLength(0);
-    });
+  it('takes longer the further the tile is from the claimed land, minutes to hours', () => {
+    const s = colony();
+    expect(distanceToLand(s, NEAR)).toBe(1);
+    expect(distanceToLand(s, FAR)).toBeGreaterThan(distanceToLand(s, NEAR));
+    expect(expeditionDurationMs(s, FAR)).toBeGreaterThan(expeditionDurationMs(s, NEAR));
+    const MINUTE = 60_000;
+    expect(expeditionDurationMs(s, NEAR)).toBeGreaterThanOrEqual(MINUTE);
+    expect(expeditionDurationMs(s, FAR)).toBeLessThanOrEqual(24 * 60 * MINUTE);
+    expect(Number.isInteger(expeditionDurationMs(s, FAR))).toBe(true);
   });
 
-  describe('tickExpeditions', () => {
-    it('decrements all expedition timers from their current value', () => {
-      const exp1 = { id: 'e1', scouts: 1, warriors: 0, destination: 'a', status: 'running' as const, remainingMs: 2250, durationMs: 2250, risk: 0.3 };
-      const exp2 = { id: 'e2', scouts: 2, warriors: 1, destination: 'b', status: 'running' as const, remainingMs: 3000, durationMs: 3000, risk: 0.2 };
-      state.expeditions = [exp1, exp2];
-      const result = tickExpeditions(state, 0.05);
-      expect(result.expeditions[0].remainingMs).toBe(exp1.remainingMs - 50);
-      expect(result.expeditions[1].remainingMs).toBe(exp2.remainingMs - 50);
-    });
+  it('warriors and Walls cut the risk, within the floor and the ceiling; a hidden tile never gives its terrain away', () => {
+    const s = colony();
+    expect(expeditionRisk(s, NEAR, 3)).toBeLessThan(expeditionRisk(s, NEAR, 0));
+    const walled = { ...s, buildings: { ...s.buildings, walls: { ...s.buildings.walls, level: 4 } } };
+    expect(expeditionRisk(walled, NEAR, 0)).toBeLessThan(expeditionRisk(s, NEAR, 0));
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 63 }), fc.integer({ min: 0, max: 50 }), (i, w) => {
+        const r = expeditionRisk(s, i, w);
+        expect(r).toBeGreaterThanOrEqual(E.riskFloor);
+        expect(r).toBeLessThanOrEqual(E.riskCeiling);
+      }),
+    );
+    const nest = { ...s, mapTiles: s.mapTiles.map((t, i) => (i === FAR ? { ...t, type: TileType.ENEMY_NEST } : t)) };
+    expect(expeditionRisk(nest, FAR, 0)).toBe(expeditionRisk(s, FAR, 0));
+  });
+});
 
-    it('returns same state if no expeditions', () => {
-      const result = tickExpeditions(state, 0.05);
-      expect(result.expeditions).toEqual([]);
-    });
+describe('an expedition comes back (Story 6.5)', () => {
+  const out = (s: GameState, roll: number) => {
+    const next = launchExpedition(s, 3, 2, FAR);
+    const exp = next.expeditions[0];
+    return { next, exp, o: expeditionOutcome(next, exp, fixedRng(roll)) };
+  };
 
-    it('decrements to zero correctly (expedition completes when ticksRemaining reaches 0)', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'a', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.3 };
-      state.expeditions = [exp];
-      const result = tickExpeditions(state, 0.05);
-      expect(result.expeditions[0].remainingMs).toBe(0);
-    });
+  it('a success brings everyone back, the terrain resource in whole amounts, and reveals the target and its ring', () => {
+    const { next, exp, o } = out(colony(), 0.999);
+    expect(o.result).toBe('success');
+    expect(o.scoutsLost + o.warriorsLost).toBe(0);
+    expect(o.loot.wood).toBeGreaterThan(0);
+    expect(o.loot.food ?? 0).toBe(0);
+    for (const v of Object.values(o.loot)) expect(Number.isInteger(v)).toBe(true);
+    expect(o.revealed).toContain(FAR);
+    expect(o.revealed.length).toBeGreaterThan(1);
+    const after = applyOutcome(next, exp, o);
+    expect(after.mapTiles[FAR].discovered).toBe(true);
+    expect(after.mapTiles[FAR].claimed).toBe(false);
+    expect(after.territory.ownedTiles).toBe(next.territory.ownedTiles);
+    expect(after.soldiers.scouts).toBe(next.soldiers.scouts + exp.scouts);
+    expect(after.expeditions).toHaveLength(0);
   });
 
-  describe('resolveExpedition', () => {
-    it('on success, adds loot and returns soldiers; it claims no tile', () => {
-      // Guarantee full success (roll >= 0.21 for risk=0.01)
-      const exp = { id: 'e1', scouts: 2, warriors: 1, destination: 'forest_tile', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 0;
-      state.soldiers.warriors = 0;
-      state.soldiers.totalKilled = 0;
-      state.territory.ownedTiles = 0;
-      const beforeFood = state.resources.food;
+  it('a partial return loses some, brings less, and reveals only the target', () => {
+    const s = colony();
+    const { exp, o } = out(s, 0);
+    const partial = expeditionOutcome(launchExpedition(s, 3, 2, FAR), exp, fixedRng(exp.risk + E.partialBand / 2));
+    const full = expeditionOutcome(launchExpedition(s, 3, 2, FAR), exp, fixedRng(0.999));
+    expect(o.result).toBe('failure');
+    expect(partial.result).toBe('partial');
+    expect(partial.scoutsLost + partial.warriorsLost).toBeGreaterThan(0);
+    expect(partial.scoutsLost + partial.warriorsLost).toBeLessThan(exp.scouts + exp.warriors);
+    expect(partial.loot.wood ?? 0).toBeLessThan(full.loot.wood ?? 0);
+    expect(partial.revealed).toEqual([FAR]);
+  });
 
-      const result = resolveExpedition(state, exp, fixedRng(0.99));
+  it('a failure loses the party, brings nothing and reveals nothing', () => {
+    const { next, exp, o } = out(colony(), 0);
+    expect(o).toEqual({ result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [] });
+    const after = applyOutcome(next, exp, o);
+    expect(after.soldiers.scouts).toBe(next.soldiers.scouts);
+    expect(after.soldiers.totalKilled).toBe(next.soldiers.totalKilled + exp.scouts + exp.warriors);
+  });
 
-      // Expedition removed
-      expect(result.expeditions).toHaveLength(0);
-      // Loot gained (direction, not exact value)
-      expect(result.resources.food).toBeGreaterThan(beforeFood);
-      // All soldiers returned on full success (risk=0.01 → almost certain)
-      expect(result.soldiers.scouts).toBeGreaterThanOrEqual(0);
-      expect(result.soldiers.warriors).toBeGreaterThanOrEqual(0);
-      // Casualties may occur even on low-risk expeditions (RNG-dependent)
-      expect(result.soldiers.totalKilled).toBeGreaterThanOrEqual(0);
-      // Story 6.2: an expedition no longer counts tiles as owned (only claims do; Story 6.5 reveals real ones).
-      expect(result.territory.ownedTiles).toBe(state.territory.ownedTiles);
-      // Resources never go negative
-      expect(result.resources.food).toBeGreaterThanOrEqual(0);
-      expect(result.resources.wood).toBeGreaterThanOrEqual(0);
-      expect(result.resources.stone).toBeGreaterThanOrEqual(0);
-      expect(result.resources.nectar).toBeGreaterThanOrEqual(0);
-    });
+  it('never brings silk, chitin or venom; space drops come in whole units', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 0.9999, noNaN: true }), (roll) => {
+        const s = launchExpedition(colony(), 2, 2, FAR);
+        const o = expeditionOutcome(s, s.expeditions[0], fixedRng(roll));
+        for (const k of Object.keys(o.loot)) expect(['food', 'wood', 'stone', 'voidCrystals', 'antimatter', 'darkMatter']).toContain(k);
+        for (const v of Object.values(o.loot)) expect(Number.isInteger(v) && v > 0).toBe(true);
+      }),
+    );
+  });
 
-    it('high risk expedition can fail with casualties', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'danger_zone', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.9 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 0;
-      state.soldiers.warriors = 0;
-      state.soldiers.totalKilled = 0;
-      state.resources.food = 0;
+  it('property: the same expedition resolves the same whatever the step length (its rolls are its own)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 1e6 }), fc.integer({ min: 1, max: 40 }), (seed, steps) => {
+        const s = launchExpedition({ ...colony(), seed }, 2, 1, FAR);
+        const ms = s.expeditions[0].durationMs;
+        let a = tickExpeditions(s, ms / 1000);
+        let b = s;
+        for (let i = 0; i < steps; i++) b = tickExpeditions(b, ms / steps / 1000 + 0.001);
+        expect(a.expeditions[0].remainingMs).toBeLessThanOrEqual(0);
+        expect(b.expeditions[0].remainingMs).toBeLessThanOrEqual(0);
+        a = resolveExpedition(a, a.expeditions[0]);
+        b = resolveExpedition(b, b.expeditions[0]);
+        expect(b.resources).toEqual(a.resources);
+        expect(b.soldiers).toEqual(a.soldiers);
+        expect(b.mapTiles).toEqual(a.mapTiles);
+      }),
+      { numRuns: 30 },
+    );
+  });
+});
 
-      // Run multiple times to verify failure case exists
-      let failures = 0;
-      let partials = 0;
-      let successes = 0;
-      for (let i = 0; i < 20; i++) {
-        const testState = {
-          ...state,
-          expeditions: [{ ...exp, id: `exp_${i}` }],
-          soldiers: { ...state.soldiers },
-          resources: { ...state.resources, food: 0, wood: 0, stone: 0, nectar: 0 },
-        };
-        const result = resolveExpedition(testState, testState.expeditions[0]);
-        const hasLoot = result.resources.food > 0 || result.resources.wood > 0;
-        const hasKills = result.soldiers.totalKilled > 0;
-        if (hasKills && !hasLoot) failures++;
-        else if (hasKills && hasLoot) partials++;
-        else successes++;
-      }
-      // At 0.9 risk, most outcomes should involve casualties
-      expect(failures + partials).toBeGreaterThan(0);
-      // All iterations accounted for
-      expect(failures + partials + successes).toBe(20);
-    });
+describe('the v49 migration (Story 6.5)', () => {
+  it('gives each expedition in flight a target tile that is not claimed, and keeps its clock', async () => {
+    const { migrateSave } = await import('../../src/persistence/migrations');
+    const s = colony();
+    const legacy = { id: 'exp_1', status: 'running' as const, scouts: 1, warriors: 0, destination: 'FOREST', remainingMs: 1200, durationMs: 3000, risk: 0.4 };
+    const old = { version: 48, timestamp: 0, playTimeMs: 0, gameState: { ...s, expeditions: [legacy] } };
+    const out = migrateSave(old, 48, 49).gameState.expeditions[0];
+    expect(typeof out.target).toBe('number');
+    expect(s.mapTiles[out.target!].claimed).toBe(false);
+    expect(out.remainingMs).toBe(legacy.remainingMs);
+    expect(out.destination).toBe(legacy.destination);
+  });
 
-    it('FOREST zone yields extra wood', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'FOREST', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-      const beforeWood = state.resources.wood;
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-      // Risk 0.01 — always succeeds, FOREST gives wood
-      expect(result.resources.wood).toBeGreaterThan(beforeWood);
-    });
+  it('leaves a save with no expedition as it was', async () => {
+    const { migrateSave } = await import('../../src/persistence/migrations');
+    const old = { version: 48, timestamp: 0, playTimeMs: 0, gameState: { phase: 'expansion' } as unknown as GameState };
+    expect('expeditions' in migrateSave(old, 48, 49).gameState).toBe(false);
+  });
+});
 
-    it('MOUNTAIN zone yields extra stone', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'MOUNTAIN', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-      const beforeStone = state.resources.stone;
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-      expect(result.resources.stone).toBeGreaterThan(beforeStone);
-    });
+describe('the simulated player explores (Story 6.5)', () => {
+  it('sends one scout to the nearest hidden tile while a slot is free, else recruits a scout', async () => {
+    const { expeditionMoves, tilesToExplore } = await import('../../src/sim/policy');
+    const { Phase } = await import('../../src/phases/phases');
+    // Only home is seen, so its ring is hidden land next to the claimed tile.
+    const c = colony(1, 5);
+    const s = { ...c, phase: Phase.EXPANSION, mapTiles: c.mapTiles.map((t) => ({ ...t, discovered: t.claimed })) };
+    const moves = expeditionMoves(s);
+    expect(moves).toHaveLength(1);
+    const m = moves[0];
+    expect(m.kind).toBe('startExpedition');
+    if (m.kind !== 'startExpedition') return;
+    expect(m.scouts).toBe(1);
+    expect(s.mapTiles[at(m.x, m.y)].discovered).toBe(false);
+    // The nearest hidden ground: one step from home here.
+    expect(distanceToLand(s, at(m.x, m.y))).toBe(1);
+    expect(tilesToExplore(s)).toContainEqual({ x: m.x, y: m.y });
+    // A party out to a tile takes it off the list.
+    const out = launchExpedition(s, 1, 0, at(m.x, m.y));
+    expect(tilesToExplore(out)).not.toContainEqual({ x: m.x, y: m.y });
+    // With no scout at home and the barracks, it recruits one.
+    const none = { ...s, soldiers: { ...s.soldiers, scouts: 0 }, resources: { ...s.resources, workers: 10, food: 1e6 }, buildings: { ...s.buildings, barracks: { ...s.buildings.barracks, level: 3 } } };
+    expect(expeditionMoves(none)).toEqual([{ kind: 'recruitScout' }]);
+    // Before Expansion, or with every slot taken, nothing.
+    expect(expeditionMoves({ ...s, phase: Phase.COMBAT })).toEqual([]);
+    let full: GameState = s;
+    for (let i = 0; i < MAX_ACTIVE_EXPEDITIONS; i++) full = launchExpedition({ ...full, soldiers: { ...full.soldiers, scouts: 1 } }, 1, 0, i);
+    expect(expeditionMoves(full)).toEqual([]);
+  });
 
-    it('MEADOW zone yields nectar', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'MEADOW', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-      const beforeNectar = state.resources.nectar;
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-      expect(result.resources.nectar).toBeGreaterThan(beforeNectar);
-    });
-
-    it('returns state unchanged if expedition not found', () => {
-      const exp = { id: 'nonexistent', scouts: 1, warriors: 0, destination: 'x', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.5 };
-      const result = resolveExpedition(state, exp);
-      expect(result).toBe(state);
-    });
-
-    it('warriors-only expedition partial success does not produce negative scouts', () => {
-      // Force roll into partial success window
-      const exp = { id: 'e1', scouts: 0, warriors: 3, destination: 'forest', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.4 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 0;
-      state.soldiers.warriors = 0;
-      state.soldiers.totalKilled = 0;
-
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-
-      // Scouts must never go negative
-      expect(result.soldiers.scouts).toBeGreaterThanOrEqual(0);
-      // Warriors should have some casualties (proportional) but not all
-      expect(result.soldiers.warriors).toBeGreaterThanOrEqual(0);
-      expect(result.soldiers.warriors).toBeLessThan(exp.warriors);
-      // Total killed > 0
-      expect(result.soldiers.totalKilled).toBeGreaterThan(0);
-    });
-
-    it('failure does not produce any loot', () => {
-      // Force failure: risk=0.5, roll=0.3 (< 0.5 = failure)
-      const exp = { id: 'e1', scouts: 2, warriors: 1, destination: 'danger_zone', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.5 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 0;
-      state.soldiers.warriors = 0;
-      state.soldiers.totalKilled = 0;
-      const beforeResources = { ...state.resources };
-
-      const result = resolveExpedition(state, exp, fixedRng(0.3));
-
-      // No loot — resources unchanged
-      expect(result.resources.food).toBe(beforeResources.food);
-      expect(result.resources.wood).toBe(beforeResources.wood);
-      expect(result.resources.stone).toBe(beforeResources.stone);
-      expect(result.resources.nectar).toBe(beforeResources.nectar);
-      // All soldiers killed
-      expect(result.soldiers.totalKilled).toBe(exp.scouts + exp.warriors);
-      // Expedition removed
-      expect(result.expeditions).toHaveLength(0);
-    });
-
-    it('full success returns all soldiers to the pool', () => {
-      // Force full success: risk=0.3, roll 0.5 > 0.3+0.2=0.5 → edge of full success... 
-      // Use roll=0.51 for full success (0.51 > 0.3+0.2=0.5)
-      const exp = { id: 'e1', scouts: 3, warriors: 2, destination: 'meadow', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.3 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 0;
-      state.soldiers.warriors = 0;
-      state.soldiers.totalKilled = 0;
-
-      const result = resolveExpedition(state, exp, fixedRng(0.51));
-
-      // All soldiers returned
-      expect(result.soldiers.scouts).toBe(exp.scouts);
-      expect(result.soldiers.warriors).toBe(exp.warriors);
-      expect(result.soldiers.totalKilled).toBe(0);
-    });
-
-    it('empty expedition list + resolve returns state unchanged', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'a', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.5 };
-      // No expeditions in state
-      const result = resolveExpedition(state, exp);
-      expect(result).toBe(state);
-    });
-
-    it('resources never become negative after resolve (edge case: zero starting resources)', () => {
-      // Ensure all resources start at 0
-      state.resources.food = 0;
-      state.resources.wood = 0;
-      state.resources.stone = 0;
-      state.resources.nectar = 0;
-      state.resources.voidCrystals = 0;
-      state.resources.antimatter = 0;
-      state.resources.darkMatter = 0;
-
-      const exp = { id: 'e1', scouts: 1, warriors: 1, destination: 'FOREST', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-      state.soldiers.scouts = 1;
-      state.soldiers.warriors = 1;
-
-      // Pin the roll above risk + partial band so the expedition fully succeeds.
-      // Unseeded, a roll < risk (1%) is a total failure with no loot and the
-      // food > 0 assertion below flakes.
-
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-
-      // All resources must be non-negative — starting from zero, this tests
-      // that addLoot doesn't have any subtractive paths
-      expect(result.resources.food).toBeGreaterThanOrEqual(0);
-      expect(result.resources.wood).toBeGreaterThanOrEqual(0);
-      expect(result.resources.stone).toBeGreaterThanOrEqual(0);
-      expect(result.resources.nectar).toBeGreaterThanOrEqual(0);
-      expect(result.resources.voidCrystals).toBeGreaterThanOrEqual(0);
-      expect(result.resources.antimatter).toBeGreaterThanOrEqual(0);
-      expect(result.resources.darkMatter).toBeGreaterThanOrEqual(0);
-
-      // Starting from zero, at least food should increase (all expeditions give food)
-      expect(result.resources.food).toBeGreaterThan(0);
-    });
-
-    it('loot amounts are integers (no fractional resources)', () => {
-      const exp = { id: 'e1', scouts: 1, warriors: 0, destination: 'FOREST', status: 'running' as const, remainingMs: 50, durationMs: 50, risk: 0.01 };
-      state.expeditions = [exp];
-
-      const result = resolveExpedition(state, exp, fixedRng(0.5));
-
-      // All resource changes should be integer
-      expect(Number.isInteger(result.resources.food)).toBe(true);
-      expect(Number.isInteger(result.resources.wood)).toBe(true);
-      expect(Number.isInteger(result.resources.stone)).toBe(true);
-      expect(Number.isInteger(result.resources.nectar)).toBe(true);
-      expect(Number.isInteger(result.resources.voidCrystals)).toBe(true);
-      expect(Number.isInteger(result.resources.antimatter)).toBe(true);
-      expect(Number.isInteger(result.resources.darkMatter)).toBe(true);
-    });
+  it('the return summary counts the parties back while away and the tiles they revealed', async () => {
+    const { expeditionsBack } = await import('../../src/engine/resume');
+    const s = launchExpedition(colony(), 1, 0, FAR);
+    const back = resolveExpedition(s, s.expeditions[0], fixedRng(0.999));
+    expect(expeditionsBack(s, back)).toEqual({ expeditionsAway: 1, tilesSeenAway: back.mapTiles.filter((t) => t.discovered).length - s.mapTiles.filter((t) => t.discovered).length });
+    expect(expeditionsBack(s, s)).toEqual({ expeditionsAway: 0, tilesSeenAway: 0 });
   });
 });

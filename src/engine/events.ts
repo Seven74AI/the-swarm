@@ -81,9 +81,15 @@ export interface SwarmEvents {
   };
 
   // ── Expansion and space ──
-  expedition_launch: { scouts: number; warriors: number; destination: string };
+  expedition_launch: { scouts: number; warriors: number; destination: string; target?: number };
+  /** Story 6.5: the outcome as it was rolled; `revealed` lists the map indices it revealed. */
   expedition_return: {
     destination: string;
+    target?: number;
+    revealed?: readonly number[];
+    scoutsLost?: number;
+    warriorsLost?: number;
+    loot?: Readonly<Partial<Record<'food' | 'wood' | 'stone' | 'voidCrystals' | 'antimatter' | 'darkMatter', number>>>;
     result: 'success' | 'partial' | 'failure';
     food: number;
     stone: number;

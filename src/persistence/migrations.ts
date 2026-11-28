@@ -1059,6 +1059,27 @@ function migrateV47toV48(data: SaveData): SaveData {
   return { ...data, version: 48, gameState: { ...gs, mapTiles } as unknown as GameState };
 }
 
+/**
+ * v48 → v49 (Story 6.5): an expedition goes to a tile. Each one in flight
+ * gets a target: the first hidden tile next to the claimed land (map order),
+ * else the first unclaimed tile, else home. Its `destination` name stays for
+ * the log; its clock and risk are unchanged.
+ */
+function migrateV48toV49(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  if (!Array.isArray(gs.expeditions) || gs.expeditions.length === 0) return { ...data, version: 49 };
+  type T = { x?: number; y?: number; discovered?: boolean; claimed?: boolean };
+  const tiles: T[] = Array.isArray(gs.mapTiles) ? (gs.mapTiles as T[]) : [];
+  const home = 3 * 8 + 3;
+  const claimed = tiles.filter((t) => t && t.claimed);
+  const touches = (t: T) => claimed.some((c) => Math.max(Math.abs((c.x ?? 0) - (t.x ?? 0)), Math.abs((c.y ?? 0) - (t.y ?? 0))) === 1);
+  let target = tiles.findIndex((t) => t && !t.discovered && !t.claimed && touches(t));
+  if (target < 0) target = tiles.findIndex((t) => t && !t.claimed);
+  if (target < 0) target = home;
+  const expeditions = (gs.expeditions as Record<string, unknown>[]).map((e) => (typeof e.target === 'number' ? e : { ...e, target }));
+  return { ...data, version: 49, gameState: { ...gs, expeditions } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1107,6 +1128,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   45: migrateV45toV46,
   46: migrateV46toV47,
   47: migrateV47toV48,
+  48: migrateV48toV49,
 };
 
 /**

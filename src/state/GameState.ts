@@ -431,6 +431,9 @@ export interface Expedition {
   status: 'running';
   scouts: number;
   warriors: number;
+  /** The map index it went to (Story 6.5); a save from before has none until its migration. */
+  target?: number;
+  /** The target's name when it left (`FOREST 5,4`), for the log. */
   destination: string;
   remainingMs: number;
   durationMs: number;
