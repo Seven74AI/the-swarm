@@ -28,6 +28,7 @@ export const BUILDING_CARDS: readonly BuildingCardDef[] = [
   { id: 'chitin_armory', name: 'CHITIN ARMORY', glyph: BUILDING_GLYPHS.chitin_armory },
   { id: 'venom_lab', name: 'VENOM LAB', glyph: BUILDING_GLYPHS.venom_lab },
   { id: 'midden', name: 'MIDDEN', glyph: BUILDING_GLYPHS.midden },
+  { id: 'mess_hall', name: 'MESS HALL', glyph: BUILDING_GLYPHS.mess_hall },
 ];
 
 export const RESEARCH_GLYPH = '⌕';

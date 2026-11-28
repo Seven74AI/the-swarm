@@ -1,3 +1,4 @@
+import type { StarveOrder } from '../data/content/starveOrders';
 import type { IntruderKind } from '../data/content/intruders';
 import type { FindKind } from '../data/content/finds';
 import type { RoomJobId } from '../systems/RoomJobs';
@@ -181,6 +182,8 @@ export interface GameState {
    * and the run's starved workers and soldiers. Reset by prestige.
    */
   starvation: {
+    /** Who starves first (Story 9.24, save v45), once the mess hall is built: by counts (default), soldiers first or workers first. */
+    order: StarveOrder;
     ms: number;
     stretchDeaths: number;
     starvedWorkers: number;
@@ -222,6 +225,8 @@ export interface GameState {
     venom_lab: { level: number };
     /** Story 4.8: where the fallen go; each soldier lost leaves chitin. */
     midden: { level: number };
+    /** Story 9.24 (save v45): built, it sets who starves first (`starvation.order`). */
+    mess_hall: { level: number };
   };
   territory: {
     ownedTiles: number;
@@ -534,6 +539,7 @@ export function createInitialState(): GameState {
       chitin_armory: { level: 0 },
       venom_lab: { level: 0 },
       midden: { level: 0 },
+      mess_hall: { level: 0 },
     },
     territory: {
       ownedTiles: 0,
@@ -577,7 +583,7 @@ export function createInitialState(): GameState {
     soldierPipeline: { count: 0, progress: 0 },
     dig: { roomsDug: 0, progress: 0, carry: 0, roomsByHand: 0, auto: false, mandibles: 0, reinforced: 0, crowdedThisRun: false },
     roomJobs: { jobs: { gallery: 0, pantry: 0, larder: 0 }, fresh: 0 },
-    starvation: { ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
+    starvation: { order: 'as_they_come', ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
     foodLostAtLimit: 0,
     finds: { counts: { seed_cache: 0, stone_seam: 0, nectar_pocket: 0, old_root: 0 }, last: null },
     intruder: null,

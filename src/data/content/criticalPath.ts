@@ -74,6 +74,8 @@ export const CRITICAL_PATH: Readonly<Record<Phase, readonly ItemRef[]>> = {
     { kind: 'mutation', id: 'potent_venom' },
     // Last: the fallen's chitin feeds everything above, paid in the army's food.
     { kind: 'building', id: 'midden' },
+    // Story 9.24: who starves first, once the army eats more than the colony makes.
+    { kind: 'building', id: 'mess_hall' },
   ],
   // Workers and a food stock: room for workers, expeditions for territory, more food.
   [Phase.EXPANSION]: [

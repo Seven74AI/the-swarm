@@ -16,7 +16,9 @@ export type BuildingType =
   | 'silk_weaving'
   | 'chitin_armory'
   | 'venom_lab'
-  | 'midden';
+  | 'midden'
+  /** Story 9.24: sets who starves first. */
+  | 'mess_hall';
 
 interface Cost {
   food: number;
@@ -180,5 +182,8 @@ function getRawEffects(
       return { venomLabLevel: level };
     case 'midden':
       return { salvagePerFallen: level * B.middenSalvagePerFallenPerLevel };
+    case 'mess_hall':
+      // Story 9.24: built, the player chooses the starve order (soldiers first or workers first).
+      return { starveOrderUnlocked: level >= 1 ? 1 : 0 };
   }
 }

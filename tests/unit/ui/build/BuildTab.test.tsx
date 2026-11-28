@@ -47,7 +47,7 @@ describe('Building cards (Story 1.24)', () => {
   it('draws one card per building: glyph, level change, effect and cost line', () => {
     gameState.value = makeState({ phase: Phase.EXPANSION });
     const { container } = render(<BuildingCards buy={() => ({ ok: true })} />);
-    for (const id of ['barracks', 'walls', 'warehouse', 'fungus_garden', 'tunnels', 'silk_weaving', 'chitin_armory', 'venom_lab', 'midden']) {
+    for (const id of ['barracks', 'walls', 'warehouse', 'fungus_garden', 'tunnels', 'silk_weaving', 'chitin_armory', 'venom_lab', 'midden', 'mess_hall']) {
       const el = building(container, id)!;
       expect(el, id).not.toBeNull();
       expect(el.querySelector('[data-card]'), id).not.toBeNull();
@@ -99,7 +99,7 @@ describe('Building cards (Story 1.24)', () => {
 
 describe('Building cards by phase (Story 3.5)', () => {
   const colonyOwn = ['barracks', 'walls', 'warehouse', 'fungus_garden', 'tunnels'];
-  const workshops = ['silk_weaving', 'chitin_armory', 'venom_lab', 'midden'];
+  const workshops = ['silk_weaving', 'chitin_armory', 'venom_lab', 'midden', 'mess_hall'];
 
   it('Colony lists Barracks, Walls and Warehouse; Combat adds the workshops', () => {
     gameState.value = makeState({ phase: Phase.COLONY });

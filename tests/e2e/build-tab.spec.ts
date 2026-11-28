@@ -78,7 +78,7 @@ test.describe('BUILD tab', () => {
     await openTab(page, 'build');
     const build = page.locator('[data-tab-panel="build"]');
     for (const id of ['barracks', 'walls', 'warehouse', 'fungus_garden', 'tunnels']) await expect(build.locator(`[data-building="${id}"]`)).toBeVisible();
-    for (const id of ['silk_weaving', 'chitin_armory', 'venom_lab', 'midden']) await expect(build.locator(`[data-building="${id}"]`)).toHaveCount(0);
+    for (const id of ['silk_weaving', 'chitin_armory', 'venom_lab', 'midden', 'mess_hall']) await expect(build.locator(`[data-building="${id}"]`)).toHaveCount(0);
     const buy = build.locator('[data-building="walls"] [data-action="buy-building"]');
     await expect(buy).not.toHaveAttribute('aria-disabled', 'true');
     const before = await state(page);

@@ -31,7 +31,7 @@ describe('workshops stop at the level that opens their equipment (Story 4.8)', (
     });
   }
 
-  it('covers both workshops', () => {
-    expect(Object.keys(BUILDING_MAX_LEVEL).sort()).toEqual(['chitin_armory', 'silk_weaving']);
+  it('covers both workshops, and the one-level mess hall (Story 9.24: a second level would change nothing)', () => {
+    expect(Object.keys(BUILDING_MAX_LEVEL).sort()).toEqual(['chitin_armory', 'mess_hall', 'silk_weaving']);
   });
 });

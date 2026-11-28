@@ -302,7 +302,9 @@ describe('Story 9.16: saves and prestige', () => {
     delete (s.roomJobs as { jobs: Record<string, number> }).jobs.pantry;
     const old: SaveData = { version: v - 1, timestamp: 1, playTimeMs: 0, gameState: s as unknown as GameState };
     const gs = migrateSave(old, v - 1, v).gameState;
-    expect(gs.starvation).toEqual(createInitialState().starvation);
+    // v39's shape: the starve order came later (Story 9.24, v45).
+    const { order: _order, ...v39 } = createInitialState().starvation;
+    expect(gs.starvation).toEqual(v39);
     expect(gs.roomJobs.jobs.pantry).toBe(0);
   });
 

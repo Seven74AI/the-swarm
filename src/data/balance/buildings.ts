@@ -20,6 +20,8 @@ export const buildingBalance = {
     tunnels: { food: 0, wood: 0, stone: 1200, nectar: 300, chitin: 0, silk: 0, venom: 0 },
     /** Story 4.8: paid in stone, the Walls', the Warehouse's and the Chitin Armory's currency. */
     midden: { food: 0, wood: 0, stone: 1500, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    /** Story 9.24: one level, in wood and stone; it sets who starves first. */
+    mess_hall: { food: 0, wood: 2500, stone: 2000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
   },
   /** From this level on, barracks, walls and warehouse also cost combat resources. */
   advancedFromLevel: 5,

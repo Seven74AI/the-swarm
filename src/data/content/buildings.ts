@@ -20,6 +20,8 @@ export const BUILDING_UNLOCK_PHASE: Readonly<Record<BuildingType, Phase>> = {
   chitin_armory: Phase.COMBAT,
   venom_lab: Phase.COMBAT,
   midden: Phase.COMBAT,
+  // Story 9.24: soldiers eat from Combat on, so who starves first is a Combat choice.
+  mess_hall: Phase.COMBAT,
 };
 
 /**
@@ -30,4 +32,5 @@ export const BUILDING_UNLOCK_PHASE: Readonly<Record<BuildingType, Phase>> = {
 export const BUILDING_MAX_LEVEL: Readonly<Partial<Record<BuildingType, number>>> = {
   silk_weaving: 1,
   chitin_armory: 1,
+  mess_hall: 1,
 };

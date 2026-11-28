@@ -1,3 +1,4 @@
+import { starveOrder } from '../systems/Starvation';
 import type { IntruderKind, IntruderTarget } from '../data/content/intruders';
 import { intruderBalance } from '../data/balance/intruders';
 import { intruderRatePerSec, intruderStayMs } from '../systems/Intruders';
@@ -127,6 +128,8 @@ export const selectFoodLimitLine = computed<string>(() => {
 /** Room jobs (Story 9.14): counts by job and the rooms never assigned. */
 export const selectRoomJobs = slice('roomJobs');
 export const selectRoomsDug = computed(() => gameState.value.dig.roomsDug);
+/** The starve order in force (Story 9.24): as they come until the mess hall is built. */
+export const selectStarveOrder = computed(() => starveOrder(gameState.value));
 /**
  * The intruder in the nest (Story 9.23), as the scene and its peek show it:
  * its kind and target, the real time it still stays, what it takes a minute

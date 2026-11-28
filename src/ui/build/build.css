@@ -46,3 +46,28 @@
 }
 .build-primary .next-action { flex: 1 1 auto; min-width: 0; }
 .build-primary .swarm-btn { width: 100%; }
+
+/* The mess hall's choice (Story 9.24): three 44 px options; the one in force is pressed (inverse, not hue alone). */
+.starve-orders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.starve-orders__label {
+  width: 100%;
+}
+.starve-orders__opt {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-accent);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.starve-orders__opt[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
