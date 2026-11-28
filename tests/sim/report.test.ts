@@ -64,6 +64,7 @@ const probes: ProbeReport = {
   checkIns: [checkIn(0), checkIn(1), checkIn(7)],
   eggs: [],
   payoffs: [],
+  stoneSinks: { mandibles: { count: 0, stone: 0, firstAtMs: null }, reinforce: { count: 0, stone: 0, firstAtMs: null }, roomJob: { count: 0, stone: 0, firstAtMs: null } },
 };
 const end = { atMs: 2 * DAY_MS + 5 * HOUR_MS, activeMs: 50 * MIN };
 
@@ -594,5 +595,40 @@ describe('intruders per day (Story 9.23)', () => {
       { day: 1, intruders: 1, harm: 30 },
       { day: 2, intruders: 2, harm: 20 },
     ]);
+  });
+});
+
+describe('batch 3 bounds (Story 9.28)', () => {
+  it('finds and intruders each day within their bounds pass; a day outside fails; every sink bought by the day passes', async () => {
+    const { flavourReport } = await import('../../src/sim/report');
+    const { pacingTargets } = await import('../../src/data/balance/pacing');
+    const b = pacingTargets.flavour;
+    const days = (n: number) => Array.from({ length: b.toDay }, (_, i) => ({ day: i + 1, finds: n, intruders: n }));
+    const sink = (day: number | null) => ({ count: day === null ? 0 : 1, stone: day === null ? 0 : 10, firstAtMs: day === null ? null : (day - 1) * DAY_MS });
+    const sinks = (d: number | null) => ({ mandibles: sink(1), reinforce: sink(1), roomJob: sink(d) });
+    const ok = flavourReport(days(b.findsPerDay.min), days(b.intrudersPerDay.min), sinks(b.sinksByDay), b);
+    expect([ok.finds, ok.intruders, ok.sinksVerdict]).toEqual(['pass', 'pass', 'pass']);
+    const none = flavourReport(days(0), days(b.intrudersPerDay.max + 1), sinks(null), b);
+    expect([none.finds, none.intruders, none.sinksVerdict]).toEqual(['fail', 'fail', 'fail']);
+    expect(flavourReport([], [], sinks(1), b).finds).toBe('open');
+    // A run shorter than the sinks' day, with one still unbought, is open, not failed.
+    expect(flavourReport(days(1), days(1), sinks(null), b, b.sinksByDay - 1).sinksVerdict).toBe('open');
+  });
+});
+
+describe('stone spent per sink (Story 9.28)', () => {
+  it('counts only the sinks, only stone actually spent, and when the first came', async () => {
+    const { Probes } = await import('../../src/sim/probes');
+    const { createInitialState } = await import('../../src/state/GameState');
+    const p = new Probes(createInitialState());
+    p.spent('buyMandibles', 150, 1_000);
+    p.spent('buyMandibles', 375, 9_000);
+    p.spent('setRoomJob', 0, 2_000);
+    p.spent('setRoomJob', 2_000, 3_000);
+    p.spent('buyBuilding', 500, 4_000);
+    const s = p.report().stoneSinks;
+    expect(s.mandibles).toEqual({ count: 2, stone: 525, firstAtMs: 1_000 });
+    expect(s.roomJob).toEqual({ count: 1, stone: 2_000, firstAtMs: 3_000 });
+    expect(s.reinforce).toEqual({ count: 0, stone: 0, firstAtMs: null });
   });
 });
