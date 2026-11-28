@@ -48,14 +48,17 @@ export class BattleSystem {
    * Every roll comes from `rng`, by default a stream of the game's generator
    * (`state.rng`, Story 3.1): the same state fights the same battle, and the
    * result carries the advanced generator state.
+   *
+   * `level` (Story 6.6): the level the enemy is scaled to; battles won by
+   * default, an enemy nest's raid level for a raid.
    */
-  resolveBattle(state: GameState, enemyType?: string, rng: RngStream = rngStream(state.rng)): {
+  resolveBattle(state: GameState, enemyType?: string, rng: RngStream = rngStream(state.rng), level: number = state.battlesWon): {
     newState: GameState;
     result: BattleResult;
   } {
     // Cannot fight without soldiers
     if (state.combatSoldiers <= 0) {
-      const facing = scaleEnemy(getEnemyDef(enemyType ?? state.nextEnemy), state.battlesWon);
+      const facing = scaleEnemy(getEnemyDef(enemyType ?? state.nextEnemy), level);
       return {
         newState: state,
         result: {
@@ -74,7 +77,7 @@ export class BattleSystem {
     }
 
     // The enemy on the card (Story 4.1: drawn into state by the battle before), scaled to the battles won
-    const enemy = scaleEnemy(getEnemyDef(enemyType ?? state.nextEnemy), state.battlesWon);
+    const enemy = scaleEnemy(getEnemyDef(enemyType ?? state.nextEnemy), level);
 
     // Poison DoT: activate if Venom Lab Lv.1+ and venom in stock
     const army = armyOf(state);

@@ -6,7 +6,7 @@ import type { SheetController } from '../shell/SheetController';
 import { formatFull } from '../../utils/format';
 import { TERRAIN_GLYPHS } from '../glyphs/terrain';
 import { TilePeekSheet, tileName } from '../sheets/TilePeekSheet';
-import type { TileActions } from './tileActions';
+import type { OnRaid, TileActions } from './tileActions';
 import './map.css';
 
 /** The selected tile (by map index) while its peek is open; null otherwise. Session UI state. */
@@ -135,7 +135,7 @@ function useWindowSize(ref: { current: HTMLElement | null }): { readonly cols: n
  * moves it a tile at a time (no drag needed; nothing is ever drawn off screen). Hooks: `[data-map-view]`, `[data-tile]`, `[data-x]`,
  * `[data-y]`, `[data-state]`, `[data-map-pan]`, `.map-summary`.
  */
-export function MapView({ actions, sheets }: { actions: TileActions; sheets: SheetController }) {
+export function MapView({ actions, sheets, onRaid }: { actions: TileActions; sheets: SheetController; onRaid?: OnRaid }) {
   const view = selectMapView.value;
   const box = useRef<HTMLDivElement>(null);
   const { cols, rows } = useWindowSize(box);
@@ -147,7 +147,7 @@ export function MapView({ actions, sheets }: { actions: TileActions; sheets: She
     selectedTile.value = index;
     sheets.open({
       priority: 'peek',
-      render: () => <TilePeekSheet index={index} actions={actions} />,
+      render: () => <TilePeekSheet index={index} actions={actions} onRaid={onRaid} />,
       onClose: () => {
         if (selectedTile.value !== index) return;
         selectedTile.value = null;

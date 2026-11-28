@@ -254,6 +254,8 @@ export class SimRunner {
         return this.actions.setRoomJob(move.from, move.to);
       case 'claimTile':
         return this.actions.claimTile(move.x, move.y);
+      case 'raidNest':
+        return this.actions.raidNest({ x: move.x, y: move.y });
       case 'recruitScout':
         return this.actions.recruitScout();
       case 'startExpedition':

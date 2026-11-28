@@ -1,5 +1,5 @@
 import type { SaveData } from './SaveManager';
-import { initialAutomation, type GameState, type OpenDecision, type PhaseGoal } from '../state/GameState';
+import { initialAutomation, TileType, type GameState, type OpenDecision, type PhaseGoal, type Tile } from '../state/GameState';
 import { isDecisionId } from '../data/content/decisions';
 import { PhaseStateMachine, reachedValues } from '../phases/PhaseStateMachine';
 import { normalizeChronicle, type ChronicleSave } from '../state/chronicle';
@@ -7,6 +7,7 @@ import { isSeed, seedFrom } from '../state/seed';
 import { isRngState, rngFromSeed } from '../utils/rng';
 import { isEnemyType } from '../data/content/enemies';
 import { peekEnemy } from '../systems/EnemySystem';
+import { MapSystem, placeRivalNest } from '../systems/MapSystem';
 
 /**
  * Migration system for save data version upgrades.
@@ -1080,6 +1081,29 @@ function migrateV48toV49(data: SaveData): SaveData {
   return { ...data, version: 49, gameState: { ...gs, expeditions } as unknown as GameState };
 }
 
+/**
+ * v49 → v50 (Story 6.6): enemy nests. `nestsTaken` starts at 0. A save whose
+ * map is drawn gets its rival queen's nest placed now, with the rule the map
+ * draw uses (`placeRivalNest`); one whose map isn't drawn yet gets it with
+ * the map. A partial save with no map keeps none.
+ */
+function migrateV49toV50(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...gs, nestsTaken: typeof gs.nestsTaken === 'number' ? gs.nestsTaken : 0 };
+  const tiles = Array.isArray(gs.mapTiles) ? (gs.mapTiles as Tile[]) : null;
+  const drawn = tiles !== null && tiles.length === MapSystem.GRID_SIZE ** 2 && !tiles.every((t) => t.type === TileType.EMPTY && !t.discovered);
+  if (typeof gs.rivalNest !== 'number') {
+    if (drawn) {
+      const rival = placeRivalNest(tiles!);
+      out.mapTiles = rival.tiles;
+      out.rivalNest = rival.index;
+    } else {
+      out.rivalNest = null;
+    }
+  }
+  return { ...data, version: 50, gameState: out as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1129,6 +1153,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   46: migrateV46toV47,
   47: migrateV47toV48,
   48: migrateV48toV49,
+  49: migrateV49toV50,
 };
 
 /**

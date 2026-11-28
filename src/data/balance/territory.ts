@@ -29,9 +29,26 @@ export const territoryBalance = {
     // A meadow worker brings in what a gatherer does (Story 6.3): at 0.5 an outpost would barely feed itself.
     [TileType.MEADOW]: { resource: 'food', perWorkerPerSec: 2 },
     [TileType.MOUNTAIN]: { resource: 'stone', perWorkerPerSec: 0.5 },
+    // A taken enemy nest (Story 6.6) is the best ground: more than any plain tile, so raiding competes with claiming.
+    [TileType.ENEMY_NEST]: { resource: 'food', perWorkerPerSec: 3 },
   } as Readonly<Partial<Record<TileType, { readonly resource: TerritoryResource; readonly perWorkerPerSec: number }>>>,
   /** The most workers one outpost holds (Story 6.3). */
   outpostCap: 25,
+  /** The most workers a taken enemy nest's outpost holds (Story 6.6): above `outpostCap`. */
+  nestOutpostCap: 40,
+  /**
+   * Raids on enemy nests (Story 6.6, FR48). A nest's enemy fights at level
+   * `levelBase + levelPerNest × nests taken` (the level `scaleEnemy` reads,
+   * as battles won do in Combat); the rival queen's nest adds `rivalLevelBonus`
+   * and is always `rivalType`. A won raid also brings `tileLootFood` food.
+   */
+  raid: {
+    levelBase: 8,
+    levelPerNest: 4,
+    rivalLevelBonus: 16,
+    rivalType: 'scorpion',
+    tileLootFood: 500,
+  },
   /** The nest's tile on the 8×8 map: claimed with its neighbours revealed when Expansion opens. */
   home: { x: 3, y: 3 },
   /** A claim costs `floor(base × growth^(tilesOwned − 1))` of each, so the land gets dearer as it grows. */

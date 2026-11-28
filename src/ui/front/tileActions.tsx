@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { ActionResult, RefusalReason } from '../../actions';
+import type { BattleResult } from '../../state/queries';
+import { MATCHUP_LINES } from '../../data/content/enemies';
 import type { TilePeek } from '../../state/selectors';
 import { selectExpeditionPlan, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
 import { useState } from 'preact/hooks';
@@ -15,7 +17,11 @@ export interface TileActions {
   claimTile(x: number, y: number): ActionResult;
   postWorkers(tile: { readonly x: number; readonly y: number }, delta: number): ActionResult;
   startExpedition(scouts: number, warriors: number, tile: { readonly x: number; readonly y: number }): ActionResult;
+  raidNest(tile: { readonly x: number; readonly y: number }): ActionResult<BattleResult>;
 }
+
+/** What the peek shows after a raid (Story 6.6): the battle summary, opened by the map's host. */
+export type OnRaid = (result: BattleResult, enemyName: string) => void;
 
 /** A refusal as a button's reason (lower case, like every other `disabled` reason). */
 const why = (r: string | null): string | false => (r ? (REFUSAL_TEXT[r as RefusalReason] ?? r).toLowerCase() : false);
@@ -23,12 +29,12 @@ const why = (r: string | null): string | false => (r ? (REFUSAL_TEXT[r as Refusa
 /**
  * One action a tile's peek lists (Story 6.4): shown when it applies to the
  * tile, with its price or the reason it can't be done: EXPEDITION (Story
- * 6.5), CLAIM, the outpost stepper; Story 6.6 adds RAID.
+ * 6.5), RAID (Story 6.6), CLAIM, the outpost stepper.
  */
 export interface TileActionDef {
   readonly id: string;
   readonly applies: (peek: TilePeek) => boolean;
-  readonly render: (peek: TilePeek, actions: TileActions) => ComponentChildren;
+  readonly render: (peek: TilePeek, actions: TileActions, onRaid?: OnRaid) => ComponentChildren;
 }
 
 const plural = (n: number) => (n === 1 ? 'one worker' : `${n} workers`);
@@ -100,6 +106,38 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
 }
 
 export const TILE_ACTIONS: readonly TileActionDef[] = [
+  {
+    id: 'raid',
+    // A seen enemy nest not yet taken (Story 6.6): its enemy, its trait and the read of the fight, before the raid.
+    applies: (p) => p.raid !== null,
+    render: (p, actions, onRaid) => {
+      const r = p.raid!;
+      return (
+        <div class="tile-peek__raid" data-tile-raid={r.rival ? 'rival' : 'nest'}>
+          <p class="tile-peek__line" data-raid-enemy="">
+            {r.rival ? 'THE RIVAL QUEEN: ' : ''}
+            {r.title}
+          </p>
+          <p class="tile-peek__line">{r.traitLine}</p>
+          <p class="tile-peek__line" data-raid-matchup={r.matchup}>
+            {MATCHUP_LINES[r.matchup]}
+          </p>
+          <Button
+            verb="RAID"
+            target="NEST"
+            onPress={() => {
+              const res = actions.raidNest({ x: p.x, y: p.y });
+              if (res.ok && res.value) onRaid?.(res.value, r.title);
+              return res;
+            }}
+            disabled={why(r.refusal)}
+            cost={`${formatFull(r.soldiers)} SOLDIERS`}
+            data-action="raid-nest"
+          />
+        </div>
+      );
+    },
+  },
   {
     id: 'expedition',
     // Any tile not yet claimed, hidden or seen (Story 6.5).

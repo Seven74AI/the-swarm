@@ -6,7 +6,7 @@ import { soldierBalance } from '../data/balance/soldiers';
 import { territoryBalance } from '../data/balance/territory';
 import { TERRAIN_NAMES } from '../data/content/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
-import type { TileType } from '../state/GameState';
+import { TileType } from '../state/GameState';
 
 /**
  * Where a resource comes from and what spends it (Story 9.10, the resource
@@ -61,7 +61,8 @@ function outpostSources(s: GameState, id: string): string[] {
   if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
   return (Object.entries(territoryBalance.yields) as [TileType, { resource: string; perWorkerPerSec: number }][])
     .filter(([, y]) => y.resource === id && y.perWorkerPerSec > 0)
-    .map(([type]) => `OUTPOSTS ON ${TERRAIN_NAMES[type]}`);
+    // A taken enemy nest (Story 6.6) is named as one.
+    .map(([type]) => (type === TileType.ENEMY_NEST ? 'OUTPOSTS ON TAKEN NESTS' : `OUTPOSTS ON ${TERRAIN_NAMES[type]}`));
 }
 
 export function resourceFlows(s: GameState, id: string): ResourceFlows {

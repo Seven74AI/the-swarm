@@ -35,7 +35,7 @@ function neighbours(x: number, y: number): number[] {
 }
 
 /** The map with `index` claimed and its neighbours revealed. */
-function claimAt(tiles: readonly Tile[], index: number): Tile[] {
+export function claimAt(tiles: readonly Tile[], index: number): Tile[] {
   const next = [...tiles];
   next[index] = { ...next[index], claimed: true, discovered: true };
   for (const n of neighbours(next[index].x, next[index].y)) if (!next[n].discovered) next[n] = { ...next[n], discovered: true };
@@ -99,6 +99,11 @@ export function frontier(s: GameState): Tile[] {
   return s.mapTiles.filter((t) => t.discovered && !t.claimed && t.type !== TileType.ENEMY_NEST && neighbours(t.x, t.y).some((n) => s.mapTiles[n].claimed));
 }
 
+/** The most workers a tile's outpost holds (Story 6.6): a taken enemy nest holds more than any plain tile. */
+export function outpostCapOf(type: TileType): number {
+  return type === TileType.ENEMY_NEST ? territoryBalance.nestOutpostCap : territoryBalance.outpostCap;
+}
+
 /** Workers posted to a tile (Story 6.3). */
 export const postedOn = (t: Tile): number => t.posted ?? 0;
 
@@ -146,7 +151,7 @@ export function postRefusal(s: GameState, x: number, y: number, delta: number): 
   if (!Number.isInteger(delta) || delta === 0) return 'unavailable';
   const on = postedOn(tile);
   if (delta < 0) return on < -delta ? 'none_assigned' : null;
-  if (on + delta > territoryBalance.outpostCap) return 'at_capacity';
+  if (on + delta > outpostCapOf(tile.type)) return 'at_capacity';
   const free = s.resources.workers - rolesAndPosts(s);
   if (free < delta) return 'no_free_workers';
   return null;

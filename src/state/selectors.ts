@@ -13,8 +13,10 @@ import { armyUpkeepPerSec, computeResourceRates, foodParts, isStarving, type Foo
 import { affordableKeys } from './affordances';
 import { getBuildAction, getNextAction, type NextAction } from '../systems/NextAction';
 import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
+import { nestEnemy, raidRefusal } from '../systems/Raids';
+import { ENEMIES, TRAITS, enemyCardTitle } from '../data/content/enemies';
 import { expeditionDurationMs, expeditionRefusal, expeditionRisk } from '../systems/ExpeditionSystem';
-import { TerritorySystem, claimRefusal, claimedCount, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { TerritorySystem, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { getSoldierDefense, getSoldierMaxHp, getSoldierSpeed, getSoldierStrength } from '../systems/SoldierSystem';
@@ -486,8 +488,31 @@ export interface TilePeek {
   readonly risk: 'none' | 'nest' | 'unknown';
   /** CLAIM, for any tile not yet claimed: its price and why it can't be claimed now, or null. */
   readonly claim: { readonly food: number; readonly wood: number; readonly refusal: string | null } | null;
+  /** RAID (Story 6.6), for a seen enemy nest not yet taken: its enemy and trait, the matchup, and why it can't be raided now. */
+  readonly raid: {
+    readonly title: string;
+    readonly traitLine: string;
+    readonly rival: boolean;
+    readonly matchup: Matchup;
+    readonly soldiers: number;
+    readonly refusal: string | null;
+  } | null;
   /** The outpost, for a claimed tile: its workers, the cap and why one more (or one fewer) can't move. */
   readonly outpost: { readonly posted: number; readonly cap: number; readonly addRefusal: string | null; readonly removeRefusal: string | null } | null;
+}
+
+/** A nest's raid line: its enemy as the battle scales it, the read of the fight, and the refusal. */
+function raidView(s: GameState, index: number): NonNullable<TilePeek['raid']> {
+  const e = nestEnemy(s, index);
+  const trait = TRAITS[ENEMIES[e.type].trait];
+  return {
+    title: enemyCardTitle(e.type),
+    traitLine: trait.line,
+    rival: e.rival,
+    matchup: assessMatchup(s, scaleEnemy(getEnemyDef(e.type), e.level)),
+    soldiers: s.combatSoldiers,
+    refusal: raidRefusal(s, index),
+  };
 }
 
 const peeks = new Map<number, ReadonlySignal<TilePeek>>();
@@ -509,10 +534,12 @@ export function selectTilePeek(index: number): ReadonlySignal<TilePeek> {
       state,
       yield: y ? { resource: y.resource, perWorkerPerSec: y.perWorkerPerSec } : null,
       risk: hidden ? 'unknown' : t.type === TileType.ENEMY_NEST ? 'nest' : 'none',
-      claim: t.claimed ? null : { food: cost.food, wood: cost.wood, refusal: claimRefusal(s, t.x, t.y) },
+      // A nest is taken by a raid, never claimed (Story 6.6).
+      claim: t.claimed || (!hidden && t.type === TileType.ENEMY_NEST) ? null : { food: cost.food, wood: cost.wood, refusal: claimRefusal(s, t.x, t.y) },
+      raid: hidden || t.claimed || t.type !== TileType.ENEMY_NEST ? null : raidView(s, index),
       outpost:
         t.claimed && !isHome(t.x, t.y) && y
-          ? { posted: postedOn(t), cap: territoryBalance.outpostCap, addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }
+          ? { posted: postedOn(t), cap: outpostCapOf(t.type), addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }
           : null,
     };
     const key = JSON.stringify(peek);

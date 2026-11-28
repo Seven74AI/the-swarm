@@ -88,3 +88,10 @@ export function enemyCardTitle(type: EnemyType): string {
   const e = ENEMIES[type];
   return `${e.name.toUpperCase()} · ${TRAITS[e.trait].label}`;
 }
+
+/** The read of a fight before it (Story 4.1), as the enemy card and a nest's RAID say it (Story 6.6). */
+export const MATCHUP_LINES: Readonly<Record<'favoured' | 'even' | 'dangerous', string>> = {
+  favoured: 'WE OUTMATCH THEM.',
+  even: 'AN EVEN FIGHT.',
+  dangerous: 'THEY LOOK DANGEROUS.',
+};

@@ -104,12 +104,13 @@ describe('territory income', () => {
     expect(new TerritorySystem().getBonuses({ ...s, resources: { ...s.resources, workers: 1500 } })).toEqual({ food: 0, stone: 0, nectar: 0, wood: 0 });
   });
 
-  it('the yields are data: forest wood, meadow food, mountain stone; bare ground and nests nothing', () => {
+  it('the yields are data: forest wood, meadow food, mountain stone, a taken nest food (Story 6.6); bare ground nothing', () => {
     expect(territoryBalance.yields[TileType.FOREST]?.resource).toBe('wood');
     expect(territoryBalance.yields[TileType.MEADOW]?.resource).toBe('food');
     expect(territoryBalance.yields[TileType.MOUNTAIN]?.resource).toBe('stone');
     expect(territoryBalance.yields[TileType.EMPTY]).toBeUndefined();
-    expect(territoryBalance.yields[TileType.ENEMY_NEST]).toBeUndefined();
+    // A nest yields only once a raid has taken it (claimed land); a standing nest is never claimed.
+    expect(territoryBalance.yields[TileType.ENEMY_NEST]?.resource).toBe('food');
   });
 });
 

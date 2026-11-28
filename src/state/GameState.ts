@@ -24,7 +24,7 @@ export interface Tile {
   type: TileType;
   discovered: boolean;
   claimed: boolean;
-  /** Workers posted to this tile's outpost (Story 6.3): whole, at most `territoryBalance.outpostCap`. */
+  /** Workers posted to this tile's outpost (Story 6.3): whole, at most its cap (`outpostCapOf`, Story 6.6). */
   posted?: number;
 }
 
@@ -283,6 +283,10 @@ export interface GameState {
     venom: number;
   };
   battlesWon: number;
+  /** Enemy nests raided and taken this run (Story 6.6): each one makes the next raid harder. */
+  nestsTaken: number;
+  /** The rival queen's nest (Story 6.6): a map index, drawn with the map; null until the map is drawn. */
+  rivalNest: number | null;
   battlesLost: number;
   /**
    * The enemy the next battle fights, shown on the enemy card before the
@@ -586,6 +590,8 @@ export function createInitialState(): GameState {
       venom: 0,
     },
     battlesWon: 0,
+    nestsTaken: 0,
+    rivalNest: null,
     battlesLost: 0,
     nextEnemy: peekEnemy(rngFromSeed(DEFAULT_SEED), 0).type as EnemyType,
     soldierPipeline: { count: 0, progress: 0 },

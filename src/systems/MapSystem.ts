@@ -8,6 +8,22 @@ const TILE_WEIGHTS: [TileType, number][] = (Object.entries(territoryBalance.weig
 const TOTAL_WEIGHT = TILE_WEIGHTS.reduce((sum, [, w]) => sum + w, 0);
 
 /**
+ * The rival queen's nest (Story 6.6): the enemy nest furthest from home
+ * (8-directional steps; ties to the higher index), or, on a map with no nest,
+ * the furthest tile made into one. Pure; the same tiles give the same nest.
+ */
+export function placeRivalNest(tiles: readonly Tile[]): { readonly tiles: Tile[]; readonly index: number } {
+  const home = territoryBalance.home;
+  const far = (t: Tile) => Math.max(Math.abs(t.x - home.x), Math.abs(t.y - home.y));
+  const best = (pool: number[]) => pool.reduce((a, b) => (far(tiles[b]) > far(tiles[a]) || (far(tiles[b]) === far(tiles[a]) && b > a) ? b : a));
+  const nests = tiles.map((t, i) => i).filter((i) => tiles[i].type === TileType.ENEMY_NEST);
+  const index = best(nests.length > 0 ? nests : tiles.map((_, i) => i));
+  const out = [...tiles];
+  if (out[index].type !== TileType.ENEMY_NEST) out[index] = { ...out[index], type: TileType.ENEMY_NEST };
+  return { tiles: out, index };
+}
+
+/**
  * MapSystem manages the 8×8 map grid: generation, fog of war, and discovery.
  * Pure logic — no DOM access.
  */
@@ -49,7 +65,11 @@ export class MapSystem {
       }
     }
 
-    return own ? { ...state, mapTiles: tiles } : { ...state, mapTiles: tiles, rng: rng.state };
+    // The rival queen's nest (Story 6.6): drawn with the map, at its far edge.
+    const rival = placeRivalNest(tiles);
+    return own
+      ? { ...state, mapTiles: rival.tiles, rivalNest: rival.index }
+      : { ...state, mapTiles: rival.tiles, rivalNest: rival.index, rng: rng.state };
   }
 
   /**
