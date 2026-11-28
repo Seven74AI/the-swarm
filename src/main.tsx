@@ -248,6 +248,7 @@ export function bootstrap(): {
   // Set once the UI is mounted (below); the tick only reads them.
   let decisionSheets: DecisionSheets | null = null;
   let decisionGate: () => boolean = () => false;
+  let intruderGate: () => boolean = () => false;
 
   const currentPhase = (gameState.value.phase as Phase) ?? Phase.EGG_LAYING;
 
@@ -276,7 +277,7 @@ export function bootstrap(): {
     });
 
     // Intruders (Story 9.23): only while the game is open, and never while an overlay or summary is up.
-    newState = spawnIntruder(newState, { sessionMs, canSpawn: decisionGate(), rand: () => ctx.rng.float(), events });
+    newState = spawnIntruder(newState, { sessionMs, canSpawn: intruderGate(), rand: () => ctx.rng.float(), events });
 
     // The phase never changes in a tick (Story 1.19, D3): a met goal only
     // latches. The player commits it with CONTINUE (actions.continuePhase).
@@ -341,6 +342,14 @@ export function bootstrap(): {
     choose: (choice) => actions.chooseDecision(choice),
     memory: platform.settings,
   });
+  // Intruders (Story 9.23) wait for the same, except the nest close-up (Story 9.27): the nest keeps living under it.
+  intruderGate = () => {
+    if (overlays.active.peek()?.kind === 'nest-closeup') {
+      const s = sheets.state.peek();
+      return s.open?.priority !== 'offline' && !s.queue.some((q) => q.priority === 'offline');
+    }
+    return decisionGate();
+  };
   // No event spawns while an overlay or the offline summary is up (D8).
   decisionGate = () => {
     if (overlays.held.peek()) return false;
@@ -570,6 +579,7 @@ export function bootstrap(): {
     // The resource strip and resource sheet (Story 1.16) share one sampled feed (ADR 0012).
     feed: resourceFeed,
     sheets,
+    overlays,
     onOpenSettings: openSettingsScreen,
     onTogglePause: togglePause,
     paused,
@@ -645,6 +655,13 @@ export function bootstrap(): {
     settings: platform.settings.settings,
     sheets,
     overlayHeld: overlays.held,
+    // The close shortcut closes the nest close-up (Story 9.27), the one overlay a player browses.
+    closeOverlay: () => {
+      const a = overlays.active.peek();
+      if (a?.kind !== 'nest-closeup') return false;
+      overlays.end(a.id);
+      return true;
+    },
     pause: togglePause,
   });
   // What hover shows, a tap shows; tips stay hoverable and Esc dismisses them (WCAG 1.4.13).

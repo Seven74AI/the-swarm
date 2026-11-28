@@ -219,14 +219,12 @@ test.describe('sheets', () => {
     // It is "Feed the brood" while FEED can act, else "Brood" with the reason (#491).
     await expect(scene.getByRole('button', { name: /^(Feed the brood: \d+ eggs?, \d+ larvae?$|Brood: \d+ eggs?, \d+ larvae?\. Feed: )/ })).toBeVisible();
     expect(await axe(page)).toEqual([]);
-    for (const [name, chamber] of [[/^Workers: \d+$/, 'workers']] as const) {
-      await scene.getByRole('button', { name }).click();
-      const peek = page.locator(`[data-sheet="peek"][data-chamber-peek="${chamber}"]`);
-      await expect(peek).toBeVisible();
-      await expect(page.getByRole('dialog', { name: /CHAMBER$/ })).toBeVisible();
-      expect(await axe(page), chamber).toEqual([]);
-      expect((await spokenTree(page)).split('\n').filter((l) => DECORATION.test(l)), chamber).toEqual([]);
-    }
+    // From Colony on the workers chamber opens the nest close-up (Story 9.27), which took over its peek.
+    await scene.getByRole('button', { name: /^Workers: \d+$/ }).click();
+    await expect(page.getByRole('dialog', { name: 'The nest, close up' })).toBeVisible();
+    await expect(page.locator('[data-closeup-panel="workers"]')).toBeVisible();
+    expect(await axe(page), 'close-up').toEqual([]);
+    expect((await spokenTree(page)).split('\n').filter((l) => DECORATION.test(l)), 'close-up').toEqual([]);
   });
 
   test('LOG → LEGACY with what the next prestige needs passes axe and reads no decoration (Story 5.1)', async ({ page }) => {

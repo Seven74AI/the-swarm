@@ -300,12 +300,12 @@ test.describe('NEST tab', () => {
       (window as unknown as { __swarm: { manager: { getState(): { resources: Record<string, number> } } } }).__swarm.manager.getState().resources.workers,
     ))).toBeGreaterThan(workers);
     await expect(page.locator('[data-chamber-peek="brood"]')).toHaveCount(0);
+    // The workers chamber opens the nest close-up on its workers (Story 9.27, which took over its peek).
     await scene.getByRole('button', { name: /^Workers:/ }).click();
-    const peek = page.locator('[data-sheet="peek"][data-chamber-peek="workers"]');
-    await expect(peek).toBeVisible();
-    await expect(peek.locator('[data-chamber-count="workers"]')).toHaveText(/^\d+$/);
-    await peek.locator('[data-sheet-close]').click();
-    await expect(peek).toHaveCount(0);
+    const closeUp = page.locator('[data-nest-closeup]');
+    await expect(closeUp.locator('[data-closeup-panel="workers"] [data-closeup-count="workers"]')).toHaveText(/^\d+$/);
+    await closeUp.locator('[data-closeup-close]').click();
+    await expect(closeUp).toHaveCount(0);
   });
 
   test('Phase 1 keeps the brood peek with its counts (Story 8.5, Story 9.4)', async ({ page }) => {

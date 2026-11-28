@@ -1,3 +1,4 @@
+import type { OverlayController } from './shell/OverlayController';
 import type { ReadonlySignal } from '@preact/signals-core';
 import type { Actions } from '../actions';
 import type { EventBus } from '../engine/EventBus';
@@ -55,6 +56,8 @@ export interface GameViewDeps {
   /** The resource strip's sampled feed and the sheet controller its resource sheet opens in (Story 1.16). */
   feed: ResourceFeed;
   sheets: SheetController;
+  /** The overlay layer (Story 9.27: the nest close-up opens there). */
+  overlays?: OverlayController;
   onOpenSettings: () => void;
   onTogglePause: () => void;
   /** Whether the game is paused (Story 2.10: session state, from the resume path). */
@@ -128,7 +131,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
         <>
           <PhaseIndicator />
           <div data-nest-host="scene">
-            <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} sheets={d.sheets} />
+            <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} sheets={d.sheets} overlays={d.overlays} />
           </div>
           <Panel id="event_log">
             <EventLines chronicle={d.chronicle} jump={d.jump} />

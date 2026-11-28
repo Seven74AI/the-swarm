@@ -154,8 +154,9 @@ test.describe('type rules on screen', () => {
     expect.soft(await typeRuleBreaks(page), 'brood label').toEqual([]);
     for (const chamber of ['workers']) {
       await page.locator(`[data-scene="nest"] button[data-chamber="${chamber}"]`).click();
-      await expect(page.locator(`[data-chamber-peek="${chamber}"]`)).toBeVisible();
-      expect.soft(await typeRuleBreaks(page), chamber).toEqual([]);
+      // From Colony on the workers chamber opens the nest close-up (Story 9.27): its type keeps the rules too.
+      await expect(page.locator('[data-nest-closeup] [data-closeup-panel="workers"]')).toBeVisible();
+      expect.soft(await typeRuleBreaks(page), `${chamber} close-up`).toEqual([]);
     }
   });
 
