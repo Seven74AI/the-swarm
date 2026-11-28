@@ -27,3 +27,7 @@ Direct adjustment: add the batch 3 stories in the shape of Epic 9's, build them 
 ## 5. Implementation handoff
 
 Moderate: after this PR merges, the run-all-stories session files Stories 9.19–9.28 as `ready-for-agent` issues in build order and builds them through the issue → PR → CI flow. Success: every batch 3 issue is closed and the Story 9.28 sim run passes its gates.
+
+## 6. Readiness check (2026-11-28)
+
+`gds-check-implementation-readiness` on batch 3, run against the code: **READY WITH FIXES**, all applied in this PR. 9.19: mandibles add to the player's own presses only, never to auto-dig. 9.20: the rhythm is session state in `ui/`, passed to the `dig` intent; the sim gets an off/cap option. 9.21: room space and capacity are one number today, so the story splits them, adds a `crowdedThisRun` flag, names the real dominance tests and both crowding bounds. 9.22: finds are rolled in `addDigPoints`, never in a listener; reachability runs with the chance at zero. 9.23: the intruder keeps a harm carry and a per-launch spawn time. 9.24: the mess hall's building plumbing and the depth-bar dominance check. 9.25: tips are state conditions, marked seen through an action, and the migration marks tips a save already passed. 9.26: milestones use the chronicle's existing once-per-run store. 9.27: the close-up changes room jobs in its own panel (sheets wait while an overlay is up) and never opens over a decision. 9.28: a room-job change in place of a level. No forward dependencies.

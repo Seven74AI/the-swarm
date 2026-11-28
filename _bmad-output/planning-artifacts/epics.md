@@ -2608,8 +2608,8 @@ So that stone has a use early and digging by hand stays worth it as rooms grow.
 
 **Given** a mandible level
 **When** a DIG press lands
-**Then** the press's own chunk grows by `perLevel` points a level; the diggers' share and the diggers' own digging are unchanged (Pillar 3: a press is a boost, never a requirement)
-**And** property test: a press never digs fewer points after a purchase than before, and a player who never taps gets exactly the rooms they got before (mandibles change only presses)
+**Then** the player's own press grows by `perLevel` points a level (a separate term from `pressChunk`, which auto-dig's presses keep using unchanged); the diggers' share, the diggers' own digging and auto-dig are unchanged (Pillar 3: a press is a boost, never a requirement); the extra points bring stone like the rest of the press (`pointsPerStone`)
+**And** property tests: a press never digs fewer points after a purchase than before; with or without auto-dig, a player who never taps gets exactly the rooms they got before (mandibles change only the player's own presses)
 
 **Given** the state
 **When** a save from before this story loads
@@ -2630,7 +2630,7 @@ So that the first sessions have a small skill to them without ever needing it.
 
 **Acceptance Criteria:**
 
-**Given** DIG presses
+**Given** DIG presses (the rhythm is kept in a session store in `ui/`, and the press passes it to the intent as `dig(deps, { rhythmStep })`; the system clamps it to `maxSteps`, so the state never holds it)
 **When** each press lands within `rhythmBalance.windowMs` (a min and a max gap since the last press, in `data/balance/`)
 **Then** the rhythm rises one step, up to `rhythmBalance.maxSteps`; each step adds `percentPerStep` % to the press's own chunk (mandibles included, the diggers' share never); a gap shorter than the min (mashing) or longer than the max (a pause) drops it to zero
 **And** the bonus is floored to whole points, and the strongest rhythm adds no more than `rhythmBalance.maxSteps × percentPerStep` % (property test: the bonus never exceeds that cap for any press timing)
@@ -2649,7 +2649,7 @@ So that the first sessions have a small skill to them without ever needing it.
 
 **Given** the simulated player
 **When** it presses DIG at its usual cadence
-**Then** gates 1 and 2 still pass with the rhythm ignored and with the rhythm held at its cap, so no gate depends on tapping (Pillar 3; verdicts for both in the PR)
+**Then** the sim's dig move gains a `rhythm: 'off' | 'cap'` option, and gates 1 and 2 still pass with the rhythm off and with it held at its cap, so no gate depends on tapping (Pillar 3; verdicts for both in the PR)
 
 **Covers:** FR67 · Pillar 3 · NFR14
 
@@ -2661,13 +2661,13 @@ So that I can choose between more capacity (Gallery), faster digging (mandibles)
 
 **Acceptance Criteria:**
 
-**Given** the phase is Colony or later and the nest has been crowded at least once this run
+**Given** the phase is Colony or later and the nest has been crowded at least once this run (a `crowdedThisRun` flag the tick sets when crowding first bites, in the same migration as the level; prestige resets it)
 **When** NEST renders its upgrades
 **Then** a `REINFORCED ROOMS` card offers the next level for stone (values in `data/balance/`), stated as `+<n>% ROOM SPACE`, up to a `maxLevel`; a `reinforceRooms` intent in `actions/` returns `Result`
 
 **Given** a reinforcement level
 **When** crowding is computed (`systems/Crowding.ts`)
-**Then** every dug room's room space grows by `perLevel` % (floored); nest capacity, the hard cap on workers, does not change (only Gallery and the Warehouse raise it)
+**Then** room space (`roomSpace()` in `systems/Crowding.ts`, today the nest capacity plus the Warehouse) adds `floor(roomsDug × roomSize × perLevel × level / 100)`; nest capacity, the hard cap on workers, does not change (only Gallery and the Warehouse raise it), so the checks that cap workers (the room-job `at_capacity` refusal in `systems/RoomJobs.ts` and the hatch cap in `systems/Brood.ts`) switch from room space to plain capacity
 **And** property test: crowding never rises after a purchase; capacity is the same before and after
 
 **Given** the state
@@ -2676,11 +2676,11 @@ So that I can choose between more capacity (Gallery), faster digging (mandibles)
 
 **Given** the three stone sinks (mandibles, reinforcement, a room job change)
 **When** their prices and effects are set
-**Then** none is strictly dominant (the "no dominant upgrade" property in `systems/NextAction.ts` covers the new items)
+**Then** none is strictly dominant: mandibles and reinforcement join `listItems`/`itemEffects` (`systems/NextAction.ts`) and the dominance checks (`tests/unit/helpers/choices.ts`, `tests/unit/depthBar.test.ts`, `tests/unit/data/phase2Choices.test.ts`) run in a seeded state where both cards are open
 
 **Given** the simulated player
 **When** it is crowded for a whole check-in
-**Then** it buys reinforcement through the same intent; gates 1 and 2 still pass, Story 9.18's crowded-stretch bound still holds and gate 3 is no worse (before and after verdicts in the PR)
+**Then** it buys reinforcement through the same intent; gates 1 and 2 still pass, both of Story 9.18's crowding bounds hold (at least `crowded.min` crowded Combat check-ins, and no stretch at the floor longer than `maxFloorStretchCheckIns`) and gate 3 is no worse (before and after verdicts in the PR)
 
 **Covers:** FR67, FR60 · Pillar 4
 
@@ -2693,19 +2693,19 @@ So that every room is a small surprise.
 **Acceptance Criteria:**
 
 **Given** a room opens (by a press, the diggers, auto-dig or in catch-up)
-**When** a find is rolled from a keyed `rng` stream (`STREAM_KEYS`, keyed by the seed, the prestige count and the room's number, so any step length gives the same finds)
+**When** a find is rolled inside `addDigPoints` (`systems/Dig.ts`, one roll per room opened, since one call can open several; never in a listener, AR18) from a keyed `rng` stream (`STREAM_KEYS`, keyed by the seed, the prestige count and the room's number, so any step length gives the same finds)
 **Then** with `findBalance.chancePercent` it turns up one find from a table in `data/content/` (copy) and `data/balance/` (weights and amounts): at least a seed cache (food), a stone seam (stone), a nectar pocket (nectar) and an old root (wood); never a combat drop (silk, chitin and venom stay battle-only, GDD *Level Progression*); amounts scale with the room's number and are whole
 **And** the find is added at once (no claim button, NFR14) and food from a find respects the food limit (Story 9.15: the excess is lost and counted)
 
 **Given** a find
 **When** it lands live
-**Then** an event line says what it was (`THE DIGGERS FOUND A SEED CACHE. +<n> FOOD.`), a small glyph sits in that room in the scene until the next room opens, and a short sound plays within the rate limits
+**Then** the `room_opened` event carries the finds, and an event line says what it was (`THE DIGGERS FOUND A SEED CACHE. +<n> FOOD.`), a small glyph sits in that room in the scene until the next room opens, and a short sound plays within the rate limits
 **And** in catch-up the return summary lists finds as one line (`<n> FINDS WHILE YOU WERE AWAY`)
 
 **Given** the run
 **When** finds land
 **Then** the run counts them by kind (`finds`, a numbered save migration adds it at zero; prestige resets it)
-**And** no find is ever needed: property test, every phase guard stays reachable with the find chance at zero (Story 3.8's reachability test runs both ways)
+**And** no find is ever needed: the reachability test (`tests/sim/reachability.test.ts`, Story 3.8) also runs with `chancePercent` at zero through a balance override, and every phase guard stays reachable
 
 **Given** the simulated player
 **When** the pacing report runs
@@ -2724,7 +2724,7 @@ So that guards matter before Combat and the nest feels alive.
 **Given** the phase is Colony or later and the game is open
 **When** the intruder clock runs (session foreground time only, like decision events; none spawn or queue offline)
 **Then** an intruder arrives at a time drawn from a seeded stream between `intruderBalance.spawnMinMs` and `spawnMaxMs`; its kind comes from a table in `data/content/` and `data/balance/` with at least three kinds that take different things (a beetle eats food, a centipede takes larvae from the brood, a rival scout slows digging); at most one intruder is in the nest at a time
-**And** it is in state (`intruder: { kind, msLeft } | null`, a numbered save migration adds it as null; ADR 0019's shape for things that live in the state)
+**And** it is in state (`intruder: { kind, msLeft, carry } | null`, `carry` holding the fraction of harm not yet whole so any step length does the same harm (ADR 0028), plus `nextIntruderSessionMs: number | null`, reset on every launch like `decision.nextSpawnSessionMs`; a numbered save migration adds both as null; ADR 0019's shape)
 
 **Given** an intruder in the nest
 **When** time passes
@@ -2756,7 +2756,8 @@ So that starvation is something I steer, not only something that happens.
 
 **Given** the phase is Combat or later
 **When** BUILD renders
-**Then** a `MESS HALL` building is offered (one level, wood and stone, values in `data/balance/buildings.ts`, its copy in `data/content/buildings.ts`), with a glyph in the line glyph set (ADR 0042)
+**Then** a `MESS HALL` building is offered (one level, wood and stone, values in `data/balance/buildings.ts`, its copy in `data/content/buildings.ts`), with a glyph in the line glyph set (ADR 0042); it joins the `BuildingType` union and `BUILDING_MAX_LEVEL` (`systems/BuildingSystem.ts`), `ui/build/buildCatalog.ts` and `listItems`, and `buildings.mess_hall: { level }` comes in the same numbered migration as the order
+**And** it passes the Combat depth-bar dominance check (`tests/unit/depthBar.test.ts`): no other Combat item costs no more of every stock and gives at least as much (the starve order counts as an effect in `itemEffects`)
 
 **Given** a built mess hall
 **When** the player opens it (a row in NEST's food block or the BUILD card)
@@ -2786,7 +2787,8 @@ So that I learn the game by playing it, without a tutorial screen.
 **Given** a table of first-time lines in `data/content/` (one per trigger: at least first room dug, first find, nest full with larvae waiting, first crowded nest, food falling, food at the limit, first starvation death, first intruder, first battle won, first battle lost, first room job chosen, auto-dig offered)
 **When** a trigger first happens in a save
 **Then** its line is written to the chronicle (and so NEST's event lines) once, prefixed `TIP · `, with a jump to the screen that acts on it where one exists (`LineJump`); it never opens a sheet or a modal and never blocks input
-**And** the lines seen are kept in `lifetime.tipsSeen` (a numbered save migration adds it empty; prestige keeps it, so a second run is not taught again)
+**And** triggers are conditions of the state (checked again after a reload, so a tip queued but not written comes back), and a tip is marked seen only when written, through an action (`markTipSeen`, like `markRevealSeen`; a listener never writes the state, AR18) into `lifetime.tipsSeen`; prestige keeps it, so a second run is not taught again
+**And** the numbered save migration that adds `lifetime.tipsSeen` marks as seen every tip the save has already passed (from its counts: rooms dug, battles won, phases completed), so a current player is not taught what they already know
 
 **Given** several triggers at once (a catch-up, a busy tick)
 **When** they fire
@@ -2794,7 +2796,7 @@ So that I learn the game by playing it, without a tutorial screen.
 
 **Given** the settings
 **When** the player turns `TIPS` off (LOG → settings, the settings store, ADR 0007)
-**Then** no tip is written; turning it back on writes only tips not yet seen
+**Then** no tip is written and none is marked seen; turning it back on writes, at the rate limit, the tips whose condition holds and that are not yet seen
 
 **Given** a test that walks every trigger from a seeded state
 **When** each trigger fires twice
@@ -2817,7 +2819,7 @@ So that the "how did it get this big?" feeling lands.
 
 **Given** a milestone passed in catch-up
 **When** the player returns
-**Then** the pull-back plays once after the return summary closes; a milestone never plays twice in a run (`milestonesSeen`, a numbered save migration adds it; prestige resets it so each run gets its moments)
+**Then** the pull-back plays once after the return summary closes; a milestone never plays twice in a run: it is recorded in the chronicle's `milestones` (`state/chronicle.ts`, already once per run and reset on prestige), so no GameState field or migration is added
 
 **Given** a colony that falls back below a milestone (starvation, battles)
 **When** it passes it again
@@ -2835,11 +2837,12 @@ So that the nest itself is where I look things up and change them.
 
 **Given** the nest scene in NEST
 **When** the player taps it anywhere but the brood (which is FEED from Colony on, decision #50) or taps a `VIEW NEST` control
-**Then** the nest close-up opens full screen (an overlay in the overlay layer, ADR 0014, never stacked on a sheet: an open sheet closes first, ADR 0011), drawing the same scene larger, scrollable when it is taller than the screen, with a `CLOSE` control in the thumb zone and Escape to close
+**Then** the nest close-up opens full screen (an overlay in the overlay layer, ADR 0014), drawing the same scene larger, scrollable when it is taller than the screen, with a `CLOSE` control in the thumb zone; Escape closes it through the close shortcut (ADR 0021)
+**And** it never opens while a modal sheet (a decision event) is up; an open peek closes when it opens; other sheets wait while it is open (ADR 0014's hold)
 
 **Given** the close-up
 **When** the player taps a part of it
-**Then** each part shows its facts in a panel at the bottom of the close-up: the queen (eggs a minute), the brood (eggs, larvae, keep target), the workers chamber (workers by role: it takes over the workers chamber peek, which goes away), each room group by job (`<n> GALLERY · <n> LARDER · <n> PANTRY · <n> PLAIN`, with the job change of Story 9.14 offered from there), the current intruder (Story 9.23's peek moves here) and the run's finds (Story 9.22, by kind)
+**Then** each part shows its facts in a panel at the bottom of the close-up: the queen (eggs a minute), the brood (eggs, larvae, keep target), the workers chamber (workers by role: it takes over the workers chamber peek, which goes away), each room group by job (`<n> GALLERY · <n> LARDER · <n> PANTRY · <n> PLAIN`, with Story 9.14's job change done in the close-up's own panel, through `setRoomJob`, since sheets wait while an overlay is up), the current intruder (Story 9.23's peek moves here) and the run's finds (Story 9.22, by kind)
 **And** every part is a button with a label (keyboard and screen readers reach every part in order, UX-DR40), hit targets at least 44×44 px
 
 **Given** the close-up is open
@@ -2868,7 +2871,7 @@ So that the flavour adds to the first week without moving its walls.
 
 **Given** the three stone sinks
 **When** the simulated player plays the first week
-**Then** it buys at least one level of each by day 7, and the report prints stone spent on each (none strictly dominant)
+**Then** by day 7 it buys at least one level of mandibles and of reinforcement and makes at least one room-job change paid in stone, and the report prints the stone spent on each (none strictly dominant)
 
 **Given** the changes
 **When** CI runs
