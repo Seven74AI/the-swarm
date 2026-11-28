@@ -539,7 +539,7 @@ export function selectTilePeek(index: number): ReadonlySignal<TilePeek> {
       raid: hidden || t.claimed || t.type !== TileType.ENEMY_NEST ? null : raidView(s, index),
       outpost:
         t.claimed && !isHome(t.x, t.y) && y
-          ? { posted: postedOn(t), cap: outpostCapOf(t.type), addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }
+          ? { posted: postedOn(t), cap: outpostCapOf(s, t.type), addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }
           : null,
     };
     const key = JSON.stringify(peek);

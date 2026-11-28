@@ -19,6 +19,10 @@ import {
   GlyphWalls,
   GlyphWarehouse,
   GlyphMessHall,
+  GlyphWaystation,
+  GlyphTrailNetwork,
+  GlyphWatchtower,
+  GlyphGranary,
 } from './buildings';
 import {
   GlyphAntimatter,
@@ -70,6 +74,10 @@ export const BUILDING_GLYPHS: Readonly<Record<BuildingType, Glyph>> = {
   fungus_garden: GlyphFungusGarden,
   midden: GlyphMidden,
   mess_hall: GlyphMessHall,
+  waystation: GlyphWaystation,
+  trail_network: GlyphTrailNetwork,
+  watchtower: GlyphWatchtower,
+  granary: GlyphGranary,
 };
 
 /** Resources plus buildings: the spec's twenty, plus the four buildings added since (the gear is extra). */

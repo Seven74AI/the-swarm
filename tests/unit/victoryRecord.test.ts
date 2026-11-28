@@ -19,7 +19,8 @@ afterEach(() => vi.restoreAllMocks());
 const withoutRecord = ({ victoryAchieved: _v, ...rest }: GameState) => rest;
 
 describe('the victory record is not a reward (Story 5.5)', () => {
-  it('two states that differ only in victoryAchieved stay identical through any ticks and actions', () => {
+  // A heavy property run (catch-up over many states): about 2 s locally, past 5 s on a loaded CI runner.
+  it('two states that differ only in victoryAchieved stay identical through any ticks and actions', { timeout: 30_000 }, () => {
     fc.assert(
       fc.property(arbState, fc.array(arbCommand, { minLength: 1, maxLength: 20 }), (initial, commands) => {
         const won = harness({ ...structuredClone(initial), victoryAchieved: true });

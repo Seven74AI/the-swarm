@@ -77,8 +77,13 @@ export const CRITICAL_PATH: Readonly<Record<Phase, readonly ItemRef[]>> = {
     // Story 9.24: who starves first, once the army eats more than the colony makes.
     { kind: 'building', id: 'mess_hall' },
   ],
-  // Workers and a food stock: room for workers, expeditions for territory, more food.
+  // Story 6.7: the surface serves the goal. More hands on each outpost first (the land's income), then food
+  // kept per tile, then shorter and safer trips (more tiles seen, nests taken), then room and recruits.
   [Phase.EXPANSION]: [
+    { kind: 'building', id: 'waystation' },
+    { kind: 'building', id: 'granary' },
+    { kind: 'building', id: 'trail_network' },
+    { kind: 'building', id: 'watchtower' },
     { kind: 'building', id: 'warehouse' },
     { kind: 'building', id: 'barracks' },
     { kind: 'mutation', id: 'efficient_gatherers' },

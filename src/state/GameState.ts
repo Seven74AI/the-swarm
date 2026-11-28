@@ -229,6 +229,11 @@ export interface GameState {
     midden: { level: number };
     /** Story 9.24 (save v45): built, it sets who starves first (`starvation.order`). */
     mess_hall: { level: number };
+    /** Story 6.7: Expansion's buildings. */
+    waystation: { level: number };
+    trail_network: { level: number };
+    watchtower: { level: number };
+    granary: { level: number };
   };
   territory: {
     ownedTiles: number;
@@ -552,6 +557,10 @@ export function createInitialState(): GameState {
       venom_lab: { level: 0 },
       midden: { level: 0 },
       mess_hall: { level: 0 },
+      waystation: { level: 0 },
+      trail_network: { level: 0 },
+      watchtower: { level: 0 },
+      granary: { level: 0 },
     },
     territory: {
       ownedTiles: 0,

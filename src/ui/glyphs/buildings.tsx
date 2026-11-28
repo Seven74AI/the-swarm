@@ -102,3 +102,46 @@ export function GlyphMidden(p: GlyphProps) {
     </GlyphFrame>
   );
 }
+
+/** WAYSTATION (Story 6.7): a post with a pennant over a resting mat: more hands at each outpost. */
+export function GlyphWaystation(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M7 21V4l8 3-8 3" />
+      <path d="M3 21h18M12 17h7v4" />
+    </GlyphFrame>
+  );
+}
+
+/** TRAIL NETWORK (Story 6.7): a forked path between two marks: shorter trips. */
+export function GlyphTrailNetwork(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M4 20c4-4 4-8 8-8s4-4 8-8" />
+      <path d="M12 12c2 3 4 5 8 8" />
+      <circle cx="4" cy="20" r="1" />
+      <circle cx="20" cy="4" r="1" />
+    </GlyphFrame>
+  );
+}
+
+/** WATCHTOWER (Story 6.7): a tall tower with a lookout: less risk out there. */
+export function GlyphWatchtower(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M8 21l2-13h4l2 13" />
+      <path d="M7 8h10l-1-4H8z" />
+      <path d="M10 14h4" />
+    </GlyphFrame>
+  );
+}
+
+/** GRANARY (Story 6.7): a domed store on legs: more food kept. */
+export function GlyphGranary(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M5 18V10a7 6 0 0 1 14 0v8z" />
+      <path d="M5 18l-1 3M19 18l1 3M9 13h6" />
+    </GlyphFrame>
+  );
+}

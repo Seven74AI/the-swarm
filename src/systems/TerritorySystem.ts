@@ -1,6 +1,7 @@
 import { TileType, type GameState, type Tile } from '../state/GameState';
 import { territoryBalance } from '../data/balance/territory';
 import type { RefusalReason } from '../actions/result';
+import { getEffects } from './BuildingSystem';
 
 const GRID = 8;
 
@@ -99,9 +100,14 @@ export function frontier(s: GameState): Tile[] {
   return s.mapTiles.filter((t) => t.discovered && !t.claimed && t.type !== TileType.ENEMY_NEST && neighbours(t.x, t.y).some((n) => s.mapTiles[n].claimed));
 }
 
-/** The most workers a tile's outpost holds (Story 6.6): a taken enemy nest holds more than any plain tile. */
-export function outpostCapOf(type: TileType): number {
-  return type === TileType.ENEMY_NEST ? territoryBalance.nestOutpostCap : territoryBalance.outpostCap;
+/**
+ * The most workers a tile's outpost holds: a taken enemy nest holds more than
+ * any plain tile (Story 6.6), and each Waystation level adds to every one
+ * (Story 6.7).
+ */
+export function outpostCapOf(s: GameState, type: TileType): number {
+  const base = type === TileType.ENEMY_NEST ? territoryBalance.nestOutpostCap : territoryBalance.outpostCap;
+  return base + (getEffects('waystation', s.buildings.waystation?.level ?? 0).outpostCapBonus ?? 0);
 }
 
 /** Workers posted to a tile (Story 6.3). */
@@ -151,7 +157,7 @@ export function postRefusal(s: GameState, x: number, y: number, delta: number): 
   if (!Number.isInteger(delta) || delta === 0) return 'unavailable';
   const on = postedOn(tile);
   if (delta < 0) return on < -delta ? 'none_assigned' : null;
-  if (on + delta > outpostCapOf(tile.type)) return 'at_capacity';
+  if (on + delta > outpostCapOf(s, tile.type)) return 'at_capacity';
   const free = s.resources.workers - rolesAndPosts(s);
   if (free < delta) return 'no_free_workers';
   return null;

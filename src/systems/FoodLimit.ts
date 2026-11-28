@@ -2,16 +2,21 @@ import type { GameState } from '../state/GameState';
 import { foodLimitBalance } from '../data/balance/foodLimit';
 import { roomJobBalance } from '../data/balance/roomJobs';
 import { ROOM_JOB_IDS } from './RoomJobs';
+import { getEffects } from './BuildingSystem';
+import { claimedCount } from './TerritorySystem';
 
 /**
  * The food store's limit (Story 9.15, FR62): the base, plus a share for every
- * room dug, plus each job's `foodLimit` (the Larder's) per room with it. It
+ * room dug, plus each job's `foodLimit` (the Larder's) per room with it, plus the
+ * Granary's share per tile owned (Story 6.7). It
  * never falls as rooms are dug; it falls only when a Larder takes another job
  * (the food above it is kept). Pure; whole food.
  */
 export function getFoodLimit(s: GameState): number {
   let limit = foodLimitBalance.base + foodLimitBalance.perRoom * Math.max(0, s.dig.roomsDug);
   for (const id of ROOM_JOB_IDS) limit += roomJobBalance.jobs[id].foodLimit * Math.max(0, s.roomJobs.jobs[id] ?? 0);
+  // The Granary (Story 6.7): more for every tile owned.
+  limit += (getEffects('granary', s.buildings.granary?.level ?? 0).foodLimitPerTile ?? 0) * claimedCount(s);
   return Math.floor(limit);
 }
 

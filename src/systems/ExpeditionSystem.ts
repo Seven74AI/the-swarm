@@ -6,6 +6,7 @@ import type { RefusalReason } from '../actions/result';
 import { clamp } from '../utils/math';
 import { MS_PER_SEC } from '../data/constants';
 import { MapSystem } from './MapSystem';
+import { getEffects } from './BuildingSystem';
 import { STREAM_KEYS, chance, hashString, keyedStream, type RngStream } from '../utils/rng';
 
 /**
@@ -48,14 +49,18 @@ export function distanceToLand(s: GameState, index: number): number {
 
 /** How long an expedition to the tile takes, real time. */
 export function expeditionDurationMs(s: GameState, index: number): number {
-  return Math.floor(E.baseMs + E.perTileMs * distanceToLand(s, index));
+  // The Trail Network (Story 6.7) cuts every trip's time by a share.
+  const cut = getEffects('trail_network', s.buildings.trail_network?.level ?? 0).expeditionTimeCut ?? 0;
+  return Math.floor((E.baseMs + E.perTileMs * distanceToLand(s, index)) * (1 - cut));
 }
 
 /** The chance the party is lost: the terrain's (hidden: its own), cut by warriors and Walls, within the floor and the ceiling. */
 export function expeditionRisk(s: GameState, index: number, warriors: number): number {
   const t = s.mapTiles[index];
   const base = t.discovered ? E.risk[t.type] : E.risk.hidden;
-  const risk = base * (1 - E.warriorCut * warriors) * (1 - E.wallsCut * s.buildings.walls.level);
+  // The Watchtower (Story 6.7) cuts it by a share, like the Walls.
+  const watch = getEffects('watchtower', s.buildings.watchtower?.level ?? 0).expeditionRiskCut ?? 0;
+  const risk = base * (1 - E.warriorCut * warriors) * (1 - E.wallsCut * s.buildings.walls.level) * (1 - watch);
   return clamp(risk, E.riskFloor, E.riskCeiling);
 }
 

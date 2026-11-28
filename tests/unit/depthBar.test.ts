@@ -21,6 +21,8 @@ import { GoalMeter } from '../../src/ui/shell/GoalMeter';
 import { dominates, freshIn, purchasablesIn } from './helpers/choices';
 import { makeState } from './helpers/makeState';
 import { fixedRng } from './helpers/rng';
+import { territoryBalance } from '../../src/data/balance/territory';
+import { BUILDING_UNLOCK_PHASE } from '../../src/data/content/buildings';
 
 /**
  * Story 4.11 (FR19, FR12, FR14; GDD Level Progression "Depth bar for a
@@ -122,6 +124,27 @@ describe.each(MVP_PHASES)('depth bar: %s (Story 4.11)', (phase) => {
       expect(rows.map((r) => r.getAttribute('data-condition'))).toEqual(goal.conditions.map((c) => c.id));
       for (const row of rows) expect(row.querySelector('[data-condition-value]')?.textContent?.length).toBeGreaterThan(0);
     });
+  });
+});
+
+/**
+ * Story 6.7 (decision #84): Expansion's own currencies are the stocks the
+ * outposts bring in, since the only resources first produced in Expansion are
+ * the space drops (the Colony rule above would count nothing). Its own
+ * purchasables are the ones that open in Expansion.
+ */
+describe('depth bar: Expansion purchasables (Story 6.7)', () => {
+  const own = new Set<string>(Object.values(territoryBalance.yields).map((y) => y!.resource));
+  const s = freshIn(Phase.EXPANSION);
+  const items = purchasablesIn(Phase.EXPANSION, s).filter(
+    (ref) => ref.kind === 'building' && BUILDING_UNLOCK_PHASE[ref.id] === Phase.EXPANSION && Object.keys(itemCost(s, ref) ?? {}).some((k) => own.has(k)),
+  );
+
+  it(`has at least ${BAR.purchasables} purchasables competing for the outposts' stocks, none strictly dominant`, () => {
+    expect(items.length).toBeGreaterThanOrEqual(BAR.purchasables);
+    for (const a of items) {
+      for (const b of items) if (a !== b) expect(dominates(s, a, b), `${itemKey(a)} dominates ${itemKey(b)}`).toBe(false);
+    }
   });
 });
 

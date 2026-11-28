@@ -18,7 +18,12 @@ export type BuildingType =
   | 'venom_lab'
   | 'midden'
   /** Story 9.24: sets who starves first. */
-  | 'mess_hall';
+  | 'mess_hall'
+  /** Story 6.7: Expansion's buildings. */
+  | 'waystation'
+  | 'trail_network'
+  | 'watchtower'
+  | 'granary';
 
 interface Cost {
   food: number;
@@ -140,7 +145,7 @@ export function build(building: BuildingType, state: GameState): GameState {
  * soft cap is floored for them (Story 3.3, FR34). A fractional capacity would
  * let a fraction of an ant mature.
  */
-const COUNT_EFFECTS: ReadonlySet<string> = new Set(['nestCapacity', 'scoutsCap', 'warriorsCap', 'salvagePerFallen']);
+const COUNT_EFFECTS: ReadonlySet<string> = new Set(['nestCapacity', 'scoutsCap', 'warriorsCap', 'salvagePerFallen', 'outpostCapBonus', 'raidLevelCut', 'foodLimitPerTile']);
 
 export function getEffects(
   building: BuildingType,
@@ -185,5 +190,13 @@ function getRawEffects(
     case 'mess_hall':
       // Story 9.24: built, the player chooses the starve order (soldiers first or workers first).
       return { starveOrderUnlocked: level >= 1 ? 1 : 0 };
+    case 'waystation':
+      return { outpostCapBonus: level * B.waystationOutpostCapPerLevel };
+    case 'trail_network':
+      return { expeditionTimeCut: Math.min(B.trailTimeCutMax, level * B.trailTimeCutPerLevel) };
+    case 'watchtower':
+      return { expeditionRiskCut: level * B.watchtowerRiskCutPerLevel, raidLevelCut: level * B.watchtowerRaidLevelCutPerLevel };
+    case 'granary':
+      return { foodLimitPerTile: level * B.granaryFoodPerTilePerLevel };
   }
 }

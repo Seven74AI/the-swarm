@@ -80,14 +80,15 @@ describe('which buildings BUILD lists in each phase (Story 3.5)', () => {
     }
   });
 
-  it('BUILD items in Colony are the colony buildings only; Combat adds the workshops', () => {
+  it('BUILD items in Colony are the colony buildings only; Combat adds the workshops; Expansion its own (Story 6.7)', () => {
     const buildingsOn = (phase: Phase) =>
       buildItems(rich(phase))
         .filter((r) => r.kind === 'building')
         .map((r) => (r as { id: BuildingType }).id)
         .filter((id) => isItemAffordable(rich(phase), { kind: 'building', id }));
     expect(new Set(buildingsOn(Phase.COLONY))).toEqual(new Set(COLONY_BUILDINGS));
-    expect(new Set(buildingsOn(Phase.COMBAT))).toEqual(new Set(ALL_BUILDINGS));
+    expect(new Set(buildingsOn(Phase.COMBAT))).toEqual(new Set([...COLONY_BUILDINGS, ...COMBAT_BUILDINGS]));
+    expect(new Set(buildingsOn(Phase.EXPANSION))).toEqual(new Set(ALL_BUILDINGS));
   });
 });
 

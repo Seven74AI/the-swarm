@@ -193,7 +193,8 @@ describe('offline rules: starvation floor (FR24)', () => {
     expect(applyOfflineRules(afterBattle, rules)).toBe(afterBattle);
   });
 
-  it('property: starvation during catch-up never takes workers below the floor', () => {
+  // A heavy property run (catch-up over many states): about 2 s locally, past 5 s on a loaded CI runner.
+  it('property: starvation during catch-up never takes workers below the floor', { timeout: 30_000 }, () => {
     const rand = rng(0x2_7);
     for (let run = 0; run < 60; run++) {
       const workers = Math.floor(rand() * 600);

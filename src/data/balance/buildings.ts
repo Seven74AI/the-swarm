@@ -22,6 +22,11 @@ export const buildingBalance = {
     midden: { food: 0, wood: 0, stone: 1500, nectar: 0, chitin: 0, silk: 0, venom: 0 },
     /** Story 9.24: one level, in wood and stone; it sets who starves first. */
     mess_hall: { food: 0, wood: 2500, stone: 2000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    // Story 6.7: Expansion's buildings, in the stocks the outposts bring in (food, wood, stone), each a different pair.
+    waystation: { food: 0, wood: 4000, stone: 2000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    trail_network: { food: 3000, wood: 0, stone: 3000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    watchtower: { food: 0, wood: 3000, stone: 4000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    granary: { food: 5000, wood: 2000, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0 },
   },
   /** From this level on, barracks, walls and warehouse also cost combat resources. */
   advancedFromLevel: 5,
@@ -45,4 +50,14 @@ export const buildingBalance = {
   fungusGardenGatherFoodPerLevel: 0.25,
   /** Tunnels (Story 4.7): extra share of a digger's digging speed per level. */
   tunnelsDigSpeedPerLevel: 0.5,
+  /** Waystation (Story 6.7): workers more each outpost holds, per level. */
+  waystationOutpostCapPerLevel: 5,
+  /** Trail Network (Story 6.7): share cut from every expedition's time, per level, up to the max. */
+  trailTimeCutPerLevel: 0.1,
+  trailTimeCutMax: 0.6,
+  /** Watchtower (Story 6.7): share cut from expedition risk, and raid levels cut, per level. */
+  watchtowerRiskCutPerLevel: 0.05,
+  watchtowerRaidLevelCutPerLevel: 1,
+  /** Granary (Story 6.7): food limit added per tile owned, per level. */
+  granaryFoodPerTilePerLevel: 200,
 } as const;

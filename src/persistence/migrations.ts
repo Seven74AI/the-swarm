@@ -1104,6 +1104,21 @@ function migrateV49toV50(data: SaveData): SaveData {
   return { ...data, version: 50, gameState: out as unknown as GameState };
 }
 
+/**
+ * v50 → v51 (Story 6.7): Expansion's buildings (Waystation, Trail Network,
+ * Watchtower, Granary) arrive at level 0. A level already in the save stays.
+ */
+function migrateV50toV51(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  if (gs.buildings === null || typeof gs.buildings !== 'object') return { ...data, version: 51 };
+  const buildings = { ...(gs.buildings as Record<string, unknown>) };
+  for (const id of ['waystation', 'trail_network', 'watchtower', 'granary']) {
+    const b = buildings[id] as { level?: unknown } | undefined;
+    if (!b || typeof b.level !== 'number') buildings[id] = { level: 0 };
+  }
+  return { ...data, version: 51, gameState: { ...gs, buildings } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1154,6 +1169,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   47: migrateV47toV48,
   48: migrateV48toV49,
   49: migrateV49toV50,
+  50: migrateV50toV51,
 };
 
 /**

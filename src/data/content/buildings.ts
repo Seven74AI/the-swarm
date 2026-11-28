@@ -22,6 +22,11 @@ export const BUILDING_UNLOCK_PHASE: Readonly<Record<BuildingType, Phase>> = {
   midden: Phase.COMBAT,
   // Story 9.24: soldiers eat from Combat on, so who starves first is a Combat choice.
   mess_hall: Phase.COMBAT,
+  // Story 6.7: the surface's buildings, in the stocks the outposts bring in.
+  waystation: Phase.EXPANSION,
+  trail_network: Phase.EXPANSION,
+  watchtower: Phase.EXPANSION,
+  granary: Phase.EXPANSION,
 };
 
 /**
