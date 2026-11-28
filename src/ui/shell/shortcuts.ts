@@ -33,6 +33,11 @@ export interface ShortcutDeps {
   sheets: SheetController;
   /** True while an overlay (the phase reveal) blocks input. */
   overlayHeld?: ReadonlySignal<boolean>;
+  /**
+   * The close shortcut while an overlay is up (Story 9.27): returns true when it
+   * closed one (the nest close-up). Every other key still waits for the overlay.
+   */
+  closeOverlay?: () => boolean;
   /** Toggle pause, as the pause button does. */
   pause: () => void;
   /** Where the listener goes and the shell is looked up. Default: `document`. */
@@ -82,7 +87,7 @@ function tabButton(root: ParentNode, index: number): HTMLElement | null {
   return bar.querySelectorAll<HTMLElement>('[data-tab]')[index] ?? null;
 }
 
-export function bindShortcuts({ settings, sheets, overlayHeld, pause, root = document }: ShortcutDeps): () => void {
+export function bindShortcuts({ settings, sheets, overlayHeld, closeOverlay, pause, root = document }: ShortcutDeps): () => void {
   // Kept current through a signal effect, so a settings change applies to the next key.
   let current = settings.peek();
   const disposeSettings = effect(() => {
@@ -94,7 +99,10 @@ export function bindShortcuts({ settings, sheets, overlayHeld, pause, root = doc
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const id = shortcutFor(current.keyBindings, e.key);
     if (!id) return;
-    if (overlayHeld?.peek()) return;
+    if (overlayHeld?.peek()) {
+      if (id === 'close' && !e.repeat && closeOverlay?.()) e.preventDefault();
+      return;
+    }
     if (root.querySelector('[data-listening="true"], [data-pressed="true"]')) return;
 
     const focused = root.activeElement instanceof HTMLElement ? root.activeElement : null;

@@ -1,0 +1,61 @@
+/* The nest close-up (Story 9.27, UX-DR52): full screen, the scene larger and scrollable, the panel and CLOSE in the thumb zone. */
+.nest-closeup {
+  position: fixed;
+  inset: 0;
+  /* Under the toasts (40) and coach marks (45), over the shell (20). */
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  color: var(--color-accent);
+  overflow: hidden;
+}
+.nest-closeup__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.nest-closeup__scroll .nest-stage {
+  width: 100%;
+}
+.nest-closeup__parts,
+.nest-closeup__jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nest-closeup__job {
+  display: flex;
+  gap: 8px;
+}
+.nest-closeup__part,
+.nest-closeup__close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-accent);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.nest-closeup__part[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.nest-closeup__panel {
+  flex: 0 0 auto;
+  max-height: 40dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.nest-closeup__head,
+.nest-closeup__line {
+  margin: 0 0 4px;
+}
+.nest-closeup__close {
+  flex: 0 0 auto;
+  align-self: stretch;
+}

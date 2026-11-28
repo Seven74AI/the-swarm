@@ -18,7 +18,8 @@ import type { ComponentChildren } from 'preact';
  * events into requests (`bindPhaseReveal`).
  */
 
-export type OverlayKind = 'phase-reveal' | 'paused' | 'title-cinematic';
+/** `nest-closeup` (Story 9.27): the full-screen nest; the game runs on underneath it. */
+export type OverlayKind = 'phase-reveal' | 'paused' | 'title-cinematic' | 'nest-closeup';
 
 export interface OverlayRequest {
   readonly kind: OverlayKind;

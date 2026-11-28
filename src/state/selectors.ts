@@ -130,6 +130,8 @@ export const selectFoodLimitLine = computed<string>(() => {
 /** Room jobs (Story 9.14): counts by job and the rooms never assigned. */
 export const selectRoomJobs = slice('roomJobs');
 export const selectRoomsDug = computed(() => gameState.value.dig.roomsDug);
+/** The run's finds by kind (Story 9.22), for the nest close-up. */
+export const selectFinds = computed(() => gameState.value.finds.counts);
 /** Workers plus soldiers (trained and in training): the colony's ants, as the milestones count them (Story 9.26). */
 export const selectAnts = computed(() => {
   const s = gameState.value;

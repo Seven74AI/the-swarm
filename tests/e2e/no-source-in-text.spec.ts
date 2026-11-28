@@ -182,14 +182,27 @@ test.describe('no rendered text shows component source (#465)', () => {
         .evaluateAll((els) => els.map((el) => el.getAttribute('data-chamber') ?? ''));
       let peeks = 0;
       for (const id of chambers) {
-        await page.locator(`[data-scene="nest"] button[data-chamber="${id}"]`).click();
+        await page.locator(`[data-nest-scene] [data-scene="nest"] button[data-chamber="${id}"]`).click();
+        // From Colony on the workers chamber opens the nest close-up (Story 9.27): read every part of it.
+        const closeUp = page.locator('[data-nest-closeup]');
+        if (phase !== Phase.EGG_LAYING && id === 'workers') {
+          await expect(closeUp).toBeVisible();
+          for (const part of await closeUp.locator('button[data-closeup-part]').evaluateAll((els) => els.map((el) => el.getAttribute('data-closeup-part') ?? ''))) {
+            await closeUp.locator(`button[data-closeup-part="${part}"]`).click();
+            await read(`nest close-up · ${part}`);
+          }
+          await closeUp.locator('[data-closeup-close]').click();
+          await expect(closeUp).toHaveCount(0);
+          peeks++;
+          continue;
+        }
         const peek = page.locator(`[data-sheet="peek"][data-chamber-peek="${id}"]`);
         await expect(peek).toBeVisible();
         await read(`chamber peek · ${id}`);
         await closeSheet(page, peek);
         peeks++;
       }
-      expect(peeks, 'chamber peeks opened').toBeGreaterThan(0);
+      expect(peeks, 'chamber peeks (or the close-up) opened').toBeGreaterThan(0);
 
       // Combat: the battle summary.
       if (phase === Phase.COMBAT) {

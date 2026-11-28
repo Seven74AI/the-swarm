@@ -99,6 +99,13 @@ export interface NestSceneProps {
    */
   readonly pull?: number;
   /**
+   * Whether this scene draws the shared SVG defs (`#nest-grain`, `#nest-cloud-fade`; default true).
+   * A second scene on the page (the nest close-up, Story 9.27) leaves them out, so no id is repeated.
+   */
+  readonly defs?: boolean;
+  /** A tap on the stage itself (not on a chamber, the queen or an intruder): the close-up opens (Story 9.27). */
+  readonly onStage?: () => void;
+  /**
    * DIG presses that landed (Story 9.8, `ui/nest/digPulse.ts`): each new value
    * puffs dirt at the dig face (`[data-dig-puff]`) and shakes the stage once
    * (`[data-dig-shake]`), within a frame; none under reduced motion (CSS).
@@ -321,7 +328,7 @@ function Queen({ t }: { t: Token }) {
   );
 }
 
-export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, pull = 0 }: NestSceneProps) {
+export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, pull = 0, defs = true, onStage }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
@@ -375,6 +382,10 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
         data-dig-shake={pulse > 0 ? String(pulse) : undefined}
         data-pull-back={pulling ? String(pull) : undefined}
         ref={stageRef}
+        onClick={onStage ? (e) => {
+          // Only a tap on the drawing itself: the chamber, queen and intruder buttons do their own thing.
+          if (!(e.target instanceof Element) || !e.target.closest('button')) onStage();
+        } : undefined}
         style={{
           '--arrive-ms': `${feelBalance.arriveMs}ms`,
           '--room-open-ms': `${feelBalance.roomOpenMs}ms`,
@@ -385,6 +396,7 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
       >
         <div class="nest-camera" ref={frameRef}>
         <svg class="nest-svg" data-line-work="" viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true" focusable="false">
+          {defs && (
           <defs>
             <pattern id="nest-grain" width={14} height={12} patternUnits="userSpaceOnUse">
               <circle class="nest-svg__grain-dot" cx={2} cy={3} r={0.8} />
@@ -396,6 +408,7 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
               <stop class="nest-svg__cloud-edge" offset="1" />
             </radialGradient>
           </defs>
+          )}
           <rect data-scene-part="soil" class="nest-svg__soil" x={0} y={layout.surfaceY} width={layout.width} height={soilH} />
           <rect data-scene-part="grain" class="nest-svg__grain" x={0} y={layout.surfaceY} width={layout.width} height={soilH} />
           <g data-scene-part="strata" class="nest-svg__strata">

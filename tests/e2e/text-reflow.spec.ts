@@ -225,8 +225,9 @@ for (const setup of SETUPS) {
         const button = page.locator(`[data-scene="nest"] button[data-chamber="${chamber}"]`);
         await button.scrollIntoViewIfNeeded();
         await button.click();
-        await expect(page.locator(`[data-chamber-peek="${chamber}"]`)).toBeVisible();
-        found.push(...(await layoutProblems(page)).map((p) => `${chamber} peek: ${p}`));
+        // From Colony on the workers chamber opens the nest close-up (Story 9.27): it must fit too.
+        await expect(page.locator('[data-nest-closeup] [data-closeup-panel="workers"]')).toBeVisible();
+        found.push(...(await layoutProblems(page)).map((p) => `${chamber} close-up: ${p}`));
       }
       expect(found).toEqual([]);
     });

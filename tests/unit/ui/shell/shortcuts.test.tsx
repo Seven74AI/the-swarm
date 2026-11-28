@@ -21,7 +21,7 @@ import { confirmSettings } from '../../helpers/confirm';
  * and never fire while typing, during a hold, a remap, or an overlay.
  */
 
-function setup(phase: Phase = Phase.COLONY, initial: Partial<ShortcutSettings> = {}, wideAtStart = false) {
+function setup(phase: Phase = Phase.COLONY, initial: Partial<ShortcutSettings> = {}, wideAtStart = false, closeOverlay?: () => boolean) {
   const ph = signal(phase);
   const wide = signal(wideAtStart);
   const shell = createTabShell({ phase: ph, affordable: signal(''), wide });
@@ -46,7 +46,7 @@ function setup(phase: Phase = Phase.COLONY, initial: Partial<ShortcutSettings> =
       <SheetHost sheets={sheets} held={held} />
     </>,
   );
-  const unbind = bindShortcuts({ settings, sheets, overlayHeld: held, pause });
+  const unbind = bindShortcuts({ settings, sheets, overlayHeld: held, pause, closeOverlay });
   const key = (k: string, target: Element = document.activeElement ?? document.body, init: KeyboardEventInit = {}) =>
     act(() => void fireEvent.keyDown(target, { key: k, ...init }));
   return { ph, shell, settings, sheets, held, pause, primaries, unbind, key };
@@ -340,5 +340,30 @@ describe('keyboard shortcuts (Story 1.30)', () => {
       key('p', document.body);
       expect(pause).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('the close shortcut and the nest close-up (Story 9.27)', () => {
+  it('while an overlay is up, Esc asks it to close; every other key still waits', () => {
+    const closeOverlay = vi.fn(() => true);
+    const s = setup(Phase.COLONY, {}, false, closeOverlay);
+    cleanups.push(s.unbind);
+    act(() => void (s.held.value = true));
+    s.key('Escape', document.body);
+    expect(closeOverlay).toHaveBeenCalledTimes(1);
+    s.key('p', document.body);
+    s.key(' ', document.body);
+    expect(s.pause).not.toHaveBeenCalled();
+    expect(s.primaries.nest).not.toHaveBeenCalled();
+  });
+
+  it('follows a remapped close key', () => {
+    const closeOverlay = vi.fn(() => true);
+    const s = setup(Phase.COLONY, { keyBindings: { ...DEFAULT_KEY_BINDINGS, close: 'q' } }, false, closeOverlay);
+    cleanups.push(s.unbind);
+    act(() => void (s.held.value = true));
+    s.key('Escape', document.body);
+    s.key('q', document.body);
+    expect(closeOverlay).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,3 +1,6 @@
+import { openNestCloseUp } from '../overlays/NestCloseUp';
+import type { OverlayController } from '../shell/OverlayController';
+import { Button } from '../primitives/Button';
 import { milestonePull } from './milestonePull';
 import { Phase } from '../../phases/phases';
 import { selectFeed, selectIntruderMark, selectNestView, selectNewestFind, selectNextRoom, selectPhase } from '../../state/selectors';
@@ -46,6 +49,7 @@ export function NestSceneArea({
   automation,
   roomJobs,
   sheets,
+  overlays,
 }: {
   lay: () => { readonly ok: boolean };
   /** FEED (Story 9.4): `actions.feed`. From Colony on the brood button calls it instead of opening its peek. */
@@ -54,6 +58,8 @@ export function NestSceneArea({
   /** Room jobs (Story 9.14): `actions.setRoomJob`. From Colony on, NEST's room jobs line uses it. */
   roomJobs?: RoomJobActions;
   sheets: SheetController;
+  /** The overlay layer: the nest close-up opens there (Story 9.27). Absent (tests), chambers keep their peeks. */
+  overlays?: OverlayController;
 }) {
   const feedState = feed ? selectFeed.value : null;
   const view = useThrottledSignal(selectNestView, sceneBalance.viewRefreshMs);
@@ -63,16 +69,27 @@ export function NestSceneArea({
     <div class="nest-scene" data-nest-scene="">
       <NestScene
         view={view.value}
-        onChamber={(id) => (id === 'brood' && feed && feedState ? feed() : openChamberPeek(sheets, id))}
+        onChamber={(id) => {
+          if (id === 'brood' && feed && feedState) return feed();
+          // The close-up takes over the workers chamber's peek (Story 9.27); the brood keeps its peek in Phase 1.
+          if (id === 'workers' && overlays && !phase1) return openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs });
+          return openChamberPeek(sheets, id);
+        }}
         crack={room ? crackStage(room.percent) : 0}
         feed={feedState}
         pulse={phase1 ? 0 : digPulse.value}
         find={selectNewestFind.value}
         pull={milestonePull.value}
+        onStage={overlays && !phase1 ? () => void openNestCloseUp(overlays, sheets, { part: 'rooms', roomJobs }) : undefined}
         intruder={phase1 ? null : selectIntruderMark.value}
-        onIntruder={() => openIntruderPeek(sheets)}
+        onIntruder={() => (overlays ? openNestCloseUp(overlays, sheets, { part: 'intruder', roomJobs }) : openIntruderPeek(sheets))}
         queen={phase1 ? undefined : <LayEggButton variant="secondary" lay={lay} />}
       />
+      {overlays && (
+        <div class="nest-scene__view">
+          <Button verb="VIEW NEST" variant="secondary" data-action="view-nest" onPress={() => (openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs }) === null ? { ok: false } : { ok: true })} />
+        </div>
+      )}
       <NextRoomStrip />
       <StarvingLine />
       {phase1 ? automation && <AutomationRow verb="lay" actions={automation} /> : <BroodLine automation={automation} />}

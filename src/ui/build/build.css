@@ -69,5 +69,5 @@
 }
 .starve-orders__opt[aria-pressed="true"] {
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-on-accent);
 }
