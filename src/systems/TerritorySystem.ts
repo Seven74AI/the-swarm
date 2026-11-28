@@ -178,6 +178,40 @@ export function post(s: GameState, x: number, y: number, delta: number): GameSta
   return { ...s, mapTiles: tiles };
 }
 
+/** The outpost with the most workers, by map index (the first on a tie), or null when none has any. */
+export function busiestOutpost(s: GameState): number | null {
+  let best: number | null = null;
+  s.mapTiles.forEach((t, i) => {
+    if (postedOn(t) > 0 && (best === null || postedOn(t) > postedOn(s.mapTiles[best]))) best = i;
+  });
+  return best;
+}
+
+/** Story 6.8 (BORDER RAID.): the busiest outpost's workers come home free; unchanged when no outpost has any. */
+export function recallBusiestOutpost(s: GameState): GameState {
+  const i = busiestOutpost(s);
+  if (i === null) return s;
+  const tiles = [...s.mapTiles];
+  tiles[i] = { ...tiles[i], posted: 0 };
+  return { ...s, mapTiles: tiles };
+}
+
+/** Take `n` posted workers off the outposts, busiest first (they leave the colony with the caller's worker count). */
+export function unpost(s: GameState, n: number): GameState {
+  let left = Math.floor(n);
+  let cur = s;
+  while (left > 0) {
+    const i = busiestOutpost(cur);
+    if (i === null) break;
+    const off = Math.min(left, postedOn(cur.mapTiles[i]));
+    const tiles = [...cur.mapTiles];
+    tiles[i] = { ...tiles[i], posted: postedOn(tiles[i]) - off };
+    cur = { ...cur, mapTiles: tiles };
+    left -= off;
+  }
+  return cur;
+}
+
 /**
  * TerritorySystem: territory income. Pure logic, no DOM. Claimed land brings
  * in nothing by itself (Story 6.2); each worker posted to an outpost brings in

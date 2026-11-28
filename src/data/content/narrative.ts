@@ -17,7 +17,8 @@ import type { ColonyLine } from './colonyLines';
  * Colony voice (UX-DR42): upper case, present tense, a full stop, no `!`, and no
  * line names a phase after its own (`tests/arch/voice.test.ts`).
  */
-export const MVP_PHASES = [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT] as const;
+/** The phases with beats (Story 4.9; Story 6.8 widens them to Expansion, decision #84). */
+export const MVP_PHASES = [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION] as const;
 export type MvpPhase = (typeof MVP_PHASES)[number];
 
 export interface PhaseBeats {
@@ -40,6 +41,11 @@ export const NARRATIVE_BEATS: Readonly<Record<MvpPhase, PhaseBeats>> = {
   [Phase.COMBAT]: {
     entry: { text: 'SOMETHING MOVES IN THE TUNNELS. IT IS NOT OURS.', from: Phase.COMBAT },
     nearGoal: { text: 'THE ENEMY THINS. ABOVE THE NEST, LIGHT LEAKS IN.', from: Phase.COMBAT },
+  },
+  // The surface (Story 6.8): land to claim, and a rival who wants it too.
+  [Phase.EXPANSION]: {
+    entry: { text: 'BEYOND THE NEST, THE WORLD WAITS.', from: Phase.EXPANSION },
+    nearGoal: { text: "THE RIVAL QUEEN'S BORDER IS IN SIGHT. HER SCOUTS WATCH OURS.", from: Phase.EXPANSION },
   },
 };
 
