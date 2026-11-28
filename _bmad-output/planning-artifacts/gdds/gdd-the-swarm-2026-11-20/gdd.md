@@ -439,7 +439,7 @@ Passion project: these are quality signals from playtests, not business KPIs.
 2. Session shape: decided 2026-11-22 (*Session Shape*); about 6 check-ins a day stays an assumption.
 3. Differentiators (real ending, physical growth, premium-feeling reveal) not yet confirmed by the owner.
 4. "At least one decision per check-in" rule.
-5. Per-phase duration split of Phases 4–5 (the 4-week total and Phases 1–3 across the first week are decided).
+5. Split of the 4 endgame weeks between Space (weeks 7–9) and Transcendence (about week 10); Phases 1–3 (the first week) and Expansion (weeks 2–6) are decided (#64–#66).
 6. Tap-share targets for Phase 1.
 7. "No dominant upgrade" rule.
 8. Automation unlock after 10 manual performances.

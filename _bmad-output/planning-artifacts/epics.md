@@ -66,7 +66,7 @@ FR29: Legacy Points = `floor(log10(totalFoodProduced) × phaseScore / 10)` + ent
 FR30: Prestige wipes everything except LP, purchased Legacy upgrades (including the offline upgrades), lifetime statistics and the victory record; existing saves that carry space resources across prestige migrate.
 FR31: The victory record is a permanent record and achievement only; it skips, unlocks or shortcuts nothing.
 FR32: Phase Skip never skips a phase the player has never completed.
-FR33: Win = reach Transcendence and complete its ending; there is no hard loss; from every reachable state the player can progress without prestige (soft-lock prohibition).
+FR33: Win = finish Expansion, the main game, and complete its ending (decision #65; Transcendence is a replayable prestige loop, not the win); there is no hard loss; from every reachable state the player can progress without prestige (soft-lock prohibition).
 FR34: Every resource and cost is an integer (fix `darkMatterDetection: { antimatter: 0.1 }`); entropy is a 0–100 meter, not a resource; non-integer intermediates are internal only.
 FR35: Numbers show in full up to 999,999, then short-scale suffixes; no scientific notation before Transcendence (refined per surface by UX-DR3).
 FR36: Wood, stone and nectar are producible from worker roles in Phase 2, so the Buildings tree is buyable in the MVP.
@@ -84,10 +84,10 @@ FR47: Desktop layout shows the same screens in 2–3 columns; keyboard shortcuts
 FR48 (post-MVP): Territory: an 8×8 fog-of-war map; scout, claim and send expeditions (max 3 active); scouts and warriors capped by Barracks level; claimed tiles yield by terrain.
 FR49 (post-MVP): Spaceships (scout, cruiser, capital) explore 4 planets for space resources (max 3 active); scout ships bootstrap through 10% expedition space drops.
 FR50 (post-MVP): Entropy (0–100) is raised by dark matter, erodes production, can be dampened and feeds the prestige bonus; tuned so dark matter stays a real trade-off.
-FR51 (post-MVP): Reaching Transcendence plays the ending sequence (≤ 5 min), records the victory and offers prestige.
+FR51 (post-MVP): Finishing Expansion plays the ending sequence (≤ 5 min), records the victory and offers prestige and the endgame (decision #65); reaching Transcendence offers prestige with an endgame reward and never replays the victory (decision #66).
 FR52 (post-MVP): The Legacy tree is balanced so a second run reaches the first run's furthest phase in at most 50% of the time.
-FR53 (post-MVP): Phases 4–5 meet the depth bar and the Days 4–7 / Weeks 2–3 targets; the per-tick territory and entropy rates get an unambiguous unit.
-FR54: Session shape (owner, 2026-11-22): session 1 runs 45–60 min with no wait wall before ~30 min; days 1–3 sessions of 5–15 min; check-ins taper to 90–120 s after about a week. Phases 1–3 fill the first week (Colony ends later on day 1, Combat lasts to ~day 7); first victory in about 4 weeks.
+FR53 (post-MVP): Phases 4–5 meet the depth bar and the weeks 2–6 (Expansion) / weeks 7–9 (Space) targets, Transcendence in weeks 9–11 (decisions #64–#66); the per-tick territory and entropy rates get an unambiguous unit.
+FR54: Session shape (owner, 2026-11-22): session 1 runs 45–60 min with no wait wall before ~30 min; days 1–3 sessions of 5–15 min; check-ins taper to 90–120 s after about a week. Phases 1–3 fill the first week (Colony ends later on day 1, Combat lasts to ~day 7); Expansion, the main game, fills weeks 2–6 and ends in the first victory at about week 6; Transcendence at about week 10 (decisions #64–#66).
 FR55: DIG is the main button from Colony on: one press digs one fixed chunk of the next room; each room takes more presses than the last; every chunk comes out as stone; a room holds several ants; diggers add to every press and dig slowly on their own, so a player who never taps still gets rooms.
 FR56: Digging progress is visible: a crack grows at the dig face in the scene, and a NEXT ROOM strip shows a bar, the time left and the presses left.
 FR57: FEED is a free tap on the brood in the scene that speeds larvae toward becoming workers, only while a room is free.
@@ -100,6 +100,11 @@ FR63 (batch 2): When a room opens (Colony on) the player may give it one of thre
 FR64: The swarm reaches thousands: phase goals are rescaled to the GDD's target ranges (Phase 1–2 with batch 1, Phase 3+ with batch 2); exact guards live in `transitions.ts`.
 FR65: `pnpm sim` reports three first-week gates as pass/fail (never asserted in CI): no idle gap over 2 min before 30 min of continuous play; Phase 3 lasts to about day 7; after day 7 the median check-in is 90–120 s and every check-in offers at least one decision.
 FR66: The player can read at a glance whether the colony is okay and where its food comes from and goes: a verdict line with a runway, who brings food in, who eats it and what one-off spends took it (from the #437 brainstorm).
+FR67 (batch 3): Two stone sinks for the DIG loop, sharper mandibles (bigger presses) and reinforced rooms (more room space before crowding), and a small rhythm bonus on the player's own DIG presses; none is ever needed to progress.
+FR68 (batch 3): The nest turns things up and lets things in: finds when a room opens (seeded, added at once, never a claim) and intruders while the game is open (seeded, never offline), which guards drive out; a setback costs time, never the run.
+FR69 (batch 3): A Combat building (the mess hall) lets the player choose who starves first: as they come, soldiers first or workers first.
+FR70 (batch 3): The first time each new thing happens, one event line explains it (the tutorial), once per save, and the colony's 1,000- and 10,000-ant milestones get a moment of their own.
+FR71 (batch 3): A full-screen nest close-up, opened from the scene, where every chamber, room group, intruder and find can be tapped; it takes over the remaining nest peeks.
 
 ### NonFunctional Requirements
 
@@ -206,6 +211,7 @@ UX-DR48: NEST from Colony: the goal block condensed to at most 4 lines; scene; N
 UX-DR49: Dig feel: each press a crunch, a small shake (none under reduced motion) and a dirt puff; breakthrough a short opening animation, a sound and a vibration where `navigator.vibrate` works (iPhone Safari: sound and shake only); within the flash rule (UX-DR38) and the sound rate limits.
 UX-DR50: Resource sheet verdict line: the first line names the worst state (`FOOD LASTS 14M`, `NEST FULL · 3 LARVAE WAIT`, `EVERYTHING IS GROWING`) with a runway (`LASTS <t>` when falling, `FULL IN <t>` when a limit exists); tapping it opens the screen that fixes it (never on its own); a `SINCE <time>` line shows what changed since the sheet was last opened.
 UX-DR51: Resource sheet food block (from Colony): `FOOD IN +n/S ← gatherers n · idle n`, `EATEN −n/S → workers n · soldiers n`, `SPENT THIS HOUR: <item> n · …`, `ONE GATHERER FEEDS <n>.`; each name opens its role row or WAR; controls that add an eater show its food cost (`+0.75/S EATEN`).
+UX-DR52 (batch 3): Nest close-up: a full-screen overlay of the nest scene, opened by a tap on the scene (not the brood) or `VIEW NEST`; each part (queen, brood, workers chamber, room groups by job, intruder, finds) is a labelled button whose facts show in a bottom panel; `CLOSE` in the thumb zone, Escape closes; never stacked on a sheet; no horizontal scroll at 320 px.
 
 ### FR Coverage Map
 
@@ -243,7 +249,7 @@ FR29: Epic 5 - LP formula; bonus on lifetime LP
 FR30: Epic 5 - Prestige wipe and its save migration
 FR31: Epic 5 - Victory record is a record only
 FR32: Epic 5 - Phase Skip never skips an uncompleted phase
-FR33: Epic 3 (soft-lock prohibition) + Epic 7 (win and ending)
+FR33: Epic 3 (soft-lock prohibition) + Epic 6 (win and ending, decision #65)
 FR34: Epic 3 - Integer resources and costs
 FR35: Epic 1 - Number display rules
 FR36: Epic 3 - Phase 2 basic-resource sources
@@ -261,7 +267,7 @@ FR47: Epic 1 - Desktop columns and keyboard shortcuts
 FR48: Epic 6 - Territory on mobile (post-MVP)
 FR49: Epic 6 - Ships and planets on mobile (post-MVP)
 FR50: Epic 6 - Entropy tuning (post-MVP)
-FR51: Epic 7 - Transcendence ending (post-MVP)
+FR51: Epic 6 - Expansion ending and victory; Epic 7 - Transcendence as a prestige loop (post-MVP)
 FR52: Epic 7 - Legacy balance for the second run (post-MVP)
 FR53: Epic 6 - Phase 4–5 depth and units (post-MVP)
 FR54: Epic 9 - Session shape (sim schedule, Story 9.1; tuning, Story 9.9 and batch 2)
@@ -277,8 +283,13 @@ FR63: Epic 9 - Room jobs (Story 9.14 Gallery, 9.15 Larder, 9.16 Pantry)
 FR64: Epic 9 - Rescaled goals (Phase 1–2 in Story 9.9, Phase 3+ in Story 9.18)
 FR65: Epic 9 - Sim gates (report in Story 9.1; gate 1 passes in Story 9.9, gates 2–3 in Story 9.18)
 FR66: Epic 9 - Resource sheet verdict and food flow (Stories 9.10–9.12; hunger parts in Story 9.17)
+FR67: Epic 9 - Mandibles, rhythm, reinforced rooms (Stories 9.19–9.21)
+FR68: Epic 9 - Finds and intruders (Stories 9.22–9.23)
+FR69: Epic 9 - Mess hall starvation order (Story 9.24)
+FR70: Epic 9 - First-time lines and milestones (Stories 9.25–9.26)
+FR71: Epic 9 - Nest close-up (Story 9.27)
 
-NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13: Epic 2 · NFR12: Epic 3 · NFR11: Epic 8 · UX-DR47–UX-DR51: Epic 9
+NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13: Epic 2 · NFR12: Epic 3 · NFR11: Epic 8 · UX-DR47–UX-DR52: Epic 9
 
 ## Epic List
 
@@ -319,8 +330,8 @@ Phases 1–3 each have their own palette, glyphs, sounds and a living countable-
 **FRs covered:** FR42, FR43, FR44
 
 ### Epic 9: The first week digs in
-From the 2026-11-22 playtest (Correct Course, `sprint-change-proposal-2026-11-23.md`). Session 1 runs 45–60 min with no wait wall before about 30 min, Phases 1–3 fill the first week, check-ins settle at 90–120 s after it, and the swarm grows to thousands. Batch 1 (the DIG core) and batch 2 (space and food) are written as stories; batch 3 (flavour) is listed.
-**FRs covered:** FR54, FR55, FR56, FR57, FR58, FR59, FR64, FR65, FR66 (batch 1) · FR60, FR61, FR62, FR63 (batch 2)
+From the 2026-11-22 playtest (Correct Course, `sprint-change-proposal-2026-11-23.md`). Session 1 runs 45–60 min with no wait wall before about 30 min, Phases 1–3 fill the first week, check-ins settle at 90–120 s after it, and the swarm grows to thousands. Batch 1 (the DIG core), batch 2 (space and food) and batch 3 (flavour, Stories 9.19–9.28) are written as stories.
+**FRs covered:** FR54, FR55, FR56, FR57, FR58, FR59, FR64, FR65, FR66 (batch 1) · FR60, FR61, FR62, FR63 (batch 2) · FR67, FR68, FR69, FR70, FR71 (batch 3)
 
 ## Epic 1: Play the game one-handed on a phone
 
@@ -2072,7 +2083,7 @@ So that the queen's story starts before the first tap.
 
 From the owner's mobile playtest (2026-11-22, `_bmad-output/playtest-2026-11-22.md`): the owner quit in Colony after a capacity wall of about 5 h, two minutes into play. Issues #436 and #438; brainstorm `_bmad-output/brainstorming-session-2026-11-22.md`; Correct Course `sprint-change-proposal-2026-11-23.md`. Mockups: https://claude.ai/artifact/Rs3RWvuwqrsbx7p5CWEsNp (their two-button row is superseded: DIG is the only main button, FEED is a tap on the brood in the scene).
 
-Batch 1 (the DIG core, Stories 9.1–9.9, and the resource sheet, Stories 9.10–9.12 from #437) shipped on 2026-11-23. Batch 2 (space and food, Stories 9.13–9.18) is written below and builds in order. Batch 3 stories are written after batch 2 ships.
+Batch 1 (the DIG core, Stories 9.1–9.9, and the resource sheet, Stories 9.10–9.12 from #437) shipped on 2026-11-23. Batch 2 (space and food, Stories 9.13–9.18) shipped on 2026-11-24. Batch 3 (flavour, Stories 9.19–9.28) is written below and builds in order (run-all-stories, decision #67).
 
 ### Story 9.1: The simulated player plays the first week
 
@@ -2578,6 +2589,294 @@ So that the first week ends with the colony I built, not a phase I finished on d
 
 Values: Combat → Expansion 1,500 workers and 40 battles won; Expansion → Space 5,000 workers; room cost gains a squared term from room 40 to room 260 (`digBalance.roomGrowthSquared` 0.015, `steepFromRoom` 40, `steepToRoom` 260; past 260 rooms grow linearly again, so Expansion is no wall: Space on day 31 in a 60-day run, never within 60 days without the cap); first room 3,100 → 2,800 points; crowding slope 0.02 → 0.015; Click Power 10 → 5 food. Crowding stays in Egg Laying (switching it off there moved gate 1 to 2m 20s). OVERCROWDING. spawns only once crowding costs at least 40 % of the work (`decisionBalance.overcrowdingMinWorkPercent`): Colony's crowding runs at 18–50 % of the work, so the event was always eligible; at 40 % it is eligible on about a third of Colony's looks. Saves from before Story 9.14 keep 6 capacity per room (accepted, not migrated).
 
-### Batch 3: flavour (later)
+### Batch 3: flavour
 
-A nest close-up (a full-screen nest view, opened from the scene, where every chamber, count, room job, intruder and find can be tapped; it can take over the remaining peek sheets; owner, 2026-11-23), intruders (seeded randomness; guards help), finds, a rhythm bonus on DIG, the milestone pull-out at 1,000 and 10,000 ants, first-time event lines as the tutorial, sharper mandibles (stone), reinforced rooms (stone), a building that sets who starves first.
+Written by the run-all-stories session (decision #67, 2026-11-28) after batch 2 shipped. Batch 3 adds texture to the first week: two stone sinks for the DIG loop, things the nest turns up and lets in, who starves first, a tutorial told through the event lines, two milestones, and the nest close-up that gathers them in one place. **The binding rule:** every story keeps every first-week gate as it stands on main (gate 1 and gate 2 pass, Story 9.18's critical-moment bounds and Story 9.16's starvation bounds pass) and leaves gate 3 no worse; gate 3 itself (#507) is fixed by Epic 6's first tuning story. Every story that changes balance asks for the `pnpm sim` verdicts before and after in its PR. Order: stone sinks first (9.19–9.21), then what the nest turns up and lets in (9.22–9.24), then the words and moments (9.25–9.26), then the close-up that shows them all (9.27), then the tuning story (9.28).
+
+### Story 9.19: Sharper mandibles make every press dig more
+
+As a player with stone piling up in Colony,
+I want to buy bigger DIG presses with it,
+So that stone has a use early and digging by hand stays worth it as rooms grow.
+
+**Acceptance Criteria:**
+
+**Given** the phase is Colony or later and the player has dug at least `mandibleBalance.offerAfterRooms` rooms by hand (FR16's manual-count rule, counted in rooms)
+**When** NEST renders its upgrades
+**Then** a `SHARPER MANDIBLES` card offers the next level for stone (`floor(baseCost × costMultiplier^level)`, values in `data/balance/`), with its effect stated as `+<n> PER PRESS`, up to a `maxLevel`
+**And** buying it goes through a `buyMandibles` intent in `actions/` that returns `Result`; refusals explain themselves (not enough stone, max level)
+
+**Given** a mandible level
+**When** a DIG press lands
+**Then** the player's own press grows by `perLevel` points a level (a separate term from `pressChunk`, which auto-dig's presses keep using unchanged); the diggers' share, the diggers' own digging and auto-dig are unchanged (Pillar 3: a press is a boost, never a requirement); the extra points bring stone like the rest of the press (`pointsPerStone`)
+**And** property tests: a press never digs fewer points after a purchase than before; with or without auto-dig, a player who never taps gets exactly the rooms they got before (mandibles change only the player's own presses)
+
+**Given** the state
+**When** a save from before this story loads
+**Then** a numbered migration adds the level at 0; prestige resets it with the run
+
+**Given** the simulated player
+**When** it has stone and the card is offered
+**Then** it buys mandibles through the same intent when the next room is more than one check-in of presses away (its policy, in `src/sim/policy.ts`)
+**And** gates 1 and 2 still pass and gate 3 is no worse (before and after verdicts in the PR)
+
+**Covers:** FR67 · FR16 · NFR14
+
+### Story 9.20: Digging in rhythm digs a little faster
+
+As a player who likes to dig by hand,
+I want a steady rhythm of presses to dig a little more than mashing or pausing,
+So that the first sessions have a small skill to them without ever needing it.
+
+**Acceptance Criteria:**
+
+**Given** DIG presses (the rhythm is kept in a session store in `ui/`, and the press passes it to the intent as `dig(deps, { rhythmStep })`; the system clamps it to `maxSteps`, so the state never holds it)
+**When** each press lands within `rhythmBalance.windowMs` (a min and a max gap since the last press, in `data/balance/`)
+**Then** the rhythm rises one step, up to `rhythmBalance.maxSteps`; each step adds `percentPerStep` % to the press's own chunk (mandibles included, the diggers' share never); a gap shorter than the min (mashing) or longer than the max (a pause) drops it to zero
+**And** the bonus is floored to whole points, and the strongest rhythm adds no more than `rhythmBalance.maxSteps × percentPerStep` % (property test: the bonus never exceeds that cap for any press timing)
+
+**Given** the rhythm is above zero
+**When** the DIG button renders
+**Then** its hint line shows `RHYTHM ×<n>` in accent (reduced motion: no pulse), and the press feel (Story 9.8) plays a slightly higher crunch per step within the sound rate limits
+
+**Given** the rhythm
+**When** the game is hidden or reloaded
+**Then** it is session-only (not saved, no migration), keyed to foreground time, and drops to zero on resume
+
+**Given** auto-dig is on
+**When** the diggers press
+**Then** auto-dig presses never build a rhythm (only the player's own presses do)
+
+**Given** the simulated player
+**When** it presses DIG at its usual cadence
+**Then** the sim's dig move gains a `rhythm: 'off' | 'cap'` option, and gates 1 and 2 still pass with the rhythm off and with it held at its cap, so no gate depends on tapping (Pillar 3; verdicts for both in the PR)
+
+**Covers:** FR67 · Pillar 3 · NFR14
+
+### Story 9.21: Reinforced rooms hold more before they crowd
+
+As a player whose nest is crowded,
+I want to spend stone to shore up the rooms I have,
+So that I can choose between more capacity (Gallery), faster digging (mandibles) and less crowding.
+
+**Acceptance Criteria:**
+
+**Given** the phase is Colony or later and the nest has been crowded at least once this run (a `crowdedThisRun` flag the tick sets when crowding first bites, in the same migration as the level; prestige resets it)
+**When** NEST renders its upgrades
+**Then** a `REINFORCED ROOMS` card offers the next level for stone (values in `data/balance/`), stated as `+<n>% ROOM SPACE`, up to a `maxLevel`; a `reinforceRooms` intent in `actions/` returns `Result`
+
+**Given** a reinforcement level
+**When** crowding is computed (`systems/Crowding.ts`)
+**Then** room space (`roomSpace()` in `systems/Crowding.ts`, today the nest capacity plus the Warehouse) adds `floor(roomsDug × roomSize × perLevel × level / 100)`; nest capacity, the hard cap on workers, does not change (only Gallery and the Warehouse raise it), so the checks that cap workers (the room-job `at_capacity` refusal in `systems/RoomJobs.ts` and the hatch cap in `systems/Brood.ts`) switch from room space to plain capacity
+**And** property test: crowding never rises after a purchase; capacity is the same before and after
+
+**Given** the state
+**When** a save from before this story loads
+**Then** a numbered migration adds the level at 0; prestige resets it
+
+**Given** the three stone sinks (mandibles, reinforcement, a room job change)
+**When** their prices and effects are set
+**Then** none is strictly dominant: mandibles and reinforcement join `listItems`/`itemEffects` (`systems/NextAction.ts`) and the dominance checks (`tests/unit/helpers/choices.ts`, `tests/unit/depthBar.test.ts`, `tests/unit/data/phase2Choices.test.ts`) run in a seeded state where both cards are open
+
+**Given** the simulated player
+**When** it is crowded for a whole check-in
+**Then** it buys reinforcement through the same intent; gates 1 and 2 still pass, both of Story 9.18's crowding bounds hold (at least `crowded.min` crowded Combat check-ins, and no stretch at the floor longer than `maxFloorStretchCheckIns`) and gate 3 is no worse (before and after verdicts in the PR)
+
+**Covers:** FR67, FR60 · Pillar 4
+
+### Story 9.22: Digging turns up finds
+
+As a player opening a new room,
+I want the dirt sometimes to give something back,
+So that every room is a small surprise.
+
+**Acceptance Criteria:**
+
+**Given** a room opens (by a press, the diggers, auto-dig or in catch-up)
+**When** a find is rolled inside `addDigPoints` (`systems/Dig.ts`, one roll per room opened, since one call can open several; never in a listener, AR18) from a keyed `rng` stream (`STREAM_KEYS`, keyed by the seed, the prestige count and the room's number, so any step length gives the same finds)
+**Then** with `findBalance.chancePercent` it turns up one find from a table in `data/content/` (copy) and `data/balance/` (weights and amounts): at least a seed cache (food), a stone seam (stone), a nectar pocket (nectar) and an old root (wood); never a combat drop (silk, chitin and venom stay battle-only, GDD *Level Progression*); amounts scale with the room's number and are whole
+**And** the find is added at once (no claim button, NFR14) and food from a find respects the food limit (Story 9.15: the excess is lost and counted)
+
+**Given** a find
+**When** it lands live
+**Then** the `room_opened` event carries the finds, and an event line says what it was (`THE DIGGERS FOUND A SEED CACHE. +<n> FOOD.`), a small glyph sits in that room in the scene until the next room opens, and a short sound plays within the rate limits
+**And** in catch-up the return summary lists finds as one line (`<n> FINDS WHILE YOU WERE AWAY`)
+
+**Given** the run
+**When** finds land
+**Then** the run counts them by kind (`finds`, a numbered save migration adds it at zero; prestige resets it)
+**And** no find is ever needed: the reachability test (`tests/sim/reachability.test.ts`, Story 3.8) also runs with `chancePercent` at zero through a balance override, and every phase guard stays reachable
+
+**Given** the simulated player
+**When** the pacing report runs
+**Then** it prints the finds per day, and gates 1 and 2 still pass and gate 3 is no worse (before and after verdicts in the PR)
+
+**Covers:** FR68 · Pillar 2 · NFR14
+
+### Story 9.23: Intruders slip into the nest, and guards drive them out
+
+As a player in Colony and Combat,
+I want something to come into the nest now and then,
+So that guards matter before Combat and the nest feels alive.
+
+**Acceptance Criteria:**
+
+**Given** the phase is Colony or later and the game is open
+**When** the intruder clock runs (session foreground time only, like decision events; none spawn or queue offline)
+**Then** an intruder arrives at a time drawn from a seeded stream between `intruderBalance.spawnMinMs` and `spawnMaxMs`; its kind comes from a table in `data/content/` and `data/balance/` with at least three kinds that take different things (a beetle eats food, a centipede takes larvae from the brood, a rival scout slows digging); at most one intruder is in the nest at a time
+**And** it is in state (`intruder: { kind, msLeft, carry } | null`, `carry` holding the fraction of harm not yet whole so any step length does the same harm (ADR 0028), plus `nextIntruderSessionMs: number | null`, reset on every launch like `decision.nextSpawnSessionMs`; a numbered save migration adds both as null; ADR 0019's shape)
+
+**Given** an intruder in the nest
+**When** time passes
+**Then** it does its harm at its rate until it leaves; each worker on Guard shortens its stay by `perGuardPercent` % (down to a floor) and every guard cuts its rate the same way; with no guards it still leaves on its own after `maxStayMs` (Pillar 4: a setback costs time, never the run)
+**And** property tests: harm is whole and never takes a resource below zero; larvae taken never exceed the larvae there; more guards never mean more harm; the queen and eggs are never taken
+
+**Given** an intruder arrives or leaves
+**When** it happens live
+**Then** an event line names it and what it does (`A BEETLE IS IN THE STORES. GUARDS DRIVE IT OUT.`), the scene draws it as a code-drawn glyph in the room it is raiding, and a polite live-region line announces it; a tap on it opens a peek (what it takes, how long it stays, how many guards it faces) that never blocks DIG
+**And** when it leaves, a line says what it cost (`THE BEETLE ATE <n> FOOD.`)
+
+**Given** the game is hidden or reloaded
+**When** an intruder was in the nest
+**Then** catch-up finishes its stay with the same formula (it was already in state), then no new one comes until the game is open again
+
+**Given** the simulated player
+**When** the pacing report runs
+**Then** it prints intruders per day and their harm, and gates 1 and 2 still pass, Story 9.16's starvation bounds still hold and gate 3 is no worse (before and after verdicts in the PR)
+
+**Covers:** FR68 · Pillar 4 · FR27
+
+### Story 9.24: The mess hall sets who starves first
+
+As a player in Combat whose army eats more than the colony makes,
+I want to choose whether workers or soldiers go hungry first,
+So that starvation is something I steer, not only something that happens.
+
+**Acceptance Criteria:**
+
+**Given** the phase is Combat or later
+**When** BUILD renders
+**Then** a `MESS HALL` building is offered (one level, wood and stone, values in `data/balance/buildings.ts`, its copy in `data/content/buildings.ts`), with a glyph in the line glyph set (ADR 0042); it joins the `BuildingType` union and `BUILDING_MAX_LEVEL` (`systems/BuildingSystem.ts`), `ui/build/buildCatalog.ts` and `listItems`, and `buildings.mess_hall: { level }` comes in the same numbered migration as the order
+**And** it passes the Combat depth-bar dominance check (`tests/unit/depthBar.test.ts`): no other Combat item costs no more of every stock and gives at least as much (the starve order counts as an effect in `itemEffects`)
+
+**Given** a built mess hall
+**When** the player opens it (a row in NEST's food block or the BUILD card)
+**Then** a three-way choice sets the starvation order: `AS THEY COME` (today's order by counts), `SOLDIERS FIRST`, `WORKERS FIRST`; a `setStarveOrder` intent in `actions/` returns `Result`
+**And** the order is in state (`starvation.order`, a numbered save migration adds `'as_they_come'`; prestige resets it with the building)
+
+**Given** a starve order other than `AS THEY COME`
+**When** an eater starves (`systems/Starvation.ts`)
+**Then** an eater from the chosen group whose death helps dies first; when none in that group would help, the other group's helpful eater dies; Story 9.16's rule stands (only an eater whose death raises the food rate starves)
+**And** `getSettlesAt(state)` follows the chosen order, and Story 9.17's `SETTLES AT` line reads it (property test: at the settling size the net food rate is zero or better, for every order)
+**And** the number of deaths is the same for any step length, within one, for every order (Story 9.16's property)
+
+**Given** the simulated player
+**When** the pacing report runs
+**Then** it keeps the default order; gates 1 and 2 still pass and Story 9.16's starvation bounds hold (verdicts in the PR)
+
+**Covers:** FR69, FR61 · Pillar 4
+
+### Story 9.25: The first time something happens, a line explains it
+
+As a new player,
+I want each new thing explained once, in the event lines, when it first happens,
+So that I learn the game by playing it, without a tutorial screen.
+
+**Acceptance Criteria:**
+
+**Given** a table of first-time lines in `data/content/` (one per trigger: at least first room dug, first find, nest full with larvae waiting, first crowded nest, food falling, food at the limit, first starvation death, first intruder, first battle won, first battle lost, first room job chosen, auto-dig offered)
+**When** a trigger first happens in a save
+**Then** its line is written to the chronicle (and so NEST's event lines) once, prefixed `TIP · `, with a jump to the screen that acts on it where one exists (`LineJump`); it never opens a sheet or a modal and never blocks input
+**And** triggers are conditions of the state (checked again after a reload, so a tip queued but not written comes back), and a tip is marked seen only when written, through an action (`markTipSeen`, like `markRevealSeen`; a listener never writes the state, AR18) into `lifetime.tipsSeen`; prestige keeps it, so a second run is not taught again
+**And** the numbered save migration that adds `lifetime.tipsSeen` marks as seen every tip the save has already passed (from its counts: rooms dug, battles won, phases completed), so a current player is not taught what they already know
+
+**Given** several triggers at once (a catch-up, a busy tick)
+**When** they fire
+**Then** at most `tipBalance.perMinute` tips are written a minute, the rest wait in order (a session-only queue), and none fires during the phase reveal or title cinematic
+
+**Given** the settings
+**When** the player turns `TIPS` off (LOG → settings, the settings store, ADR 0007)
+**Then** no tip is written and none is marked seen; turning it back on writes, at the rate limit, the tips whose condition holds and that are not yet seen
+
+**Given** a test that walks every trigger from a seeded state
+**When** each trigger fires twice
+**Then** its tip is written exactly once
+
+**Covers:** FR70 · Pillar 2 · NFR15
+
+### Story 9.26: The nest pulls back at 1,000 and 10,000 ants
+
+As a player whose colony just passed a thousand ants,
+I want a moment that shows me how big it has grown,
+So that the "how did it get this big?" feeling lands.
+
+**Acceptance Criteria:**
+
+**Given** the milestones in `data/balance/` (1,000 and 10,000 ants: workers plus soldiers)
+**When** the colony first passes one in a run, live
+**Then** the nest scene pulls back over about 2 s to show every dug room at once, holds, then returns (ADR 0047's scene clock; under reduced motion no movement: the scene shows the whole nest for the hold and returns), and an event line marks it (`ONE THOUSAND ANTS.` / `TEN THOUSAND ANTS.`), with a short sound within the rate limits
+**And** it never blocks input: DIG, FEED and the tabs stay live; it never fires during the phase reveal or the title cinematic (it waits for them)
+
+**Given** a milestone passed in catch-up
+**When** the player returns
+**Then** the pull-back plays once after the return summary closes; a milestone never plays twice in a run: it is recorded in the chronicle's `milestones` (`state/chronicle.ts`, already once per run and reset on prestige), so no GameState field or migration is added
+
+**Given** a colony that falls back below a milestone (starvation, battles)
+**When** it passes it again
+**Then** nothing replays
+
+**Covers:** FR70 · FR44 · Pillar 1
+
+### Story 9.27: The nest close-up shows everything in the nest
+
+As a player who wants to see the whole nest,
+I want a full-screen view of it where every chamber, room and visitor can be tapped,
+So that the nest itself is where I look things up and change them.
+
+**Acceptance Criteria:**
+
+**Given** the nest scene in NEST
+**When** the player taps it anywhere but the brood (which is FEED from Colony on, decision #50) or taps a `VIEW NEST` control
+**Then** the nest close-up opens full screen (an overlay in the overlay layer, ADR 0014), drawing the same scene larger, scrollable when it is taller than the screen, with a `CLOSE` control in the thumb zone; Escape closes it through the close shortcut (ADR 0021)
+**And** it never opens while a modal sheet (a decision event) is up; an open peek closes when it opens; other sheets wait while it is open (ADR 0014's hold)
+
+**Given** the close-up
+**When** the player taps a part of it
+**Then** each part shows its facts in a panel at the bottom of the close-up: the queen (eggs a minute), the brood (eggs, larvae, keep target), the workers chamber (workers by role: it takes over the workers chamber peek, which goes away), each room group by job (`<n> GALLERY · <n> LARDER · <n> PANTRY · <n> PLAIN`, with Story 9.14's job change done in the close-up's own panel, through `setRoomJob`, since sheets wait while an overlay is up), the current intruder (Story 9.23's peek moves here) and the run's finds (Story 9.22, by kind)
+**And** every part is a button with a label (keyboard and screen readers reach every part in order, UX-DR40), hit targets at least 44×44 px
+
+**Given** the close-up is open
+**When** the game runs
+**Then** it keeps simulating as usual, and the panel's numbers come from the `select*` selectors (ADR 0001), never from a copy of the state
+**And** a phase reveal or decision event that becomes due waits until it closes (the reveal) or opens once it is closed (the decision), never on top of it
+
+**Given** a 360×512 viewport and the 320 px reflow floor
+**When** the close-up opens
+**Then** nothing scrolls horizontally and the panel never covers `CLOSE` (Playwright spec)
+
+**Covers:** FR71 · UX-DR52 · FR44
+
+### Story 9.28: Tune batch 3 so the first week keeps its gates
+
+As the developer,
+I want batch 3's values tuned together,
+So that the flavour adds to the first week without moving its walls.
+
+**Acceptance Criteria:**
+
+**Given** the batch 3 values in `data/balance/` (mandibles, rhythm, reinforcement, finds, intruders, tips, milestones)
+**When** the agent tunes them against `pnpm sim` (first-week schedule, seeds 1–4)
+**Then** gate 1 passes with at least 15 s of margin, gate 2 passes, Story 9.18's critical-moment bounds and Story 9.16's starvation bounds pass, and gate 3 is no worse than on main before Story 9.19 (all before and after verdicts in the PR and the story file)
+**And** the report shows at least one find and one intruder in each of days 1–3, and no intruder causes a starvation death in session 1 (new bounds in `pacingTargets`, each a lower and an upper bound: intruders a day `min`–`max`, finds a day `min`–`max`)
+
+**Given** the three stone sinks
+**When** the simulated player plays the first week
+**Then** by day 7 it buys at least one level of mandibles and of reinforcement and makes at least one room-job change paid in stone, and the report prints the stone spent on each (none strictly dominant)
+
+**Given** the changes
+**When** CI runs
+**Then** the reachability test passes for every phase, no test hard-codes a tuned number, and the E2E seeds still satisfy the real guards
+
+**Covers:** FR65 (gates 1–2 kept), FR67, FR68
+
+**Done when (batch 3):** every batch 3 story is closed, and the Story 9.28 sim run passes gates 1 and 2 and every critical-moment, starvation, intruder and find bound, with gate 3 no worse than before batch 3.
