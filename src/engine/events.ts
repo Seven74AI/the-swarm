@@ -25,7 +25,8 @@ export interface SwarmEvents {
   /** The queen laid an egg by tap/click (was `click:egg`). */
   egg_clicked: NoPayload;
   /** A DIG press landed (Story 9.8): the crunch and the dirt puff. */
-  dig_pressed: NoPayload;
+  /** A DIG press landed; `rhythm` is the step it landed on (Story 9.20), absent or 0 off the beat. */
+  dig_pressed: { readonly rhythm?: number };
   /** A room opened, by a press, the diggers or auto-dig (Story 9.8): the breakthrough. `roomsDug` after it. */
   /** A room opened; `byPress` when a DIG press opened it (Story 9.14: only those offer the job choice). */
   room_opened: { roomsDug: number; byPress?: boolean };

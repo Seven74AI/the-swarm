@@ -4,7 +4,7 @@ import { getAssignedWorkers, getUpgradeCost, upgradeRefusal, type WorkerRole } f
 import { freeWorkers, moveWorkers as move, roleCount, stepRole as step, type MoveSource } from '../systems/Workforce';
 import type { RoleId } from '../data/content/roles';
 import { recordManual } from '../systems/AutomationTargets';
-import { buyAutoDig as buyAuto, buyMandibles as buyMandibleLevel, canBuyAutoDig, canBuyMandibles, digPress, isAutoDigOpen, isMandiblesOpen } from '../systems/Dig';
+import { buyAutoDig as buyAuto, buyMandibles as buyMandibleLevel, canBuyAutoDig, canBuyMandibles, clampRhythmStep, digPress, isAutoDigOpen, isMandiblesOpen } from '../systems/Dig';
 import { mandibleBalance } from '../data/balance/mandibles';
 import { feedBrood, feedRefusal } from '../systems/Brood';
 import { applyRoomJob, roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
@@ -24,12 +24,13 @@ export function layEgg(deps: ActionDeps): ActionResult {
  * every digger) and the stone for the dirt dug; a room whose cost is reached
  * opens. From Colony on.
  */
-export function dig(deps: ActionDeps): ActionResult {
+export function dig(deps: ActionDeps, opts: { readonly rhythmStep?: number } = {}): ActionResult {
   const s = current(deps);
   if (s.phase === Phase.EGG_LAYING) return refuse('locked');
-  const r = commit(deps, s, digPress(s));
+  // The rhythm (Story 9.20) comes from the UI's session store; the system clamps it.
+  const r = commit(deps, s, digPress(s, opts.rhythmStep ?? 0));
   if (r.ok) {
-    deps.bus.emit('dig_pressed', {});
+    deps.bus.emit('dig_pressed', { rhythm: clampRhythmStep(opts.rhythmStep ?? 0) });
     const rooms = current(deps).dig.roomsDug;
     if (rooms > s.dig.roomsDug) deps.bus.emit('room_opened', { roomsDug: rooms, byPress: true });
   }

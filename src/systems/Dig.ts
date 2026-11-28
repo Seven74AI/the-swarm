@@ -6,6 +6,7 @@ import { automationBalance } from '../data/balance/automation';
 import { Phase } from '../phases/phases';
 import { crowdedPercent, getCrowding } from './Crowding';
 import { mandibleBalance } from '../data/balance/mandibles';
+import { rhythmBalance } from '../data/balance/rhythm';
 
 /**
  * DIG (Story 9.2, FR55): the dig state is `state.dig` (`roomsDug`, `progress`
@@ -34,8 +35,27 @@ export function pressChunk(s: GameState): number {
  * The dig points one of the player's own presses adds (Story 9.19): the chunk
  * plus the sharper mandibles. Auto-dig's presses use `pressChunk` alone.
  */
-export function ownPressPoints(s: GameState): number {
-  return pressChunk(s) + mandibleBalance.perLevel * Math.max(0, Math.floor(s.dig.mandibles ?? 0));
+export function ownPressPoints(s: GameState, rhythmStep = 0): number {
+  return pressChunk(s) + mandiblePoints(s) + rhythmBonus(s, rhythmStep);
+}
+
+/** The points the mandibles add to a press (Story 9.19). */
+function mandiblePoints(s: GameState): number {
+  return mandibleBalance.perLevel * Math.max(0, Math.floor(s.dig.mandibles ?? 0));
+}
+
+/**
+ * The DIG rhythm's bonus (Story 9.20): `percentPerStep` % a step of the
+ * press's own points (the base and the mandibles; the diggers' share never),
+ * the step clamped to 0–`maxSteps`, floored to whole points.
+ */
+export function clampRhythmStep(rhythmStep: number): number {
+  return Math.min(rhythmBalance.maxSteps, Math.max(0, Math.floor(Number.isFinite(rhythmStep) ? rhythmStep : 0)));
+}
+
+export function rhythmBonus(s: GameState, rhythmStep: number): number {
+  const step = clampRhythmStep(rhythmStep);
+  return Math.floor(((digBalance.pressPoints + mandiblePoints(s)) * step * rhythmBalance.percentPerStep) / PERCENT);
 }
 
 /** Stone for mandible level `level + 1` (Story 9.19). */
@@ -134,8 +154,8 @@ export function addDigPoints(s: GameState, points: number): GameState {
 }
 
 /** One DIG press of the player's own: its chunk of dig points (mandibles included), and the stone for the dirt dug (whole stone, the fraction kept). */
-export function digPress(s: GameState): GameState {
-  const chunk = ownPressPoints(s);
+export function digPress(s: GameState, rhythmStep = 0): GameState {
+  const chunk = ownPressPoints(s, rhythmStep);
   const exact = s.resourceRemainder.stone + chunk / digBalance.pointsPerStone;
   const stone = Math.floor(exact);
   const withStone: GameState = {

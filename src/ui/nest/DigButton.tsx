@@ -1,10 +1,11 @@
 import { selectAutoDigOn, selectDigHint } from '../../state/selectors';
 import { Button } from '../primitives/Button';
 import { pulseDig } from './digPulse';
+import { pressRhythm, resetRhythm, rhythm } from './rhythm';
 
 export interface DigButtonProps {
-  /** Digs: `actions.dig`. */
-  dig: () => { readonly ok: boolean };
+  /** Digs: `actions.dig`, with the rhythm step the press lands on (Story 9.20). */
+  dig: (opts?: { readonly rhythmStep?: number }) => { readonly ok: boolean };
 }
 
 /**
@@ -17,20 +18,38 @@ export interface DigButtonProps {
  * what a press digs: `chunk +12 · 1 stone / 17 digs`, plus the FEED tip while
  * a room is free (`selectDigHint`).
  *
+ * Presses on a steady beat build the rhythm (Story 9.20, `./rhythm`): each
+ * press passes its step to the action, and while it is above zero the hint
+ * reads `RHYTHM ×n` in accent (`[data-rhythm]`). A refused press drops it.
+ *
  * Hook: `button[data-action="dig"]` (`[data-auto-dig]` while auto-dig is on).
  */
 export function DigButton({ dig }: DigButtonProps) {
   const auto = selectAutoDigOn.value;
   const hint = selectDigHint.value;
+  const step = rhythm.value;
+  const text = auto ? 'tap to boost the dig' : hint;
   return (
     <Button
       variant="primary"
       verb={auto ? 'AUTO-DIG ON' : 'DIG'}
-      cost={auto ? 'tap to boost the dig' : hint}
+      cost={
+        step > 0 ? (
+          <>
+            {text} ·{' '}
+            <span class="dig-rhythm" data-rhythm={step}>
+              RHYTHM ×{step}
+            </span>
+          </>
+        ) : (
+          text
+        )
+      }
       repeat
       onPress={() => {
-        const r = dig();
+        const r = dig({ rhythmStep: pressRhythm() });
         if (r.ok) pulseDig();
+        else resetRhythm();
         return r;
       }}
       data-action="dig"

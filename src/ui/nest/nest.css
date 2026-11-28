@@ -184,3 +184,8 @@
   font-size: var(--type-meta);
   color: var(--color-warn);
 }
+
+/* The DIG rhythm on the hint line (Story 9.20): accent only, no motion. */
+.dig-rhythm {
+  color: var(--color-accent);
+}

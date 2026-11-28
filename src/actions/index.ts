@@ -39,7 +39,7 @@ export function createActions(deps: ActionDeps) {
   const actions = {
     // Nest
     layEgg: () => nest.layEgg(deps),
-    dig: () => nest.dig(deps),
+    dig: (opts?: { readonly rhythmStep?: number }) => nest.dig(deps, opts),
     feed: () => nest.feed(deps),
     buyAutoDig: () => nest.buyAutoDig(deps),
     buyMandibles: () => nest.buyMandibles(deps),

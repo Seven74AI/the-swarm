@@ -6,7 +6,7 @@ import { pacingReportDefaults, pacingTargets, type FirstWeekGates, type PacingTa
 import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
-import { defaultPolicy, maxArmyPolicy, type PlayerPolicy } from './policy';
+import { defaultPolicy, maxArmyPolicy, type PlayerPolicy, type SimRhythm } from './policy';
 import type { CheckInRecord, EggSample, Payoff, ProbeReport } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
@@ -524,10 +524,11 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
 }
 
 /** Play a fresh game over `days` of the first-week schedule (Story 9.1) and measure it (architecture N2's `runPacingReport`). */
-export function runPacingReport(opts: { readonly seed?: number; readonly days?: number } = {}): PacingReport {
+export function runPacingReport(opts: { readonly seed?: number; readonly days?: number; readonly rhythm?: SimRhythm } = {}): PacingReport {
   const seed = opts.seed ?? pacingReportDefaults.seed;
   const days = opts.days ?? pacingReportDefaults.days;
-  const result = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(days) });
+  // Story 9.20: `--rhythm cap` replays the run with every DIG press at the highest rhythm; off by default.
+  const result = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(days), rhythm: opts.rhythm ?? 'off' });
   const army = runArmyComparison({ seed, days });
   return { ...buildPacingReport(result, { seed, days }), ...(army ? { army } : {}) };
 }

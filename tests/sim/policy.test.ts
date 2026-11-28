@@ -5,7 +5,7 @@ import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { goalFor } from '../../src/phases/transitions';
 import { getNextAction } from '../../src/systems/NextAction';
-import { getAutoDigCost, nextRoom, roomCost } from '../../src/systems/Dig';
+import { digPoints, getAutoDigCost, nextRoom, roomCost } from '../../src/systems/Dig';
 import { automationBalance } from '../../src/data/balance/automation';
 
 function deepFreeze<T>(o: T): T {
@@ -172,5 +172,18 @@ describe('sharper mandibles (Story 9.19)', () => {
     const { s } = digging();
     const near = { ...s, dig: { ...s.dig, progress: roomCost(s.dig.roomsDug) - 1 } };
     expect(wantsMandibles(near, { taps: nextRoom(near).presses })).toBe(false);
+  });
+});
+
+describe('the DIG rhythm in the sim (Story 9.20)', () => {
+  it('a run with every press at the cap digs further than one off the beat, from the same start', async () => {
+    const { runSim } = await import('../../src/sim/runner');
+    const { firstWeekSchedule } = await import('../../src/sim/schedule');
+    const base = createInitialState();
+    const start: GameState = { ...base, phase: Phase.COLONY, resources: { ...base.resources, workers: 30, nestCapacity: 30, food: 5_000 } };
+    const schedule = firstWeekSchedule(1).slice(0, 1);
+    const off = runSim({ state: start, seed: 1, schedule, rhythm: 'off' }).state;
+    const cap = runSim({ state: start, seed: 1, schedule, rhythm: 'cap' }).state;
+    expect(digPoints(cap)).toBeGreaterThan(digPoints(off));
   });
 });

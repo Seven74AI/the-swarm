@@ -4,6 +4,7 @@
 //
 //   pnpm sim                    # first-week schedule, 10 days (src/data/balance/pacing.ts)
 //   pnpm sim --seed 3 --days 10
+//   pnpm sim --rhythm cap      # every DIG press at the highest rhythm (Story 9.20)
 //
 // The game code reads `import.meta.env`, so it is loaded through Vite's module
 // runner (no extra dependency). Catch-up logs an info line per resume: silenced.
@@ -21,7 +22,14 @@ function arg(name) {
 }
 
 const seed = arg('seed');
+// Story 9.20: `--rhythm cap` presses DIG at the highest rhythm (the default is off).
+const rhythmAt = process.argv.indexOf('--rhythm');
+const rhythm = rhythmAt < 0 ? undefined : process.argv[rhythmAt + 1];
+if (rhythm !== undefined && rhythm !== 'off' && rhythm !== 'cap') {
+  console.error('--rhythm takes off or cap');
+  process.exit(2);
+}
 const days = arg('days');
 console.info = () => {};
 const { module } = await runnerImport('/src/sim/report.ts', { configFile: false, root: process.cwd(), logLevel: 'error' });
-console.log(module.formatPacingReport(module.runPacingReport({ seed, days })));
+console.log(module.formatPacingReport(module.runPacingReport({ seed, days, rhythm })));
