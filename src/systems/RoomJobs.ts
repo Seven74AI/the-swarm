@@ -3,7 +3,7 @@ import type { RefusalReason } from '../actions/result';
 import { roomJobBalance } from '../data/balance/roomJobs';
 import { digBalance } from '../data/balance/dig';
 import { Phase } from '../phases/phases';
-import { roomSpace } from './Crowding';
+import { effectiveCapacity } from './Crowding';
 
 /**
  * Room jobs (Story 9.14, FR59, FR63). The state keeps counts by job
@@ -54,7 +54,7 @@ export function roomJobRefusal(s: GameState, from: RoomSlot, to: RoomSlot): Extr
   if (s.resources.stone < roomJobCost(s, from, to).stone) return 'cannot_afford';
   // Only a change that takes room away can leave workers without one.
   const lost = extraCapacity(from) - extraCapacity(to);
-  if (lost > 0 && s.resources.workers > roomSpace(s) - lost) return 'at_capacity';
+  if (lost > 0 && s.resources.workers > effectiveCapacity(s) - lost) return 'at_capacity';
   return null;
 }
 

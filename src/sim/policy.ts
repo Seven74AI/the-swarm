@@ -1,5 +1,6 @@
 import type { GameState } from '../state/GameState';
-import { crowdingBites } from '../systems/Crowding';
+import { crowdedPercent, crowdingBites } from '../systems/Crowding';
+import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { Phase } from '../phases/phases';
 import { conditionMet, goalFor } from '../state/queries';
@@ -210,6 +211,22 @@ export function wantsMandibles(s: GameState, turn: PolicyTurn): boolean {
   return nextRoom(s).presses > turn.taps;
 }
 
+/** Crowding that costs at least this share of the work (%) at the start of a look is a crowded look (Story 9.21). */
+export const REINFORCE_AT_CROWDED_PERCENT = 10;
+
+/**
+ * Reinforced rooms (Story 9.21): bought at the start of a look
+ * (it has taps) that finds the nest crowded enough to cost at least
+ * `REINFORCE_AT_CROWDED_PERCENT` % of the work, while auto-dig is not waiting
+ * to be bought. The policy has no memory, so "crowded for a whole check-in"
+ * is read as "crowded this hard when it looks". Like every BUILD item it may
+ * also come through the next-action rule's "any affordable item" fallback.
+ */
+export function wantsReinforcement(s: GameState, turn: PolicyTurn): boolean {
+  if (turn.taps <= 0 || canBuyAutoDig(s) || !canBuyReinforcement(s)) return false;
+  return (crowdedPercent(s) ?? 0) >= REINFORCE_AT_CROWDED_PERCENT;
+}
+
 /**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
@@ -225,6 +242,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   // Auto-dig (Story 9.5): bought as soon as it can be; from then on the diggers dig and the player stops pressing DIG.
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
   if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
+  if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
   // The player's presses FEED larvae into free rooms (Story 9.4), else go to DIG while the nest is short of room
   // (Story 9.2), else to LAY EGG while the goal needs workers.
   if (turn.taps > 0 && feedRefusal(s) === null) moves.push({ kind: 'feed', taps: Math.min(turn.taps, freeRooms(s)) });

@@ -55,6 +55,8 @@ import { progressionBalance } from '../data/balance/progression';
 import { PERCENT } from '../data/constants';
 import { canBuyAutoDig, canBuyMandibles, isAutoDigOpen, isMandiblesOpen, nextRoom, ownPressPoints, type NextRoom } from '../systems/Dig';
 import { mandibleBalance } from '../data/balance/mandibles';
+import { reinforceBalance } from '../data/balance/reinforce';
+import { canBuyReinforcement, isReinforceOpen } from '../systems/Reinforce';
 import { digBalance } from '../data/balance/dig';
 import { feedRefusal } from '../systems/Brood';
 import { resourceFlows, type ResourceFlows } from '../systems/ResourceFlows';
@@ -424,6 +426,13 @@ export const selectMandiblesShown = computed(() => {
   return isMandiblesOpen(s) || (s.dig.mandibles ?? 0) >= mandibleBalance.maxLevel;
 });
 export const selectCanBuyMandibles = computed(() => canBuyMandibles(gameState.value));
+/** Reinforced rooms (Story 9.21): the level, whether the card shows (on sale, or bought to the last level), whether a level can be bought now. */
+export const selectReinforceLevel = computed(() => gameState.value.dig.reinforced ?? 0);
+export const selectReinforceShown = computed(() => {
+  const s = gameState.value;
+  return isReinforceOpen(s) || (s.dig.reinforced ?? 0) >= reinforceBalance.maxLevel;
+});
+export const selectCanBuyReinforcement = computed(() => canBuyReinforcement(gameState.value));
 
 /** Whether BUILD lists the building in this phase (Story 3.5). */
 export function selectBuildingUnlocked(id: BuildingType): ReadonlySignal<boolean> {

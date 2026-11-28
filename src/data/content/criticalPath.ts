@@ -20,6 +20,8 @@ export type ItemRef =
   | { readonly kind: 'autodig' }
   /** Sharper mandibles (Story 9.19): stone levels, on BUILD beside auto-dig. */
   | { readonly kind: 'mandibles' }
+  /** Reinforced rooms (Story 9.21): stone levels, on BUILD beside the mandibles. */
+  | { readonly kind: 'reinforce' }
   | { readonly kind: 'research'; readonly id: ResearchProjectId }
   | { readonly kind: 'auto_research'; readonly id: ResearchType }
   | { readonly kind: 'auto_building'; readonly id: AutomationBuildingType };

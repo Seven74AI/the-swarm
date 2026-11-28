@@ -94,3 +94,31 @@ describe('Phase 2 purchasables (Story 4.7)', () => {
     }
   });
 });
+
+describe('the stone sinks of batch 3 (Stories 9.19, 9.21)', () => {
+  // A Colony nest where both stone cards are on sale: rooms dug by hand, and crowded once this run.
+  const open = (): GameState => {
+    const s = fresh();
+    return { ...s, dig: { ...s.dig, roomsDug: 40, roomsByHand: 40, crowdedThisRun: true } };
+  };
+  const sinks: ItemRef[] = [{ kind: 'mandibles' }, { kind: 'reinforce' }];
+
+  it('both are on sale there, with their effects as data', () => {
+    for (const ref of sinks) {
+      expect(itemCost(open(), ref), itemKey(ref)).not.toBeNull();
+      expect(Object.keys(itemEffects(open(), ref) ?? {}).length, itemKey(ref)).toBeGreaterThan(0);
+    }
+  });
+
+  it('none dominates, or is dominated by, any other item Colony sells there', () => {
+    const all = purchasablesIn(Phase.COLONY, open());
+    for (const ref of sinks) expect(all.map(itemKey)).toContain(itemKey(ref));
+    for (const a of all) {
+      for (const b of all) {
+        if (a === b || !sinks.some((x) => itemKey(x) === itemKey(a) || itemKey(x) === itemKey(b))) continue;
+        expect(dominates(open(), a, b), `${itemKey(a)} dominates ${itemKey(b)}`).toBe(false);
+      }
+    }
+  });
+  // A room-job change (Story 9.14) is not an item: it moves a room's job rather than buying one, so it has no profile here.
+});

@@ -963,6 +963,15 @@ function migrateV40toV41(data: SaveData): SaveData {
   return { ...data, version: 41, gameState: { ...gs, dig: { ...dig, mandibles } } as unknown as GameState };
 }
 
+/** v41 → v42 (Story 9.21): reinforced rooms at level 0, and the nest not yet crowded this run. */
+function migrateV41toV42(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const dig = (gs.dig ?? {}) as Record<string, unknown>;
+  const reinforced = typeof dig.reinforced === 'number' && Number.isFinite(dig.reinforced) ? Math.max(0, Math.floor(dig.reinforced)) : 0;
+  const crowdedThisRun = dig.crowdedThisRun === true;
+  return { ...data, version: 42, gameState: { ...gs, dig: { ...dig, reinforced, crowdedThisRun } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1004,6 +1013,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   38: migrateV38toV39,
   39: migrateV39toV40,
   40: migrateV40toV41,
+  41: migrateV41toV42,
 };
 
 /**
