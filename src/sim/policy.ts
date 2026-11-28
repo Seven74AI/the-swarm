@@ -7,7 +7,10 @@ import { claimRefusal, frontier, getClaimCost, post, postRefusal, postedOn } fro
 import { territoryBalance } from '../data/balance/territory';
 import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
-import { Phase } from '../phases/phases';
+import { PHASE_ORDER, Phase } from '../phases/phases';
+import { MAX_ACTIVE_EXPEDITIONS, distanceToLand } from '../systems/ExpeditionSystem';
+import { recruitmentBalance } from '../data/balance/recruitment';
+import { simBalance } from '../data/balance/sim';
 import { conditionMet, goalFor } from '../state/queries';
 import { getNextAction, isCapacityCritical, isFoodCritical, type ActionIntent } from '../systems/NextAction';
 import { freeWorkers, getReallocation, moveWorkers, netFoodPerSec, roleCount, type MoveSource } from '../systems/Workforce';
@@ -55,6 +58,10 @@ export type SimMove =
   | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot }
   /** Claim a map tile (`actions.claimTile`, Story 6.2). */
   | { readonly kind: 'claimTile'; readonly x: number; readonly y: number }
+  /** Recruit a scout (`actions.recruitScout`, Story 6.5: expeditions need one). */
+  | { readonly kind: 'recruitScout' }
+  /** Send a party to a tile (`actions.startExpedition`, Story 6.5). */
+  | { readonly kind: 'startExpedition'; readonly scouts: number; readonly warriors: number; readonly x: number; readonly y: number }
   /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
   | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number };
 
@@ -304,6 +311,41 @@ export function outpostToPost(s: GameState): { readonly x: number; readonly y: n
 }
 
 /**
+ * The hidden tiles no party is out to yet, nearest the claimed land first,
+ * then in map order (Story 6.5). A claim reveals its ring (Story 6.2), so the
+ * nearest hidden ground is usually two steps out.
+ */
+export function tilesToExplore(s: GameState): { readonly x: number; readonly y: number }[] {
+  const out = new Set(s.expeditions.map((e) => e.target));
+  return s.mapTiles
+    .map((t, i) => ({ t, i }))
+    .filter(({ t, i }) => !t.discovered && !out.has(i))
+    .sort((a, b) => distanceToLand(s, a.i) - distanceToLand(s, b.i) || a.i - b.i)
+    .map(({ t }) => ({ x: t.x, y: t.y }));
+}
+
+/**
+ * Expeditions (Story 6.5): while a slot is free and a tile is still hidden,
+ * send one scout and up to `simBalance.expeditionWarriors` warriors
+ * there; with no scout at home, recruit one when the barracks, a free worker
+ * and twice its food are there.
+ */
+export function expeditionMoves(s: GameState): SimMove[] {
+  if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
+  if (s.expeditions.length >= MAX_ACTIVE_EXPEDITIONS) return [];
+  const to = tilesToExplore(s)[0];
+  if (!to) return [];
+  if (s.soldiers.scouts >= 1) {
+    const warriors = Math.min(s.soldiers.warriors, simBalance.expeditionWarriors);
+    return [{ kind: 'startExpedition', scouts: 1, warriors, x: to.x, y: to.y }];
+  }
+  const cap = getEffects('barracks', s.buildings.barracks.level).scoutsCap ?? 0;
+  const canRecruit =
+    s.buildings.barracks.level >= recruitmentBalance.scoutBarracksLevel && cap > 0 && freeWorkers(s) >= 1 && s.resources.food >= 2 * recruitmentBalance.scoutFoodCost;
+  return canRecruit ? [{ kind: 'recruitScout' }] : [];
+}
+
+/**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
  */
@@ -322,6 +364,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
   if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
   if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
+  moves.push(...expeditionMoves(s));
   const claimAt = tileToClaim(s);
   if (claimAt) moves.push({ kind: 'claimTile', x: claimAt.x, y: claimAt.y });
   const larderFrom = wantsLarder(s, turn);

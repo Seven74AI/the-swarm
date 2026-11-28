@@ -114,6 +114,11 @@ export function OfflineSummarySheet({ summary }: { summary: OfflineSummary }) {
           {findsAwayLine(info.findsAway ?? 0)}
         </p>
       )}
+      {(info.expeditionsAway ?? 0) > 0 && (
+        <p class="offline-expeditions" data-offline-expeditions={String(info.expeditionsAway)}>
+          {colonyLine('offline_expeditions', { count: String(info.expeditionsAway), tiles: String(info.tilesSeenAway ?? 0) })}
+        </p>
+      )}
       {info.capped && (
         <p class="offline-cap offline-warn" data-offline-cap={String(info.capMs)}>
           {colonyLine('offline_cap', { cap: formatAway(info.capMs) })}

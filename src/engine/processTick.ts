@@ -7,7 +7,7 @@ import type { ResourceSystem } from '../systems/ResourceSystem';
 import type { SoldierSystem } from '../systems/SoldierSystem';
 import type { MapSystem } from '../systems/MapSystem';
 import type { TerritorySystem } from '../systems/TerritorySystem';
-import { tickExpeditions, resolveExpedition } from '../systems/ExpeditionSystem';
+import { tickExpeditions, expeditionOutcome, applyOutcome } from '../systems/ExpeditionSystem';
 import { tickExplorations, resolveExploration, tickProbeSwarm } from '../systems/ExplorationSystem';
 import { tickResearch } from '../systems/ResearchSystem';
 import { tickConversions } from '../systems/ResourceConversionSystem';
@@ -91,34 +91,27 @@ export function processTick(
   if (starvation.allowed !== false) newState = tickStarvation(newState, starvation.dtSec ?? dtSec, { bonuses, maxDeaths: starvation.maxDeaths });
   else if (newState.starvation.ms > 0) newState = { ...newState, starvation: { ...newState.starvation, ms: 0, stretchDeaths: 0 } };
 
-  // Expedition system: tick timers and resolve completed ones
+  // Expeditions (Story 6.5): tick their clocks; each one back resolves by its own rolls and is announced as rolled.
   newState = tickExpeditions(newState, dtSec);
   for (const exp of newState.expeditions) {
     if (exp.remainingMs <= 0) {
-      newState = resolveExpedition(newState, exp);
-      // Emit expedition return event with result details
-      const totalSent = exp.scouts + exp.warriors;
-      const scoutsReturned = Math.min(exp.scouts, Math.max(0, newState.soldiers.scouts - (workingState.soldiers.scouts - exp.scouts)));
-      const warriorsReturned = Math.min(exp.warriors, Math.max(0, newState.soldiers.warriors - (workingState.soldiers.warriors - exp.warriors)));
-
-      let result: 'success' | 'partial' | 'failure' = 'failure';
-      if (scoutsReturned + warriorsReturned === totalSent) {
-        result = 'success';
-      } else if (scoutsReturned + warriorsReturned > 0) {
-        result = 'partial';
-      }
-
-      const oldResources = workingState.resources;
+      const o = expeditionOutcome(newState, exp);
+      newState = applyOutcome(newState, exp, o);
       events.emit('expedition_return', {
         destination: exp.destination,
-        result,
-        food: newState.resources.food - oldResources.food,
-        stone: newState.resources.stone - oldResources.stone,
-        nectar: newState.resources.nectar - oldResources.nectar,
-        wood: newState.resources.wood - oldResources.wood,
-        scoutsReturned,
-        warriorsReturned,
-        tilesDiscovered: newState.territory.ownedTiles - workingState.territory.ownedTiles,
+        target: exp.target,
+        result: o.result,
+        food: o.loot.food ?? 0,
+        stone: o.loot.stone ?? 0,
+        nectar: 0,
+        wood: o.loot.wood ?? 0,
+        loot: o.loot,
+        scoutsReturned: exp.scouts - o.scoutsLost,
+        warriorsReturned: exp.warriors - o.warriorsLost,
+        scoutsLost: o.scoutsLost,
+        warriorsLost: o.warriorsLost,
+        revealed: o.revealed,
+        tilesDiscovered: o.revealed.length,
       });
       workingState = newState;
     }

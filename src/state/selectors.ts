@@ -13,6 +13,7 @@ import { armyUpkeepPerSec, computeResourceRates, foodParts, isStarving, type Foo
 import { affordableKeys } from './affordances';
 import { getBuildAction, getNextAction, type NextAction } from '../systems/NextAction';
 import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
+import { expeditionDurationMs, expeditionRefusal, expeditionRisk } from '../systems/ExpeditionSystem';
 import { TerritorySystem, claimRefusal, claimedCount, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
@@ -518,6 +519,59 @@ export function selectTilePeek(index: number): ReadonlySignal<TilePeek> {
     if (last && last.key === key) return last.peek;
     last = { key, peek };
     return peek;
+  });
+}
+
+/** One expedition out (Story 6.5): where it went, who went, when it is back (whole seconds), its risk. */
+export interface ExpeditionRow {
+  readonly id: string;
+  readonly destination: string;
+  readonly target: number | null;
+  readonly scouts: number;
+  readonly warriors: number;
+  readonly backInSec: number;
+  readonly riskPercent: number;
+}
+let lastExpeditionRows: { readonly key: string; readonly rows: readonly ExpeditionRow[] } | null = null;
+/** The expeditions out, soonest back first. Changes once a second at most (#186). */
+export const selectExpeditionRows = computed<readonly ExpeditionRow[]>(() => {
+  const rows = gameState.value.expeditions
+    .map((e) => ({
+      id: e.id,
+      destination: e.destination,
+      target: e.target ?? null,
+      scouts: e.scouts,
+      warriors: e.warriors,
+      backInSec: Math.max(0, Math.ceil(e.remainingMs / 1000)),
+      riskPercent: Math.round(e.risk * PERCENT),
+    }))
+    .sort((a, b) => a.backInSec - b.backInSec);
+  const key = JSON.stringify(rows);
+  if (lastExpeditionRows && lastExpeditionRows.key === key) return lastExpeditionRows.rows;
+  lastExpeditionRows = { key, rows };
+  return rows;
+});
+
+/** What sending this party to the tile would mean (Story 6.5): how long, how risky, and why it can't go now. */
+export interface ExpeditionPlan {
+  readonly durationMs: number;
+  readonly riskPercent: number;
+  readonly refusal: string | null;
+}
+const plans = new Map<string, ReadonlySignal<ExpeditionPlan>>();
+export function selectExpeditionPlan(index: number, scouts: number, warriors: number): ReadonlySignal<ExpeditionPlan> {
+  let last: { key: string; plan: ExpeditionPlan } | null = null;
+  return memo(plans, `${index}:${scouts}:${warriors}`, () => {
+    const s = gameState.value;
+    const plan = {
+      durationMs: expeditionDurationMs(s, index),
+      riskPercent: Math.round(expeditionRisk(s, index, warriors) * PERCENT),
+      refusal: expeditionRefusal(s, index, scouts, warriors),
+    };
+    const key = JSON.stringify(plan);
+    if (last && last.key === key) return last.plan;
+    last = { key, plan };
+    return plan;
   });
 }
 

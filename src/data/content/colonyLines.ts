@@ -84,6 +84,8 @@ const lines = {
   expedition_success: { text: 'THE EXPEDITION RETURNS FROM {destination} WITH {loot}. BACK: {party}.', from: Phase.EXPANSION },
   expedition_partial: { text: 'THE EXPEDITION LIMPS BACK FROM {destination} WITH {loot}. BACK: {party}.', from: Phase.EXPANSION },
   expedition_lost: { text: 'THE EXPEDITION TO {destination} DOES NOT RETURN.', from: Phase.EXPANSION },
+  // Story 6.5: the return summary's one line for the parties back while away.
+  offline_expeditions: { text: 'EXPEDITIONS BACK: {count}. TILES SEEN: {tiles}.', from: Phase.EXPANSION },
   building_built: { text: 'THE {building} STANDS.', from: Phase.EXPANSION },
   building_upgraded: { text: 'THE {building} REACHES LEVEL {level}.', from: Phase.EXPANSION },
   exploration_return: { text: 'SCOUTS RETURN FROM {destination} WITH {loot}.', from: Phase.SPACE },

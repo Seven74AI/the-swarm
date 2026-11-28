@@ -38,6 +38,7 @@ import { BuildPrimary } from './build/BuildPrimary';
 import { CombatLog, EnemyCard, MutationsSection, SoldiersSection, WarPrimary } from './war/WarSegment';
 import type { WarSession } from './war/warSession';
 import { MapSegment, StarsSegment } from './front/FrontSegments';
+import { MapPrimary } from './front/ExpeditionsSection';
 import { ChronicleLog } from './log/ChronicleLog';
 import { LifetimeStats } from './log/LifetimeStats';
 import { LogSettingsEntry } from './log/LogSettingsEntry';
@@ -263,6 +264,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
       front: (
         <Panel id="war_primary" attrs={{ 'data-war-primary-host': '' }}>
           <WarPrimary session={d.war} segment={d.segment} />
+          <MapPrimary segment={d.segment} />
         </Panel>
       ),
     },

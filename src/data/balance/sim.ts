@@ -11,6 +11,8 @@ const MIN_MS = 60_000;
 export const simBalance = {
   /** Check-ins a day (the GDD's "about 6 times a day"). */
   checkInsPerDay: 6,
+  /** Warriors the simulated player sends with each expedition's scout, at most (Story 6.5). */
+  expeditionWarriors: 2,
   /** The waking day the check-ins are spread over; the rest is the overnight gap. */
   wakingMs: 16 * HOUR_MS,
   /** How long each check-in is played. */

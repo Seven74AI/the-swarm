@@ -30,7 +30,14 @@ function scroller(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** Scroll so the tile's bottom sits at least `PEEK_CLEARANCE_PX` above the peek sheet. */
+/** The room added under the map while a peek is open, so even the bottom row can scroll clear of it. */
+const ROOM_VAR = '--peek-room';
+
+/**
+ * Scroll so the tile's bottom sits at least `PEEK_CLEARANCE_PX` above the peek
+ * sheet. Where the page can't scroll that far (the map near its end), room is
+ * added under the map (`--peek-room`) first; `clearPeekRoom` takes it away.
+ */
 export function keepAboveSheet(tile: HTMLElement, sheet: Element | null): void {
   if (!sheet) return;
   const gap = sheet.getBoundingClientRect().top - tile.getBoundingClientRect().bottom;
@@ -38,8 +45,22 @@ export function keepAboveSheet(tile: HTMLElement, sheet: Element | null): void {
   // Scroll positions are whole pixels: round up, so a sub-pixel layout still clears it.
   const by = Math.ceil(PEEK_CLEARANCE_PX - gap) + 1;
   const s = scroller(tile);
-  if (s) s.scrollTop += by;
-  else window.scrollBy(0, by);
+  const view = tile.closest<HTMLElement>('[data-map-view]');
+  if (s && view) {
+    const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
+    if (short > 0) {
+      const had = parseFloat(view.style.getPropertyValue(ROOM_VAR)) || 0;
+      view.style.setProperty(ROOM_VAR, `${had + Math.ceil(short)}px`);
+    }
+    s.scrollTop += by;
+  } else {
+    window.scrollBy(0, by);
+  }
+}
+
+/** Take away the room `keepAboveSheet` added. */
+export function clearPeekRoom(view: HTMLElement | null): void {
+  view?.style.removeProperty(ROOM_VAR);
 }
 
 function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect: (i: number, el: HTMLElement) => void }) {
@@ -128,7 +149,9 @@ export function MapView({ actions, sheets }: { actions: TileActions; sheets: She
       priority: 'peek',
       render: () => <TilePeekSheet index={index} actions={actions} />,
       onClose: () => {
-        if (selectedTile.value === index) selectedTile.value = null;
+        if (selectedTile.value !== index) return;
+        selectedTile.value = null;
+        clearPeekRoom(box.current);
       },
     });
     // Once the peek is drawn, and again once its slide-in ends (its final place).

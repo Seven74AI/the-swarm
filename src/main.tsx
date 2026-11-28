@@ -57,6 +57,7 @@ import { bindPausedOverlay } from './ui/overlays/PausedOverlay';
 import { bindPhaseReveal } from './ui/overlays/PhaseReveal';
 import { createWarSession } from './ui/war/warSession';
 import { openBattleSummary } from './ui/sheets/BattleSummarySheet';
+import { openExpeditionResult } from './ui/sheets/ExpeditionResultSheet';
 import { createLineJump } from './ui/log/jump';
 import { withFoodLedger } from './ui/sheets/foodLedger';
 import { createChronicle, type Chronicle } from './state/chronicle';
@@ -769,6 +770,8 @@ export function bootstrap(): {
   bus.subscribe('upgrade_purchased', actionSave);
   bus.subscribe('prestige_upgrade_purchased', actionSave);
   bus.subscribe('expedition_return', actionSave);
+  // Story 6.5: a party back during play shows its result (one back while away is counted in the return summary).
+  bus.subscribe('expedition_return', (r) => void openExpeditionResult(sheets, r));
   bus.subscribe('exploration_return', actionSave);
 
   // A save that couldn't be read (Story 2.2): the game waits behind the sheet, writing

@@ -1,7 +1,7 @@
 import type { Actions } from '../../actions';
 import type { EventBus } from '../../engine/EventBus';
 import type { GameState } from '../../state/GameState';
-import { ExpeditionPanel } from '../panels/ExpeditionPanel';
+import { ExpeditionsSection } from './ExpeditionsSection';
 import { SpaceshipPanel } from '../panels/SpaceshipPanel';
 import { ExplorationPanel } from '../panels/ExplorationPanel';
 import { CosmicPanel } from '../panels/CosmicPanel';
@@ -26,8 +26,8 @@ export interface FrontSegmentDeps {
   sheets: SheetController;
 }
 
-/** MAP: the territory map (Story 6.4: a tapped tile opens its peek, where it is claimed or worked), RECRUIT (Story 4.10), then expeditions. */
-export function MapSegment({ bus, getState, actions, sheets }: FrontSegmentDeps) {
+/** MAP: the territory map (Story 6.4: a tapped tile opens its peek, where it is claimed, worked or explored), RECRUIT (Story 4.10), then the expeditions out (Story 6.5). */
+export function MapSegment({ actions, sheets }: FrontSegmentDeps) {
   return (
     <>
       <Panel id="map_panel" class="map-panel">
@@ -36,7 +36,9 @@ export function MapSegment({ bus, getState, actions, sheets }: FrontSegmentDeps)
       <div class="panel recruit-panel" data-recruit-panel="">
         <RecruitSection actions={actions} />
       </div>
-      <LegacyPanel id="expedition_panel" create={() => new ExpeditionPanel(bus, getState, actions).getElement()} />
+      <Panel id="expedition_panel" domId="expedition-panel" class="panel expedition-panel">
+        <ExpeditionsSection />
+      </Panel>
     </>
   );
 }

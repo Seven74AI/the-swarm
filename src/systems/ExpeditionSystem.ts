@@ -1,6 +1,21 @@
-import type { Expedition, GameState } from '../state/GameState';
+import type { Expedition, GameState, Tile } from '../state/GameState';
+import { territoryBalance } from '../data/balance/territory';
+import { TERRAIN_NAMES } from '../data/content/territory';
+import { MAP_COPY } from '../data/content/territory';
+import type { RefusalReason } from '../actions/result';
 import { clamp } from '../utils/math';
+import { MS_PER_SEC } from '../data/constants';
+import { MapSystem } from './MapSystem';
 import { STREAM_KEYS, chance, hashString, keyedStream, type RngStream } from '../utils/rng';
+
+/**
+ * Expeditions (Story 6.5, FR48, FR37): a party of scouts and warriors goes to
+ * a tile of the map and comes back later with what it found. Pure; no DOM.
+ * Every number is in `territoryBalance.expedition`.
+ */
+
+const E = territoryBalance.expedition;
+const GRID = MapSystem.GRID_SIZE;
 
 /** Keys an expedition's outcome stream apart from the other keyed streams. */
 const EXPEDITION_KEY = STREAM_KEYS.expedition;
@@ -14,84 +29,68 @@ export function expeditionRolls(state: GameState, expedition: Expedition): RngSt
   return keyedStream(state.seed, state.prestige.count, EXPEDITION_KEY, hashString(expedition.id));
 }
 
-export const MAX_ACTIVE_EXPEDITIONS = 3;
+/** At most this many expeditions are out at once (UX-DR45's `3 of 3 out`). */
+export const MAX_ACTIVE_EXPEDITIONS = E.slots;
 
-/** Game-time length of one simulation tick; distances below are counted in ticks. */
-const TICK_MS = 50;
-
-function calculateRisk(
-  warriors: number,
-  wallsLevel: number,
-  destination: string,
-): number {
-  // Base risk varies by destination type
-  const upper = destination.toUpperCase();
-  let baseRisk = 0.5;
-  if (upper.includes('DANGER') || upper.includes('ENEMY')) baseRisk = 0.8;
-  if (upper.includes('SAFE') || upper.includes('MEADOW')) baseRisk = 0.3;
-  if (upper.includes('MOUNTAIN')) baseRisk = 0.6;
-  if (upper.includes('FOREST')) baseRisk = 0.5;
-
-  const risk =
-    baseRisk * (1 - 0.1 * warriors) * (1 - 0.05 * wallsLevel);
-  return clamp(risk, 0.1, 0.9);
+/** A tile's name as the log and the result sheet say it: `FOREST 5,4`, or `UNKNOWN 1,2` while hidden. */
+export function tileLabel(t: Tile): string {
+  return `${t.discovered ? TERRAIN_NAMES[t.type] : MAP_COPY.hiddenName} ${t.x + 1},${t.y + 1}`;
 }
 
-function calculateDistance(destination: string): number {
-  // Simulate distance: 30-90 ticks
-  const hash = destination.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return 30 + (hash % 61); // 30 to 90
+/** The fewest steps (8-directional) from the nearest claimed tile, at least 1; from home while nothing is claimed. */
+export function distanceToLand(s: GameState, index: number): number {
+  const t = s.mapTiles[index];
+  const claimed = s.mapTiles.filter((c) => c.claimed);
+  const from = claimed.length > 0 ? claimed : [{ x: territoryBalance.home.x, y: territoryBalance.home.y }];
+  const d = Math.min(...from.map((c) => Math.max(Math.abs(c.x - t.x), Math.abs(c.y - t.y))));
+  return Math.max(1, d);
 }
 
-/**
- * Pure factory: a new running expedition with the next sequential id.
- * Does not check soldiers or slots; `launchExpedition` does.
- */
-export function createExpedition(
-  state: GameState,
-  scouts: number,
-  warriors: number,
-  destination: string,
-): Expedition {
-  const durationMs = calculateDistance(destination) * TICK_MS;
-  return {
+/** How long an expedition to the tile takes, real time. */
+export function expeditionDurationMs(s: GameState, index: number): number {
+  return Math.floor(E.baseMs + E.perTileMs * distanceToLand(s, index));
+}
+
+/** The chance the party is lost: the terrain's (hidden: its own), cut by warriors and Walls, within the floor and the ceiling. */
+export function expeditionRisk(s: GameState, index: number, warriors: number): number {
+  const t = s.mapTiles[index];
+  const base = t.discovered ? E.risk[t.type] : E.risk.hidden;
+  const risk = base * (1 - E.warriorCut * warriors) * (1 - E.wallsCut * s.buildings.walls.level);
+  return clamp(risk, E.riskFloor, E.riskCeiling);
+}
+
+export type ExpeditionRefusal = Extract<RefusalReason, 'locked' | 'already_owned' | 'slots_full' | 'no_soldiers' | 'unavailable'>;
+
+/** Why this party can't go to the tile now, or null. Only an unclaimed tile is a destination. */
+export function expeditionRefusal(s: GameState, index: number, scouts: number, warriors: number): ExpeditionRefusal | null {
+  if (!Number.isInteger(index) || index < 0 || index >= s.mapTiles.length) return 'locked';
+  if (s.mapTiles[index].claimed) return 'already_owned';
+  if (!Number.isInteger(scouts) || !Number.isInteger(warriors)) return 'unavailable';
+  if (s.expeditions.length >= MAX_ACTIVE_EXPEDITIONS) return 'slots_full';
+  if (scouts < 0 || warriors < 0 || scouts + warriors === 0) return 'no_soldiers';
+  if (s.soldiers.scouts < scouts || s.soldiers.warriors < warriors) return 'no_soldiers';
+  return null;
+}
+
+/** Send the party to the tile: the soldiers leave, the expedition starts its clock. One spread write; unchanged when refused. */
+export function launchExpedition(state: GameState, scouts: number, warriors: number, target: number): GameState {
+  if (expeditionRefusal(state, target, scouts, warriors) !== null) return state;
+  const durationMs = expeditionDurationMs(state, target);
+  const expedition: Expedition = {
     id: `exp_${state.nextIds.expedition}`,
     status: 'running',
     scouts,
     warriors,
-    destination,
+    target,
+    destination: tileLabel(state.mapTiles[target]),
     remainingMs: durationMs,
     durationMs,
-    risk: calculateRisk(warriors, state.buildings.walls.level, destination),
+    risk: expeditionRisk(state, target, warriors),
   };
-}
-
-export function launchExpedition(
-  state: GameState,
-  scouts: number,
-  warriors: number,
-  destination: string,
-): GameState {
-  // Max expeditions check
-  if (state.expeditions.length >= MAX_ACTIVE_EXPEDITIONS) return state;
-
-  // Need enough soldiers
-  if (state.soldiers.scouts < scouts || state.soldiers.warriors < warriors) return state;
-
-  // Need at least one soldier
-  if (scouts < 0 || warriors < 0) return state;
-  if (scouts === 0 && warriors === 0) return state;
-
-  const expedition = createExpedition(state, scouts, warriors, destination);
-
   return {
     ...state,
     nextIds: { ...state.nextIds, expedition: state.nextIds.expedition + 1 },
-    soldiers: {
-      ...state.soldiers,
-      scouts: state.soldiers.scouts - scouts,
-      warriors: state.soldiers.warriors - warriors,
-    },
+    soldiers: { ...state.soldiers, scouts: state.soldiers.scouts - scouts, warriors: state.soldiers.warriors - warriors },
     expeditions: [...state.expeditions, expedition],
   };
 }
@@ -99,119 +98,98 @@ export function launchExpedition(
 /** Count every running expedition down by the tick's game time. */
 export function tickExpeditions(state: GameState, dtSec: number): GameState {
   if (state.expeditions.length === 0) return state;
-  const dtMs = Math.round(dtSec * 1000);
-
-  return {
-    ...state,
-    expeditions: state.expeditions.map((exp) => ({
-      ...exp,
-      remainingMs: exp.remainingMs - dtMs,
-    })),
-  };
+  const dtMs = Math.round(dtSec * MS_PER_SEC);
+  return { ...state, expeditions: state.expeditions.map((exp) => ({ ...exp, remainingMs: exp.remainingMs - dtMs })) };
 }
 
-export function resolveExpedition(
-  state: GameState,
-  expedition: Expedition,
-  rng: RngStream = expeditionRolls(state, expedition),
-): GameState {
-  const idx = state.expeditions.findIndex((e) => e.id === expedition.id);
-  if (idx === -1) return state;
+export type LootResource = 'food' | 'wood' | 'stone' | 'voidCrystals' | 'antimatter' | 'darkMatter';
 
-  const roll = rng.float();
-  const risk = expedition.risk;
+/** What an expedition comes back with (UX-DR45's result sheet). Whole amounts only. */
+export interface ExpeditionOutcome {
+  readonly result: 'success' | 'partial' | 'failure';
+  readonly scoutsLost: number;
+  readonly warriorsLost: number;
+  readonly loot: Readonly<Partial<Record<LootResource, number>>>;
+  /** Map indices this expedition revealed (none already seen). */
+  readonly revealed: readonly number[];
+}
 
-  let result: GameState = { ...state };
-
-  if (roll < risk) {
-    // Failure: lose soldiers, no loot
-    result = {
-      ...result,
-      soldiers: {
-        ...result.soldiers,
-        totalKilled: result.soldiers.totalKilled + expedition.scouts + expedition.warriors,
-      },
-    };
-  } else if (roll < risk + 0.2) {
-    // Partial success: some casualties, some loot
-    const totalInExp = expedition.scouts + expedition.warriors;
-    const rawKilled = Math.max(1, Math.floor(totalInExp * risk));
-    // Distribute casualties proportionally between scouts and warriors
-    const scoutKilled = Math.min(expedition.scouts, Math.ceil(rawKilled * expedition.scouts / totalInExp));
-    const warriorKilled = Math.min(expedition.warriors, rawKilled - scoutKilled);
-    const actualKilled = scoutKilled + warriorKilled;
-    result = addLoot(result, expedition.destination, 0.5, rng);
-    result = {
-      ...result,
-      soldiers: {
-        ...result.soldiers,
-        totalKilled: result.soldiers.totalKilled + actualKilled,
-        scouts: result.soldiers.scouts + (expedition.scouts - scoutKilled),
-        warriors: result.soldiers.warriors + (expedition.warriors - warriorKilled),
-      },
-    };
-    result = discoverTiles(result, 1);
-  } else {
-    // Full success: all soldiers return, full loot
-    result = addLoot(result, expedition.destination, 1.0, rng);
-    result = {
-      ...result,
-      soldiers: {
-        ...result.soldiers,
-        scouts: result.soldiers.scouts + expedition.scouts,
-        warriors: result.soldiers.warriors + expedition.warriors,
-      },
-    };
-    result = discoverTiles(result, 2);
+/** The target and the tiles around it (8-directional), inside the map. */
+function around(index: number): number[] {
+  const x = index % GRID;
+  const y = Math.floor(index / GRID);
+  const out: number[] = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) out.push(ny * GRID + nx);
+    }
   }
-
-  // Remove the resolved expedition
-  result = {
-    ...result,
-    expeditions: result.expeditions.filter((e) => e.id !== expedition.id),
-  };
-
-  return result;
+  return out;
 }
 
-function addLoot(
-  state: GameState,
-  destination: string,
-  multiplier: number,
-  rng: RngStream,
-): GameState {
-  const upper = destination.toUpperCase();
-  let food = Math.floor(20 * multiplier);
-  let wood = 0;
-  let stone = 0;
-  let nectar = 0;
-
-  // Zone-specific loot
-  if (upper.includes('FOREST')) wood = Math.floor(15 * multiplier);
-  if (upper.includes('MOUNTAIN')) stone = Math.floor(15 * multiplier);
-  if (upper.includes('MEADOW')) nectar = Math.floor(10 * multiplier);
-
-  return {
-    ...state,
-    resources: {
-      ...state.resources,
-      food: state.resources.food + food,
-      wood: state.resources.wood + wood,
-      stone: state.resources.stone + stone,
-      nectar: state.resources.nectar + nectar,
-      // Rare space resource drops (10% chance each)
-      voidCrystals: state.resources.voidCrystals + (chance(rng, 0.1) ? 1 : 0),
-      antimatter: state.resources.antimatter + (chance(rng, 0.1) ? 1 : 0),
-      darkMatter: state.resources.darkMatter + (chance(rng, 0.1) ? 1 : 0),
-    },
-  };
+/** The expedition's target tile (a save from before Story 6.5 that lost its target goes nowhere: home). */
+function targetOf(exp: Expedition): number {
+  return exp.target ?? territoryBalance.home.y * GRID + territoryBalance.home.x;
 }
 
 /**
- * Story 6.2: `territory.ownedTiles` is the claimed count and only claims
- * change it, so an expedition no longer bumps it. Story 6.5 makes an
- * expedition reveal the real tiles around its target.
+ * What the expedition finds, from its own rolls: lost (under its risk), back
+ * with losses and half the loot (within the partial band), or all back with
+ * the full loot. Success reveals the target and the tiles around it; a
+ * partial return the target only. Pure; the same for any step length.
  */
-function discoverTiles(state: GameState, _count: number): GameState {
-  return state;
+export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStream = expeditionRolls(state, exp)): ExpeditionOutcome {
+  const roll = rng.float();
+  const target = targetOf(exp);
+  const tile = state.mapTiles[target];
+  const sent = exp.scouts + exp.warriors;
+  if (roll < exp.risk) return { result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [] };
+  const partial = roll < exp.risk + E.partialBand;
+  let scoutsLost = 0;
+  let warriorsLost = 0;
+  if (partial) {
+    const killed = Math.max(1, Math.floor(sent * exp.risk));
+    scoutsLost = Math.min(exp.scouts, Math.ceil((killed * exp.scouts) / sent));
+    warriorsLost = Math.min(exp.warriors, killed - scoutsLost);
+  }
+  const loot: Partial<Record<LootResource, number>> = {};
+  const y = tile ? territoryBalance.yields[tile.type] : undefined;
+  const share = partial ? E.partialLoot : 1;
+  if (y) {
+    const amount = Math.floor(E.lootPerMember * sent * share);
+    if (amount > 0) loot[y.resource] = amount;
+  }
+  // Rare space drops (the first void crystals, antimatter and dark matter come from here, in Expansion).
+  for (const r of ['voidCrystals', 'antimatter', 'darkMatter'] as const) if (chance(rng, E.spaceDropChance)) loot[r] = 1;
+  const reach = partial ? [target] : around(target);
+  const revealed = tile ? reach.filter((i) => !state.mapTiles[i].discovered) : [];
+  return { result: partial ? 'partial' : 'success', scoutsLost, warriorsLost, loot, revealed };
+}
+
+/** Apply an outcome: the survivors come home, the loot is added, the tiles revealed, the expedition removed. One spread write. */
+export function applyOutcome(state: GameState, exp: Expedition, o: ExpeditionOutcome): GameState {
+  if (!state.expeditions.some((e) => e.id === exp.id)) return state;
+  const r = { ...state.resources };
+  for (const [k, v] of Object.entries(o.loot) as [LootResource, number][]) r[k] = r[k] + v;
+  const reveal = new Set(o.revealed);
+  return {
+    ...state,
+    resources: r,
+    soldiers: {
+      ...state.soldiers,
+      scouts: state.soldiers.scouts + exp.scouts - o.scoutsLost,
+      warriors: state.soldiers.warriors + exp.warriors - o.warriorsLost,
+      totalKilled: state.soldiers.totalKilled + o.scoutsLost + o.warriorsLost,
+    },
+    mapTiles: reveal.size === 0 ? state.mapTiles : state.mapTiles.map((t, i) => (reveal.has(i) ? { ...t, discovered: true } : t)),
+    expeditions: state.expeditions.filter((e) => e.id !== exp.id),
+  };
+}
+
+/** Resolve a returned expedition: its outcome, applied. */
+export function resolveExpedition(state: GameState, expedition: Expedition, rng: RngStream = expeditionRolls(state, expedition)): GameState {
+  if (!state.expeditions.some((e) => e.id === expedition.id)) return state;
+  return applyOutcome(state, expedition, expeditionOutcome(state, expedition, rng));
 }

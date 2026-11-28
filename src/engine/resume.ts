@@ -23,6 +23,16 @@ export interface OfflineLoadInfo extends OfflinePlan {
   foodFullAfterMs: number | null;
   /** Finds the rooms opened while away turned up (Story 9.22); absent counts as none. A resume under 60 s opens no summary, so its finds go untold (they are still counted and kept). */
   findsAway?: number;
+  /** Expeditions that came back while away, and the tiles they revealed (Story 6.5); absent counts as none. */
+  expeditionsAway?: number;
+  tilesSeenAway?: number;
+}
+
+/** Expeditions out before and gone after a catch-up came back during it; the tiles seen in between (Story 6.5). */
+export function expeditionsBack(before: GameState, after: GameState): { expeditionsAway: number; tilesSeenAway: number } {
+  const still = new Set(after.expeditions.map((e) => e.id));
+  const seen = (s: GameState) => s.mapTiles.filter((t) => t.discovered).length;
+  return { expeditionsAway: before.expeditions.filter((e) => !still.has(e.id)).length, tilesSeenAway: Math.max(0, seen(after) - seen(before)) };
 }
 
 export interface ResumeResult {
@@ -69,7 +79,7 @@ export function resume(state: GameState, elapsedMs: number, deps: CatchUpDeps): 
     state: after,
     elapsedMs: elapsed,
     efficiency,
-    offline: { ...plan, efficiency, starvedMs: report.starvedMs, foodRanOutAfterMs: report.foodRanOutAfterMs, starvedEaters: report.starvedEaters, foodFullAfterMs: report.foodFullAfterMs, findsAway: Math.max(0, totalFinds(after) - totalFinds(state)) },
+    offline: { ...plan, efficiency, starvedMs: report.starvedMs, foodRanOutAfterMs: report.foodRanOutAfterMs, starvedEaters: report.starvedEaters, foodFullAfterMs: report.foodFullAfterMs, findsAway: Math.max(0, totalFinds(after) - totalFinds(state)), ...expeditionsBack(state, after) },
   };
 }
 
