@@ -1,4 +1,5 @@
-import { selectBuildAction, selectBuildingOpen, selectBuildingUnlocked, selectBuildings, selectCanBuild } from '../../state/selectors';
+import { STARVE_ORDERS, STARVE_ORDER_LABELS, type StarveOrder } from '../../data/content/starveOrders';
+import { selectBuildAction, selectBuildingOpen, selectBuildingUnlocked, selectBuildings, selectCanBuild, selectStarveOrder } from '../../state/selectors';
 import { getBuildCost, getEffects, itemKey, type BuildingType } from '../../state/queries';
 import { formatFull } from '../../utils/format';
 import { Button } from '../primitives/Button';
@@ -40,12 +41,34 @@ function effectLine(id: BuildingType, level: number): string {
       return `POISON LV.${whole(now.venomLabLevel)} → ${whole(next.venomLabLevel)} · USES VENOM IN BATTLE`;
     case 'midden':
       return `CHITIN PER FALLEN SOLDIER ${whole(now.salvagePerFallen)} → ${whole(next.salvagePerFallen)}`;
+    case 'mess_hall':
+      return level >= 1 ? 'CHOOSE WHO STARVES FIRST' : 'LETS YOU CHOOSE WHO STARVES FIRST';
   }
 }
 
 type Buy = (id: BuildingType) => { readonly ok: boolean };
+type SetStarveOrder = (order: StarveOrder) => { readonly ok: boolean };
 
-function BuildingCard({ def, selected, buy }: { def: BuildingCardDef; selected: boolean; buy: Buy }) {
+/**
+ * The mess hall's choice (Story 9.24, FR69): who starves first, three
+ * buttons under its card once it is built; the one in force is pressed.
+ * Hooks: `[data-starve-orders]`, `button[data-starve-order=<order>]` (`aria-pressed`).
+ */
+function StarveOrderChoice({ set }: { set: SetStarveOrder }) {
+  const now = selectStarveOrder.value;
+  return (
+    <div class="starve-orders" role="group" aria-label="Who starves first" data-starve-orders="">
+      <span class="starve-orders__label">WHO STARVES FIRST</span>
+      {STARVE_ORDERS.map((o) => (
+        <button key={o} type="button" class="starve-orders__opt" data-starve-order={o} aria-pressed={o === now ? 'true' : 'false'} onClick={() => set(o)}>
+          {STARVE_ORDER_LABELS[o]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BuildingCard({ def, selected, buy, setStarveOrder }: { def: BuildingCardDef; selected: boolean; buy: Buy; setStarveOrder?: SetStarveOrder }) {
   const level = selectBuildings.value[def.id].level;
   const affordable = selectCanBuild(def.id).value;
   // A level whose price names a resource nothing makes yet waits (Story 3.5).
@@ -78,6 +101,7 @@ function BuildingCard({ def, selected, buy }: { def: BuildingCardDef; selected: 
           />
         }
       />
+      {def.id === 'mess_hall' && level >= 1 && setStarveOrder && <StarveOrderChoice set={setStarveOrder} />}
     </div>
   );
 }
@@ -88,12 +112,12 @@ function BuildingCard({ def, selected, buy }: { def: BuildingCardDef; selected: 
  * Hooks kept from the legacy BuildingPanel: `[data-building=<id>]`; each holds a Card
  * (`[data-card=<id>]`) and its BUY button (`[data-action="buy-building"]`).
  */
-export function BuildingCards({ buy }: { buy: Buy }) {
+export function BuildingCards({ buy, setStarveOrder }: { buy: Buy; setStarveOrder?: SetStarveOrder }) {
   const selected = highlightedKey();
   return (
     <>
       {BUILDING_CARDS.filter((def) => selectBuildingUnlocked(def.id).value).map((def) => (
-        <BuildingCard key={def.id} def={def} selected={selected === itemKey({ kind: 'building', id: def.id })} buy={buy} />
+        <BuildingCard key={def.id} def={def} selected={selected === itemKey({ kind: 'building', id: def.id })} buy={buy} setStarveOrder={setStarveOrder} />
       ))}
     </>
   );

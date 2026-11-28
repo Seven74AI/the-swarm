@@ -990,6 +990,16 @@ function migrateV43toV44(data: SaveData): SaveData {
   return { ...data, version: 44, gameState: { ...gs, intruder: null, nextIntruderSessionMs: null, intrusions: { arrived: 0, taken: 0 } } as unknown as GameState };
 }
 
+/** v44 → v45 (Story 9.24): no mess hall yet, and the starve order as it was (by the counts). */
+function migrateV44toV45(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const buildings = (gs.buildings ?? {}) as Record<string, unknown>;
+  const starvation = (gs.starvation ?? {}) as Record<string, unknown>;
+  const hall = buildings.mess_hall !== null && typeof buildings.mess_hall === 'object' ? buildings.mess_hall : { level: 0 };
+  const order = starvation.order === 'soldiers_first' || starvation.order === 'workers_first' ? starvation.order : 'as_they_come';
+  return { ...data, version: 45, gameState: { ...gs, buildings: { ...buildings, mess_hall: hall }, starvation: { ...starvation, order } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1034,6 +1044,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   41: migrateV41toV42,
   42: migrateV42toV43,
   43: migrateV43toV44,
+  44: migrateV44toV45,
 };
 
 /**

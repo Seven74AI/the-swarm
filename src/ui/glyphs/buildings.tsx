@@ -82,6 +82,17 @@ export function GlyphFungusGarden(p: GlyphProps) {
   );
 }
 
+/** The mess hall (Story 9.24): a long table under a roof, two bowls on it. */
+export function GlyphMessHall(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M3 10l9-6 9 6" />
+      <path d="M5 14h14M7 14v6M17 14v6" />
+      <path d="M8 12a1.5 1.5 0 0 0 3 0M13 12a1.5 1.5 0 0 0 3 0" />
+    </GlyphFrame>
+  );
+}
+
 /** MIDDEN: a heap of refuse, three layers piled up. */
 export function GlyphMidden(p: GlyphProps) {
   return (

@@ -7,6 +7,7 @@
  * `createActions` binds them to the systems built at boot; the UI receives
  * the resulting `Actions` object and never touches a system itself.
  */
+import type { StarveOrder } from '../data/content/starveOrders';
 import type { ActionDeps } from './context';
 import type { WorkerRole } from '../systems/ResourceSystem';
 import type { MoveSource } from '../systems/Workforce';
@@ -44,6 +45,7 @@ export function createActions(deps: ActionDeps) {
     buyAutoDig: () => nest.buyAutoDig(deps),
     buyMandibles: () => nest.buyMandibles(deps),
     reinforceRooms: () => nest.reinforceRooms(deps),
+    setStarveOrder: (order: StarveOrder) => nest.setStarveOrder(deps, order),
     setRoomJob: (from: RoomSlot, to: RoomSlot) => nest.setRoomJob(deps, from, to),
     markResourcesSeen: (ids: readonly string[]) => nest.markResourcesSeen(deps, ids),
     assignWorker: (role: WorkerRole) => nest.assignWorker(deps, role),

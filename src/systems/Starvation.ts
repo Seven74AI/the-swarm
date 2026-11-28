@@ -1,3 +1,5 @@
+import { STARVE_ORDERS, type StarveOrder } from '../data/content/starveOrders';
+import type { RefusalReason } from '../actions/result';
 import type { GameState } from '../state/GameState';
 import { TerritorySystem, type TerritoryBonuses } from './TerritorySystem';
 import { starvationBalance } from '../data/balance/starvation';
@@ -95,6 +97,19 @@ function removeWorker(s: GameState, fromFree: boolean, roll: number): GameState 
   return { ...s, resources: { ...s.resources, workers }, workersAssigned: { ...s.workersAssigned, [role]: s.workersAssigned[role] - 1 } };
 }
 
+/** The starve order in force: the chosen one once the mess hall is built (Story 9.24), else as they come. */
+export function starveOrder(s: GameState): StarveOrder {
+  const built = (s.buildings.mess_hall?.level ?? 0) >= 1;
+  return built ? (s.starvation.order ?? 'as_they_come') : 'as_they_come';
+}
+
+/** Set the starve order (Story 9.24); refused before the mess hall is built or for an order that isn't one. */
+export function starveOrderRefusal(s: GameState, order: string): Extract<RefusalReason, 'locked' | 'unavailable'> | null {
+  if ((s.buildings.mess_hall?.level ?? 0) < 1) return 'locked';
+  if (!(STARVE_ORDERS as readonly string[]).includes(order) || order === s.starvation.order) return 'unavailable';
+  return null;
+}
+
 /** One soldier dies: a trained one first, else one in training. */
 function removeSoldier(s: GameState): GameState {
   if (s.combatSoldiers > 0) return { ...s, combatSoldiers: s.combatSoldiers - 1 };
@@ -112,7 +127,11 @@ function kill(s: GameState, bonuses?: TerritoryBonuses): GameState | null {
   if (workers + c.soldiers <= 0) return null;
   const n = s.starvation.starvedWorkers + s.starvation.starvedSoldiers;
   const rng = keyedStream(STARVE_KEY, s.seed, s.prestige.count, n);
-  const isWorker = rng.float() * (workers + c.soldiers) < workers;
+  const roll = rng.float();
+  // The mess hall's order (Story 9.24): the chosen group first while one of it would help, else the other.
+  const order = starveOrder(s);
+  const isWorker =
+    order === 'soldiers_first' ? c.soldiers <= 0 : order === 'workers_first' ? workers > 0 : roll * (workers + c.soldiers) < workers;
   const out = isWorker ? removeWorker(s, c.free > 0, rng.float()) : removeSoldier(s);
   return {
     ...out,

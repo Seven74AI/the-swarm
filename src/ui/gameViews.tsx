@@ -176,7 +176,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
             />
           </Panel>
           <Panel id="building_panel" tag="section" domId="building-panel" class="build-section building-panel">
-            <BuildingCards buy={(id) => d.actions.buyBuilding(id)} />
+            <BuildingCards buy={(id) => d.actions.buyBuilding(id)} setStarveOrder={(o) => d.actions.setStarveOrder(o)} />
             <AutoDigCard buy={() => d.actions.buyAutoDig()} />
             <MandiblesCard buy={() => d.actions.buyMandibles()} />
             <ReinforceCard buy={() => d.actions.reinforceRooms()} />

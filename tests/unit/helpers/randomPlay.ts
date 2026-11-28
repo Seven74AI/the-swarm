@@ -1,3 +1,4 @@
+import { STARVE_ORDERS } from '../../../src/data/content/starveOrders';
 import { AUTOMATION_VERB_IDS } from '../../../src/data/content/automation';
 import { automationBalance } from '../../../src/data/balance/automation';
 import fc from 'fast-check';
@@ -67,6 +68,7 @@ export const arbState: fc.Arbitrary<GameState> = fc
     // Egg-chamber levels (Story 4.6), up to each one's last level.
     nestUpgrades: fc.record(Object.fromEntries(NEST_UPGRADE_IDS.map((id) => [id, fc.integer({ min: 0, max: upgradeBalance[id].maxLevel ?? 0 })])) as Record<(typeof NEST_UPGRADE_IDS)[number], fc.Arbitrary<number>>),
     prestige: fc.subarray(PRESTIGE_IDS),
+    starveOrder: fc.constantFrom(...STARVE_ORDERS),
     legacyPoints: amount(200),
     projects: fc.array(fc.constantFrom('idle', 'running', 'done'), { minLength: 4, maxLength: 4 }),
     particleLab: amount(7),
@@ -125,7 +127,9 @@ export const arbState: fc.Arbitrary<GameState> = fc
       chitin_armory: { level: chitin },
       venom_lab: { level: venom },
       midden: { level: midden },
+      mess_hall: { level: Math.min(1, midden) },
     };
+    s.starvation = { ...s.starvation, order: r.starveOrder };
     s.equipment = { weapon: r.equipment[0], armor: r.equipment[1] };
     s.upgrades = { ...s.upgrades, click_power: r.clickPower, ...r.nestUpgrades };
     s.prestigeTree.purchased = [...r.prestige];

@@ -1,3 +1,5 @@
+import { starveOrderRefusal } from '../systems/Starvation';
+import type { StarveOrder } from '../data/content/starveOrders';
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { getAssignedWorkers, getUpgradeCost, upgradeRefusal, type WorkerRole } from '../systems/ResourceSystem';
@@ -98,6 +100,18 @@ export function reinforceRooms(deps: ActionDeps): ActionResult {
   if (!isReinforceOpen(s)) return refuse('locked');
   if (!canBuyReinforcement(s)) return refuse('cannot_afford');
   return commit(deps, s, buyReinforcement(s));
+}
+
+/**
+ * Set who starves first (Story 9.24, FR69): from the mess hall, one of
+ * `STARVE_ORDERS`. Refused before the mess hall is built (`locked`) or for the
+ * order already set (`unavailable`).
+ */
+export function setStarveOrder(deps: ActionDeps, order: StarveOrder): ActionResult {
+  const s = current(deps);
+  const why = starveOrderRefusal(s, order);
+  if (why) return refuse(why);
+  return commit(deps, s, { ...s, starvation: { ...s.starvation, order } });
 }
 
 /**

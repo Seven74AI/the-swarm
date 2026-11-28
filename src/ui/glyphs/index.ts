@@ -18,6 +18,7 @@ import {
   GlyphVenomLab,
   GlyphWalls,
   GlyphWarehouse,
+  GlyphMessHall,
 } from './buildings';
 import {
   GlyphAntimatter,
@@ -68,7 +69,8 @@ export const BUILDING_GLYPHS: Readonly<Record<BuildingType, Glyph>> = {
   tunnels: GlyphTunnels,
   fungus_garden: GlyphFungusGarden,
   midden: GlyphMidden,
+  mess_hall: GlyphMessHall,
 };
 
-/** Resources plus buildings: the spec's twenty, plus the three buildings added since (the gear is extra). */
+/** Resources plus buildings: the spec's twenty, plus the four buildings added since (the gear is extra). */
 export const GLYPH_COUNT = Object.keys(RESOURCE_GLYPHS).length + Object.keys(BUILDING_GLYPHS).length;
