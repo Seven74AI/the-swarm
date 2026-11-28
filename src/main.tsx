@@ -1,3 +1,4 @@
+import { startMilestoneWatcher } from './ui/log/milestoneWatcher';
 import { startTipWriter } from './ui/log/tipWriter';
 import { resetRhythm } from './ui/nest/rhythm';
 import './ui/styles/tokens.css';
@@ -523,6 +524,16 @@ export function bootstrap(): {
   // near-goal story beat, once per run (Story 4.9).
   new EventLog(bus, { chronicle, nearGoal: selectNearGoalPhase });
   // First-time lines, the tutorial (Story 9.25): written into the chronicle at a gentle rate, never over an overlay.
+  // The 1,000- and 10,000-ant moments (Story 9.26): after any overlay and the return summary.
+  startMilestoneWatcher({
+    chronicle,
+    held: computed(() => {
+      if (overlays.held.value) return true;
+      const sh = sheets.state.value;
+      return sh.open?.priority === 'offline' || sh.queue.some((q) => q.priority === 'offline');
+    }),
+    play: () => platform.audio.play('discovery'),
+  });
   startTipWriter({
     chronicle,
     markSeen: (id) => actions.markTipSeen(id),

@@ -344,3 +344,58 @@ describe('the intruder peek never blocks play (Story 9.23)', () => {
     expect(fed).toBe(1);
   });
 });
+
+describe('a milestone pull-back (Story 9.26)', () => {
+  beforeEach(() => {
+    sheets = createSheetController();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    gameState.value = initial;
+  });
+
+  it('a new pull marks the stage while it plays, then lets go; the nest stays usable', async () => {
+    vi.useFakeTimers();
+    const { milestonePull, pullBack } = await import('../../../../src/ui/nest/milestonePull');
+    const { milestoneBalance } = await import('../../../../src/data/balance/milestones');
+    gameState.value = makeState({ phase: Phase.COLONY, resources: { workers: 5 } });
+    const root = area();
+    const stage = () => root.querySelector<HTMLElement>('.nest-stage')!;
+    expect(stage().dataset.pullBack).toBeUndefined();
+    act(() => pullBack());
+    expect(stage().dataset.pullBack).toBe(String(milestonePull.value));
+    expect(root.querySelector('button[data-chamber="brood"]')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(milestoneBalance.pullMs + milestoneBalance.holdMs + milestoneBalance.returnMs + 1);
+    });
+    expect(stage().dataset.pullBack).toBeUndefined();
+  });
+});
+
+describe('a milestone pull-back under reduced motion (Story 9.26)', () => {
+  beforeEach(() => {
+    sheets = createSheetController();
+  });
+  afterEach(() => {
+    cleanup();
+    delete document.documentElement.dataset.reducedMotion;
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+    gameState.value = initial;
+  });
+
+  it('moves nothing: the stage holds (marked) but never animates; with motion it does', async () => {
+    const { pullBack } = await import('../../../../src/ui/nest/milestonePull');
+    const animate = vi.fn(() => ({ cancel: () => {} }));
+    (HTMLElement.prototype as { animate?: unknown }).animate = animate;
+    gameState.value = makeState({ phase: Phase.COLONY, resources: { workers: 5 } });
+    document.documentElement.dataset.reducedMotion = 'true';
+    const root = area();
+    act(() => pullBack());
+    expect(root.querySelector<HTMLElement>('.nest-stage')!.dataset.pullBack).toBeDefined();
+    expect(animate.mock.calls.some((c) => JSON.stringify(c).includes('scale('))).toBe(false);
+    delete document.documentElement.dataset.reducedMotion;
+    act(() => pullBack());
+    expect(animate.mock.calls.some((c) => JSON.stringify(c).includes('scale('))).toBe(true);
+  });
+});

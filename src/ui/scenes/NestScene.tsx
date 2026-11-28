@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { feelBalance } from '../../data/balance/feel';
+import { milestoneBalance } from '../../data/balance/milestones';
 import type { NestView } from '../../state/nestView';
 import type { FindKind } from '../../data/content/finds';
 import { INTRUDER_COPY, type IntruderKind, type IntruderTarget } from '../../data/content/intruders';
@@ -91,6 +92,12 @@ export interface NestSceneProps {
    */
   readonly intruder?: { readonly kind: IntruderKind; readonly target: IntruderTarget } | null;
   readonly onIntruder?: () => void;
+  /**
+   * Milestone pull-backs (Story 9.26, `ui/nest/milestonePull.ts`): each new
+   * value pulls the stage back, holds and returns (`[data-pull-back]` while it
+   * plays); under reduced motion the stage doesn't move, it only holds.
+   */
+  readonly pull?: number;
   /**
    * DIG presses that landed (Story 9.8, `ui/nest/digPulse.ts`): each new value
    * puffs dirt at the dig face (`[data-dig-puff]`) and shakes the stage once
@@ -314,7 +321,7 @@ function Queen({ t }: { t: Token }) {
   );
 }
 
-export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder }: NestSceneProps) {
+export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, pull = 0 }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
@@ -330,6 +337,34 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
     if (document.documentElement.dataset.reducedMotion === 'true') return;
     el.animate(SHAKE, { duration: feelBalance.digShakeMs, easing: 'ease-out' });
   }, [pulse]);
+  // A milestone (Story 9.26): pull back, hold, return; the stage marks it while it plays.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [pulling, setPulling] = useState(false);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (pull <= 0 || !el) return;
+    const total = milestoneBalance.pullMs + milestoneBalance.holdMs + milestoneBalance.returnMs;
+    setPulling(true);
+    const done = setTimeout(() => setPulling(false), total);
+    let anim: Animation | null = null;
+    if (document.documentElement.dataset.reducedMotion !== 'true' && typeof el.animate === 'function') {
+      const s = `scale(${milestoneBalance.scale})`;
+      // Easing per segment, so the hold keeps its length.
+      anim = el.animate(
+        [
+          { transform: 'scale(1)', easing: 'ease-in-out' },
+          { transform: s, offset: milestoneBalance.pullMs / total, easing: 'linear' },
+          { transform: s, offset: (milestoneBalance.pullMs + milestoneBalance.holdMs) / total, easing: 'ease-in-out' },
+          { transform: 'scale(1)' },
+        ],
+        { duration: total },
+      );
+    }
+    return () => {
+      clearTimeout(done);
+      anim?.cancel();
+    };
+  }, [pull]);
   const soilH = layout.height - layout.surfaceY;
   return (
     <div class="nest-scene-view" data-scene="nest" data-starving={view.starving ? '' : undefined} role="group" aria-label={nestAriaLabel(view)}>
@@ -338,6 +373,8 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
         data-crt-surface=""
         data-rooms={String(layout.rooms.length)}
         data-dig-shake={pulse > 0 ? String(pulse) : undefined}
+        data-pull-back={pulling ? String(pull) : undefined}
+        ref={stageRef}
         style={{
           '--arrive-ms': `${feelBalance.arriveMs}ms`,
           '--room-open-ms': `${feelBalance.roomOpenMs}ms`,

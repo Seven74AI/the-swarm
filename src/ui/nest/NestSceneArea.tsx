@@ -1,3 +1,4 @@
+import { milestonePull } from './milestonePull';
 import { Phase } from '../../phases/phases';
 import { selectFeed, selectIntruderMark, selectNestView, selectNewestFind, selectNextRoom, selectPhase } from '../../state/selectors';
 import { openIntruderPeek } from '../sheets/IntruderPeekSheet';
@@ -67,6 +68,7 @@ export function NestSceneArea({
         feed={feedState}
         pulse={phase1 ? 0 : digPulse.value}
         find={selectNewestFind.value}
+        pull={milestonePull.value}
         intruder={phase1 ? null : selectIntruderMark.value}
         onIntruder={() => openIntruderPeek(sheets)}
         queen={phase1 ? undefined : <LayEggButton variant="secondary" lay={lay} />}
