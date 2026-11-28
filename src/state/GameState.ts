@@ -24,6 +24,8 @@ export interface Tile {
   type: TileType;
   discovered: boolean;
   claimed: boolean;
+  /** Workers posted to this tile's outpost (Story 6.3): whole, at most `territoryBalance.outpostCap`. */
+  posted?: number;
 }
 
 /**
@@ -492,7 +494,7 @@ export function createEmptyMap(): Tile[] {
   // Row by row, the `y * 8 + x` index every system reads (Story 6.2).
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
-      tiles.push({ x, y, type: TileType.EMPTY, discovered: false, claimed: false });
+      tiles.push({ x, y, type: TileType.EMPTY, discovered: false, claimed: false, posted: 0 });
     }
   }
   return tiles;

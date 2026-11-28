@@ -3,6 +3,7 @@ import { crowdingBalance } from '../data/balance/crowding';
 import { getEffects } from './BuildingSystem';
 import { PERCENT } from '../data/constants';
 import { reinforcedSpace } from './Reinforce';
+import { postedWorkers } from './TerritorySystem';
 
 /**
  * Crowding (Story 9.13, FR60): every creature that takes up room against the
@@ -33,7 +34,7 @@ export function roomSpace(s: GameState): number {
   return effectiveCapacity(s) + reinforcedSpace(s);
 }
 
-/** Every creature that takes up room (see `Crowding.creatures`). Scouts and warriors away on an expedition are out of the nest. */
+/** Every creature that takes up room (see `Crowding.creatures`). Scouts and warriors away on an expedition, and workers at an outpost, are out of the nest. */
 export function roomTakers(s: GameState): number {
   return (
     s.resources.workers +
@@ -43,7 +44,9 @@ export function roomTakers(s: GameState): number {
     s.soldiers.scouts +
     s.soldiers.warriors +
     s.resources.eggs +
-    s.resources.larvae
+    s.resources.larvae -
+    // Workers at an outpost live on the surface (Story 6.3).
+    postedWorkers(s)
   );
 }
 

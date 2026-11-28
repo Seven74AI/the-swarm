@@ -3,7 +3,9 @@ import { crowdedPercent, crowdingBites } from '../systems/Crowding';
 import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { getFoodLimit } from '../systems/FoodLimit';
-import { claimRefusal, frontier, getClaimCost } from '../systems/TerritorySystem';
+import { claimRefusal, frontier, getClaimCost, post, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { territoryBalance } from '../data/balance/territory';
+import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
 import { Phase } from '../phases/phases';
 import { conditionMet, goalFor } from '../state/queries';
@@ -52,7 +54,9 @@ export type SimMove =
   /** One room's job (`actions.setRoomJob`, Story 9.14). */
   | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot }
   /** Claim a map tile (`actions.claimTile`, Story 6.2). */
-  | { readonly kind: 'claimTile'; readonly x: number; readonly y: number };
+  | { readonly kind: 'claimTile'; readonly x: number; readonly y: number }
+  /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
+  | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number };
 
 /** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
 export type SimRhythm = 'off' | 'cap';
@@ -274,6 +278,32 @@ export function tileToClaim(s: GameState): { readonly x: number; readonly y: num
 }
 
 /**
+ * Where the simulated player posts free workers now (Story 6.3): to an
+ * outpost under its cap whose resource the colony holds least of, as many as
+ * fit, never so many that the colony stops feeding itself (a meadow always
+ * may: it brings food). Null when no worker is free or nothing fits.
+ */
+export function outpostToPost(s: GameState): { readonly x: number; readonly y: number; readonly delta: number } | null {
+  const free = freeWorkers(s);
+  if (free <= 0) return null;
+  const open = s.mapTiles.filter((t) => postRefusal(s, t.x, t.y, 1) === null);
+  if (open.length === 0) return null;
+  const stock = (t: (typeof open)[number]) => s.resources[territoryBalance.yields[t.type]!.resource];
+  const territory = new TerritorySystem();
+  for (const t of [...open].sort((a, b) => stock(a) - stock(b))) {
+    let n = Math.min(free, territoryBalance.outpostCap - postedOn(t));
+    const food = territoryBalance.yields[t.type]!.resource === 'food';
+    while (n > 0 && !food) {
+      const next = post(s, t.x, t.y, n);
+      if (netFoodOf(next, territory.getBonuses(next)) >= 0) break;
+      n = Math.floor(n / 2);
+    }
+    if (n > 0) return { x: t.x, y: t.y, delta: n };
+  }
+  return null;
+}
+
+/**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
  */
@@ -307,6 +337,9 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   const realloc = getReallocation(s);
   if (realloc) moves.push({ kind: 'moveWorkers', from: realloc.from, to: realloc.to, count: realloc.count });
   moves.push(...goalRoleMoves(s));
+  // Outposts last (Story 6.3): the workers no other move wanted go out to the land.
+  const postAt = outpostToPost(s);
+  if (postAt) moves.push({ kind: 'postWorkers', ...postAt });
   return moves;
 }
 

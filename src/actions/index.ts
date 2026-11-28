@@ -81,6 +81,7 @@ export function createActions(deps: ActionDeps) {
     startExpedition: (scouts: number, warriors: number, destination: string) =>
       expansion.startExpedition(deps, scouts, warriors, destination),
     claimTile: (x: number, y: number) => expansion.claimTile(deps, x, y),
+    postWorkers: (tile: { readonly x: number; readonly y: number }, delta: number) => expansion.postWorkers(deps, tile, delta),
     // Space
     buildShip: () => space.buildShip(deps),
     upgradeShip: () => space.upgradeShip(deps),

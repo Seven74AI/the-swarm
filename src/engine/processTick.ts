@@ -67,7 +67,8 @@ export function processTick(
     const pGatherCount = pAssigned.gather;
     const pUnassignedCount = pWorkers - getAssignedWorkers(workingState);
     const pBaseFoodProduced = pGatherCount * roleBalance.gatherFoodPerSec + Math.max(0, pUnassignedCount) * roleBalance.idleFoodPerSec;
-    const pTerritoryFood = Math.floor(pWorkers * (bonuses.food ?? 0));
+    // Outposts (Story 6.3): the colony's territory food a second.
+    const pTerritoryFood = bonuses.food ?? 0;
     const pGrossFoodProduced = (pBaseFoodProduced + pTerritoryFood) * dtSec;
     newState = {
       ...newState,

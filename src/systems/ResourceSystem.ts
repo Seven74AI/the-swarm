@@ -1,7 +1,7 @@
 import type { EventBus } from '../engine/EventBus';
 import type { EventSink } from '../engine/events';
 import type { GameState, ResourceRemainder } from '../state/GameState';
-import type { TerritoryBonuses } from './TerritorySystem';
+import { meadowWorkers, postedWorkers, type TerritoryBonuses } from './TerritorySystem';
 import { creditWhole, upgradeCost } from '../utils/math';
 import { chainedShare, completedShare } from '../utils/decay';
 import { MS_PER_SEC, PERCENT, TICK_MS } from '../data/constants';
@@ -84,7 +84,8 @@ export function isStarving(state: GameState, territoryBonuses?: TerritoryBonuses
 export interface FoodParts {
   readonly in: { readonly gatherers: number; readonly idle: number; readonly territory: number; readonly total: number };
   readonly eaten: { readonly workers: number; readonly soldiers: number; readonly total: number };
-  readonly counts: { readonly gatherers: number; readonly idle: number; readonly workers: number; readonly soldiers: number };
+  /** `outposts`: workers posted to meadows (Story 6.3), the food block's `outposts n`. */
+  readonly counts: { readonly gatherers: number; readonly idle: number; readonly outposts: number; readonly workers: number; readonly soldiers: number };
   /** What one more worker eats a second, and one more soldier (Story 9.12: the cost of an eater). */
   readonly perWorkerEats: number;
   readonly perSoldierEats: number;
@@ -106,7 +107,8 @@ function foodFlow(state: GameState, territoryBonuses?: TerritoryBonuses): FoodPa
   const perGatherer = roleBalance.gatherFoodPerSec * (1 + gardenBonus) * mult;
   const gatherers = gatherCount * perGatherer;
   const idle = idleCount * roleBalance.idleFoodPerSec * mult;
-  const territory = workers > 0 && territoryBonuses && territoryBonuses.food > 0 ? workers * territoryBonuses.food * prodMult * workerEff : 0;
+  // Outposts (Story 6.3): the meadows' yield, for the colony; their workers live on the surface, so crowding never slows them.
+  const territory = territoryBonuses && territoryBonuses.food > 0 ? territoryBonuses.food * prodMult : 0;
   const upkeepShare = 1 - upgradeTotal(state, 'lean_rations', 'upkeepCutPercent') / PERCENT;
   const perWorkerEats = resourceBalance.upkeepFoodPerSec * upkeepShare;
   const workersEat = workers * perWorkerEats;
@@ -114,7 +116,7 @@ function foodFlow(state: GameState, territoryBonuses?: TerritoryBonuses): FoodPa
   return {
     in: { gatherers, idle, territory, total: gatherers + idle + territory },
     eaten: { workers: workersEat, soldiers: soldiersEat, total: workersEat + soldiersEat },
-    counts: { gatherers: gatherCount, idle: idleCount, workers, soldiers: armySize(state) },
+    counts: { gatherers: gatherCount, idle: idleCount, outposts: meadowWorkers(state), workers, soldiers: armySize(state) },
     perWorkerEats,
     perSoldierEats: combatBalance.army.upkeepFoodPerSec,
     oneGathererFeeds: perWorkerEats > 0 && perGatherer > 0 ? Math.max(1, Math.floor(perGatherer / perWorkerEats)) : 0,
@@ -152,11 +154,12 @@ export function computeResourceRates(
   let territoryStoneRate = 0;
   let territoryWoodRate = 0;
   let territoryNectarRate = 0;
-  if (workers > 0 && territoryBonuses) {
+  // Outposts (Story 6.3): the colony's territory income a second, uncrowded.
+  if (territoryBonuses) {
     territoryFoodRate = food.in.territory;
-    if (territoryBonuses.stone > 0) territoryStoneRate = workers * territoryBonuses.stone * prodMult;
-    if (territoryBonuses.wood > 0) territoryWoodRate = workers * territoryBonuses.wood * prodMult;
-    if (territoryBonuses.nectar > 0) territoryNectarRate = workers * territoryBonuses.nectar * prodMult;
+    territoryStoneRate = territoryBonuses.stone * prodMult;
+    territoryWoodRate = territoryBonuses.wood * prodMult;
+    territoryNectarRate = territoryBonuses.nectar * prodMult;
   }
 
   return {
@@ -209,10 +212,10 @@ export function upgradeRefusal(state: GameState, upgradeId: string): 'unknown_id
 /** A worker job the player can assign. */
 export type WorkerRole = 'gather' | 'forage' | 'tend' | 'dig' | 'guard';
 
-/** Workers on a job (researchers are tracked apart; see ResearchSystem). */
+/** Workers on a job or at an outpost (Story 6.3): not free. Researchers are tracked apart; see ResearchSystem. */
 export function getAssignedWorkers(state: GameState): number {
   const a = state.workersAssigned;
-  return a.gather + a.forage + a.tend + a.dig + a.guard;
+  return a.gather + a.forage + a.tend + a.dig + a.guard + postedWorkers(state);
 }
 
 

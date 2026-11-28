@@ -10,6 +10,8 @@ import {
   selectFoodUpkeepPerSec,
   selectFreeWorkers,
   selectNestCapacity,
+  selectOutposts,
+  selectOutpostsOpen,
   selectPhase,
   selectReallocation,
   selectWorkers,
@@ -98,6 +100,19 @@ function CapacityLine() {
   );
 }
 
+/** `OUTPOSTS <n> WORKERS ON <n> TILES` from Expansion on (Story 6.3): a button to FRONT → MAP, where they are posted. */
+function OutpostsLine({ onOpenMap }: { onOpenMap?: () => void }) {
+  if (!selectOutpostsOpen.value) return null;
+  const o = selectOutposts.value;
+  return (
+    <p class="wrkr-line" data-outposts="">
+      <button type="button" class="food-block__name" data-action="open-map" onClick={() => onOpenMap?.()}>
+        OUTPOSTS {formatFull(o.workers)} WORKERS ON {formatFull(o.tiles)} TILES
+      </button>
+    </p>
+  );
+}
+
 function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Multiplier; actions: WorkersActions }) {
   const assigned = selectWorkersAssigned.value;
   const value = role.id === 'research' ? assigned.researchers : assigned[role.id];
@@ -141,9 +156,9 @@ function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Mul
  * data (`data/content/roles.ts`). Every step applies at once through an
  * action; the readout follows on the same render. Hooks: `[data-role]`,
  * `.role-count` (kept from WorkerAssignment), `[data-role-bar]`, `[data-upkeep]`,
- * `[data-net][data-trend]`, `[data-assigned]`, `[data-free]`, `.capacity-line`.
+ * `[data-net][data-trend]`, `[data-assigned]`, `[data-free]`, `.capacity-line`, `[data-outposts]`.
  */
-export function WorkersTab({ actions }: { actions: WorkersActions }) {
+export function WorkersTab({ actions, onOpenMap }: { actions: WorkersActions; onOpenMap?: () => void }) {
   // Session UI state: the step size survives tab switches, not reloads.
   const [multiplier, setMultiplier] = useState<Multiplier>(1);
   const roles = rolesForPhase(selectPhase.value as Phase);
@@ -153,6 +168,7 @@ export function WorkersTab({ actions }: { actions: WorkersActions }) {
       <UpkeepReadout />
       <AssignedLine />
       <CapacityLine />
+      <OutpostsLine onOpenMap={onOpenMap} />
       <MultiplierRow value={multiplier} onChange={setMultiplier} />
       <ul class="wrkr-roles">
         {roles.map((r) => (

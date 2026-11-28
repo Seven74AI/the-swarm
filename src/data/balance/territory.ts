@@ -23,9 +23,12 @@ export const territoryBalance = {
   /** What each terrain brings in, per posted worker a second (Story 6.3); empty brings nothing, a nest nothing until taken (Story 6.6). */
   yields: {
     [TileType.FOREST]: { resource: 'wood', perWorkerPerSec: 0.5 },
-    [TileType.MEADOW]: { resource: 'food', perWorkerPerSec: 0.5 },
+    // A meadow worker brings in what a gatherer does (Story 6.3): at 0.5 an outpost would barely feed itself.
+    [TileType.MEADOW]: { resource: 'food', perWorkerPerSec: 2 },
     [TileType.MOUNTAIN]: { resource: 'stone', perWorkerPerSec: 0.5 },
   } as Readonly<Partial<Record<TileType, { readonly resource: TerritoryResource; readonly perWorkerPerSec: number }>>>,
+  /** The most workers one outpost holds (Story 6.3). */
+  outpostCap: 25,
   /** The nest's tile on the 8×8 map: claimed with its neighbours revealed when Expansion opens. */
   home: { x: 3, y: 3 },
   /** A claim costs `floor(base × growth^(tilesOwned − 1))` of each, so the land gets dearer as it grows. */

@@ -44,6 +44,7 @@ export class MapSystem {
           type: this.pickWeightedType(rng),
           discovered: false,
           claimed: false,
+          posted: 0,
         });
       }
     }

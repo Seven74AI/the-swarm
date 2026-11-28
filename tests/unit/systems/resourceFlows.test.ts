@@ -33,6 +33,14 @@ describe('resourceFlows', () => {
     expect(resourceFlows(colony, 'nectar').from.join(' ')).toMatch(/FORAG/);
   });
 
+  it('names the outposts that bring a resource in, from Expansion on (Story 6.3)', () => {
+    const expansion = makeState({ phase: Phase.EXPANSION, resources: { workers: 30 } });
+    for (const id of ['food', 'wood', 'stone'] as const) {
+      expect(resourceFlows(expansion, id).from.join(' '), id).toMatch(/OUTPOSTS ON /);
+      expect(resourceFlows(colony, id).from.join(' '), id).not.toMatch(/OUTPOSTS/);
+    }
+  });
+
   it('always says something for every resource', () => {
     for (const id of ['eggs', 'larvae', 'workers', 'food', 'wood', 'stone', 'nectar', 'silk', 'chitin', 'venom', 'voidCrystals', 'antimatter', 'darkMatter', 'surveyData']) {
       expect(resourceFlows(colony, id).from.length, id).toBeGreaterThan(0);

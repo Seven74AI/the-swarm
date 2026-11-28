@@ -461,6 +461,37 @@ describe('expansion', () => {
     expect(after.territory.ownedTiles).toBeGreaterThan(before.territory.ownedTiles);
     expect(before.mapTiles[at(1, 0)].claimed).toBe(false);
   });
+
+  it('posts free workers to a claimed tile and calls them back, refusing what it cannot (Story 6.3)', () => {
+    const base = createInitialState();
+    const tiles = base.mapTiles.map((t) => ({ ...t, type: TileType.FOREST }));
+    const at = (x: number, y: number) => y * 8 + x;
+    tiles[at(0, 0)] = { ...tiles[at(0, 0)], discovered: true, claimed: true };
+    const before = given({ ...base, mapTiles: tiles, resources: { ...base.resources, workers: 4 } });
+
+    expectRefused(actions.postWorkers({ x: 1, y: 0 }, 1), 'locked', before);
+    expectRefused(actions.postWorkers({ x: 0, y: 0 }, 5), 'no_free_workers', before);
+    expectRefused(actions.postWorkers({ x: 0, y: 0 }, -1), 'none_assigned', before);
+
+    const after = expectApplied(actions.postWorkers({ x: 0, y: 0 }, 2), before);
+    expect(after.mapTiles[at(0, 0)].posted).toBe(2);
+    expect(before.mapTiles[at(0, 0)].posted ?? 0).toBe(0);
+    const back = expectApplied(actions.postWorkers({ x: 0, y: 0 }, -2), after);
+    expect(back.mapTiles[at(0, 0)].posted).toBe(0);
+  });
+
+  it('recruits no scout or warrior from workers posted to an outpost (Story 6.3)', () => {
+    const base = createInitialState();
+    const tiles = base.mapTiles.map((t, i) => (i === 0 ? { ...t, type: TileType.FOREST, discovered: true, claimed: true, posted: 3 } : t));
+    const before = given({
+      ...base,
+      mapTiles: tiles,
+      resources: { ...base.resources, workers: 3, food: 1e9 },
+      buildings: { ...base.buildings, barracks: { ...base.buildings.barracks, level: 5 } },
+    });
+    expectRefused(actions.recruitScout(), 'no_free_workers', before);
+    expectRefused(actions.recruitWarrior(), 'no_free_workers', before);
+  });
 });
 
 describe('space', () => {
