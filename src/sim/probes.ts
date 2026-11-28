@@ -1,3 +1,4 @@
+import { claimedCount } from '../systems/TerritorySystem';
 import { totalFinds } from '../systems/Finds';
 import type { GameState } from '../state/GameState';
 import { getNextAction, isCapacityCritical, isFoodCritical, isItemAffordable, itemKey, listItems } from '../systems/NextAction';
@@ -66,6 +67,8 @@ export interface CheckInRecord {
   /** The run's intruders and what they took so far, when the check-in ended (Story 9.23). */
   readonly intruders: number;
   readonly intruderHarm: number;
+  /** Tiles claimed when the check-in ended (Story 6.2). */
+  readonly tilesOwned: number;
 }
 
 /** Eggs laid since the previous sample (Story 3.9): `tapped` of the `laid` came from LAY EGG taps. */
@@ -171,6 +174,7 @@ interface OpenCheckIn {
   finds: number;
   intruders: number;
   intruderHarm: number;
+  tilesOwned: number;
 }
 
 /**
@@ -213,7 +217,7 @@ export class Probes {
     this.lastCheckIn = index;
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
-      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken,
+      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s),
     };
     this.critical(s);
   }
@@ -227,6 +231,7 @@ export class Probes {
     o.finds = totalFinds(s);
     o.intruders = s.intrusions.arrived;
     o.intruderHarm = s.intrusions.taken;
+    o.tilesOwned = claimedCount(s);
     if (!o.starving && isStarvingNow(s)) o.starving = true;
     if (s.phase !== o.phase) return;
     if (!o.foodCritical && isFoodCritical(s)) o.foodCritical = true;

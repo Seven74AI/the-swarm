@@ -1,130 +1,139 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
-import { TerritorySystem } from '../../src/systems/TerritorySystem';
-
 /**
- * TerritorySystem tests — behavior-focused.
- * Tests claim rules, adjacency logic, and bonus direction (not exact values).
+ * Story 6.2 (FR48, FR53): the surface can be claimed. Invariants only; values
+ * come from `data/balance/territory.ts`.
  */
-describe('TerritorySystem', () => {
-  let territory: TerritorySystem;
-  let state: GameState;
+import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
+import { TileType, createInitialState, createEmptyMap, type GameState } from '../../src/state/GameState';
+import { TerritorySystem, claim, claimRefusal, claimedCount, frontier, getClaimCost, settleHome } from '../../src/systems/TerritorySystem';
+import { MapSystem } from '../../src/systems/MapSystem';
+import { territoryBalance } from '../../src/data/balance/territory';
+import { Phase } from '../../src/phases/phases';
 
-  beforeEach(() => {
-    territory = new TerritorySystem();
-    state = createInitialState();
+const map = (seed: number): GameState => new MapSystem().generateMap({ ...createInitialState(), phase: Phase.EXPANSION }, seed);
+const rich = (s: GameState): GameState => ({ ...s, resources: { ...s.resources, food: 1e9, wood: 1e9 } });
+const home = territoryBalance.home.y * 8 + territoryBalance.home.x;
+
+describe('the map', () => {
+  it('createEmptyMap and MapSystem agree on the y*8+x index', () => {
+    const empty = createEmptyMap();
+    for (let i = 0; i < 64; i++) expect([empty[i].x, empty[i].y]).toEqual([i % 8, Math.floor(i / 8)]);
+    const s = map(3);
+    for (let i = 0; i < 64; i++) expect(new MapSystem().getTile(s, s.mapTiles[i].x, s.mapTiles[i].y)).toBe(s.mapTiles[i]);
   });
 
-  describe('isAdjacent', () => {
-    it('orthogonal tiles are adjacent', () => {
-      expect(territory.isAdjacent(0, 0, 0, 1)).toBe(true);
-      expect(territory.isAdjacent(0, 0, 1, 0)).toBe(true);
-    });
+  it('the same seed draws the same map', () => {
+    expect(map(11).mapTiles).toEqual(map(11).mapTiles);
+  });
+});
 
-    it('diagonal tiles are adjacent', () => {
-      expect(territory.isAdjacent(0, 0, 1, 1)).toBe(true);
-    });
-
-    it('same tile is not adjacent to itself', () => {
-      expect(territory.isAdjacent(0, 0, 0, 0)).toBe(false);
-    });
-
-    it('distant tiles are not adjacent', () => {
-      expect(territory.isAdjacent(0, 0, 2, 0)).toBe(false);
-    });
+describe('the home tile', () => {
+  it('property: in Expansion, the first settle claims home (never a nest) and reveals its neighbours, once', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10_000 }), (seed) => {
+        const s = settleHome(map(seed), true);
+        expect(claimedCount(s)).toBe(1);
+        expect(s.mapTiles[home].claimed).toBe(true);
+        expect(s.mapTiles[home].type).not.toBe(TileType.ENEMY_NEST);
+        expect(s.territory.ownedTiles).toBe(1);
+        expect(s.mapTiles.filter((t) => t.discovered).length).toBe(9);
+        expect(settleHome(s, true)).toBe(s);
+      }),
+      { numRuns: 50 },
+    );
   });
 
-  describe('claimTile', () => {
-    function setupHomeTile(): void {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.EMPTY, discovered: true, claimed: true };
-      state.territory.ownedTiles = 1;
+  it('not before Expansion, and not before the map is drawn', () => {
+    expect(settleHome(map(1), false)).toEqual(map(1));
+    const blank = { ...createInitialState(), phase: Phase.EXPANSION };
+    expect(settleHome(blank, true)).toBe(blank);
+  });
+});
+
+describe('claiming', () => {
+  it('a frontier tile is claimed for its price; its neighbours are revealed; the input is untouched', () => {
+    const s = rich(settleHome(map(5), true));
+    const t = frontier(s)[0];
+    expect(t).toBeDefined();
+    const before = structuredClone(s);
+    const cost = getClaimCost(s);
+    const after = claim(s, t.x, t.y);
+    expect(s).toEqual(before);
+    expect(after.mapTiles[t.y * 8 + t.x].claimed).toBe(true);
+    expect(after.resources.food).toBe(s.resources.food - cost.food);
+    expect(after.resources.wood).toBe(s.resources.wood - cost.wood);
+    expect(after.territory.ownedTiles).toBe(claimedCount(after));
+    expect(after.mapTiles.filter((x) => x.discovered).length).toBeGreaterThanOrEqual(s.mapTiles.filter((x) => x.discovered).length);
+  });
+
+  it('property: each claim costs more than the last, in whole food and wood', () => {
+    let s = rich(settleHome(map(9), true));
+    let last = getClaimCost(s);
+    for (let i = 0; i < 12; i++) {
+      const t = frontier(s)[0];
+      expect(t, `claim ${i + 1}`).toBeDefined();
+      s = claim(s, t.x, t.y);
+      const next = getClaimCost(s);
+      expect(Number.isInteger(next.food) && Number.isInteger(next.wood)).toBe(true);
+      expect(next.food).toBeGreaterThan(last.food);
+      last = next;
     }
-
-    it('can claim adjacent discovered tile', () => {
-      setupHomeTile();
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.FOREST, discovered: true, claimed: false };
-      expect(territory.claimTile(0, 1, state)).toBe(true);
-      expect(state.territory.ownedTiles).toBeGreaterThan(1);
-    });
-
-    it('cannot claim undiscovered tile', () => {
-      setupHomeTile();
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.FOREST, discovered: false, claimed: false };
-      expect(territory.claimTile(0, 1, state)).toBe(false);
-    });
-
-    it('cannot claim already claimed tile', () => {
-      setupHomeTile();
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.FOREST, discovered: true, claimed: true };
-      state.territory.ownedTiles = 2;
-      expect(territory.claimTile(0, 1, state)).toBe(false);
-    });
-
-    it('cannot claim non-adjacent tile', () => {
-      setupHomeTile();
-      state.mapTiles[9] = { x: 1, y: 1, type: TileType.FOREST, discovered: true, claimed: false };
-      state.mapTiles[18] = { x: 2, y: 2, type: TileType.MEADOW, discovered: true, claimed: false };
-      expect(territory.claimTile(2, 2, state)).toBe(false);
-    });
-
-    it('ownedTiles increments on successful claim', () => {
-      setupHomeTile();
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.FOREST, discovered: true, claimed: false };
-      const before = state.territory.ownedTiles;
-      territory.claimTile(0, 1, state);
-      expect(state.territory.ownedTiles).toBeGreaterThan(before);
-    });
   });
 
-  describe('getBonuses', () => {
-    it('returns zero bonuses when no tiles claimed', () => {
-      const bonuses = territory.getBonuses(state);
-      expect(bonuses.wood).toBe(0);
-      expect(bonuses.stone).toBe(0);
-      expect(bonuses.nectar).toBe(0);
-    });
+  it('refusals explain themselves: hidden, already owned, not adjacent, too dear, a nest', () => {
+    const base = rich(settleHome(map(5), true));
+    const hidden = base.mapTiles.find((t) => !t.discovered)!;
+    expect(claimRefusal(base, hidden.x, hidden.y)).toBe('hidden');
+    expect(claimRefusal(base, territoryBalance.home.x, territoryBalance.home.y)).toBe('already_owned');
+    // A corner tile two or more away from home, revealed: not next to the land.
+    const corner = base.mapTiles[0];
+    expect(Math.max(Math.abs(corner.x - territoryBalance.home.x), Math.abs(corner.y - territoryBalance.home.y))).toBeGreaterThan(1);
+    const far = { ...base, mapTiles: base.mapTiles.map((t, i) => (i === 0 ? { ...t, discovered: true, type: TileType.FOREST } : t)) };
+    expect(claimRefusal(far, corner.x, corner.y)).toBe('not_adjacent');
+    const t = frontier(base)[0];
+    expect(claimRefusal({ ...base, resources: { ...base.resources, food: 0 } }, t.x, t.y)).toBe('cannot_afford');
+    const nest = { ...base, mapTiles: base.mapTiles.map((x, i) => (i === t.y * 8 + t.x ? { ...x, type: TileType.ENEMY_NEST } : x)) };
+    expect(claimRefusal(nest, t.x, t.y)).toBe('locked');
+  });
+});
 
-    it('claimed FOREST tiles produce wood bonus (#8 fix)', () => {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.FOREST, discovered: true, claimed: true };
-      state.territory.ownedTiles = 1;
-      const bonuses = territory.getBonuses(state);
-      // FOREST now produces wood, not food
-      expect(bonuses.wood).toBeGreaterThan(0);
-    });
+describe('territory income', () => {
+  it('none until outposts: the every-worker bonus is gone', () => {
+    let s = rich(settleHome(map(5), true));
+    for (const t of frontier(s).slice(0, 4)) s = claim(s, t.x, t.y);
+    expect(new TerritorySystem().getBonuses({ ...s, resources: { ...s.resources, workers: 1500 } })).toEqual({ food: 0, stone: 0, nectar: 0, wood: 0 });
+  });
 
-    it('multiple tiles of same type accumulate', () => {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.MOUNTAIN, discovered: true, claimed: true };
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.MOUNTAIN, discovered: true, claimed: true };
-      state.territory.ownedTiles = 2;
-      const bonuses = territory.getBonuses(state);
-      expect(bonuses.stone).toBeGreaterThan(0);
-    });
+  it('the yields are data: forest wood, meadow food, mountain stone; bare ground and nests nothing', () => {
+    expect(territoryBalance.yields[TileType.FOREST]?.resource).toBe('wood');
+    expect(territoryBalance.yields[TileType.MEADOW]?.resource).toBe('food');
+    expect(territoryBalance.yields[TileType.MOUNTAIN]?.resource).toBe('stone');
+    expect(territoryBalance.yields[TileType.EMPTY]).toBeUndefined();
+    expect(territoryBalance.yields[TileType.ENEMY_NEST]).toBeUndefined();
+  });
+});
 
-    it('unclaimed tiles contribute nothing', () => {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.FOREST, discovered: true, claimed: true };
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.FOREST, discovered: true, claimed: false };
-      state.territory.ownedTiles = 1;
-      const bonuses = territory.getBonuses(state);
-      // Only the claimed tile's bonus counts
-      expect(bonuses.wood).toBeGreaterThan(0);
-    });
+describe('a save already in Expansion (Story 6.2)', () => {
+  it('gets its home tile from the next tick, whatever its map held', async () => {
+    const { processTick } = await import('../../src/engine/processTick');
+    const { ResourceSystem } = await import('../../src/systems/ResourceSystem');
+    const { SoldierSystem } = await import('../../src/systems/SoldierSystem');
+    const { EventBus } = await import('../../src/engine/EventBus');
+    const bus = new EventBus();
+    const loaded = { ...createInitialState(), phase: Phase.EXPANSION };
+    const after = processTick(loaded, new ResourceSystem(bus), new SoldierSystem(bus), new MapSystem(), new TerritorySystem(), bus, 0.05);
+    expect(claimedCount(after)).toBe(1);
+    expect(after.mapTiles[home].claimed).toBe(true);
+    const combat = processTick({ ...createInitialState(), phase: Phase.COMBAT }, new ResourceSystem(bus), new SoldierSystem(bus), new MapSystem(), new TerritorySystem(), bus, 0.05);
+    expect(claimedCount(combat)).toBe(0);
+  });
+});
 
-    it('different tile types produce different resources', () => {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.MOUNTAIN, discovered: true, claimed: true };
-      state.mapTiles[8] = { x: 0, y: 1, type: TileType.MEADOW, discovered: true, claimed: true };
-      state.territory.ownedTiles = 2;
-      const bonuses = territory.getBonuses(state);
-      expect(bonuses.stone).toBeGreaterThan(0);
-      expect(bonuses.nectar).toBeGreaterThan(0);
-    });
-
-    it('EMPTY tiles give no bonuses', () => {
-      state.mapTiles[0] = { x: 0, y: 0, type: TileType.EMPTY, discovered: true, claimed: true };
-      state.territory.ownedTiles = 1;
-      const bonuses = territory.getBonuses(state);
-      expect(bonuses.wood).toBe(0);
-      expect(bonuses.stone).toBe(0);
-      expect(bonuses.nectar).toBe(0);
-    });
+describe('the v47 migration (Story 6.2)', () => {
+  it('sets ownedTiles to the claimed count of the map', async () => {
+    const { migrateSave } = await import('../../src/persistence/migrations');
+    const s = settleHome(map(2), true);
+    const old = { version: 46, timestamp: 0, playTimeMs: 0, gameState: { ...s, territory: { ...s.territory, ownedTiles: 9 } } };
+    expect(migrateSave(old, 46, 47).gameState.territory.ownedTiles).toBe(claimedCount(s));
   });
 });

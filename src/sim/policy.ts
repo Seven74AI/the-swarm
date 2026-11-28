@@ -3,6 +3,8 @@ import { crowdedPercent, crowdingBites } from '../systems/Crowding';
 import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { getFoodLimit } from '../systems/FoodLimit';
+import { claimRefusal, frontier, getClaimCost } from '../systems/TerritorySystem';
+import { TileType } from '../state/GameState';
 import { Phase } from '../phases/phases';
 import { conditionMet, goalFor } from '../state/queries';
 import { getNextAction, isCapacityCritical, isFoodCritical, type ActionIntent } from '../systems/NextAction';
@@ -48,7 +50,9 @@ export type SimMove =
   /** A target row's `[AUTO]` (`actions.setAutomation`). */
   | { readonly kind: 'setAutomation'; readonly verb: AutomationVerb; readonly on: boolean }
   /** One room's job (`actions.setRoomJob`, Story 9.14). */
-  | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot };
+  | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot }
+  /** Claim a map tile (`actions.claimTile`, Story 6.2). */
+  | { readonly kind: 'claimTile'; readonly x: number; readonly y: number };
 
 /** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
 export type SimRhythm = 'off' | 'cap';
@@ -253,6 +257,22 @@ export function wantsGalleryFromLarder(s: GameState, turn: PolicyTurn): boolean 
   return roomJobRefusal(s, 'larder', 'gallery') === null;
 }
 
+/** The terrains worth claiming first (Story 6.2): the ones that will bring something in, then bare ground to reach further. */
+const CLAIM_ORDER: readonly TileType[] = [TileType.MEADOW, TileType.FOREST, TileType.MOUNTAIN, TileType.EMPTY];
+
+/** The frontier tile the simulated player claims now (Story 6.2): the best terrain it can afford, or null. */
+export function tileToClaim(s: GameState): { readonly x: number; readonly y: number } | null {
+  // A reserve: never spend more than half the food on land that brings nothing until it is worked.
+  const cost = getClaimCost(s);
+  if (s.resources.food < 2 * cost.food || s.resources.wood < 2 * cost.wood) return null;
+  const open = frontier(s).filter((t) => claimRefusal(s, t.x, t.y) === null);
+  for (const type of CLAIM_ORDER) {
+    const t = open.find((x) => x.type === type);
+    if (t) return { x: t.x, y: t.y };
+  }
+  return null;
+}
+
 /**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
@@ -272,6 +292,8 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
   if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
   if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
+  const claimAt = tileToClaim(s);
+  if (claimAt) moves.push({ kind: 'claimTile', x: claimAt.x, y: claimAt.y });
   const larderFrom = wantsLarder(s, turn);
   if (larderFrom) moves.push({ kind: 'setRoomJob', from: larderFrom, to: 'larder' });
   else if (wantsGalleryFromLarder(s, turn)) moves.push({ kind: 'setRoomJob', from: 'larder', to: 'gallery' });

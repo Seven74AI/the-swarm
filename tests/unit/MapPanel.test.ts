@@ -56,8 +56,8 @@ describe('MapPanel', () => {
       expect(() => panel.update()).not.toThrow();
     });
 
-    it('updates territory count in summary', () => {
-      state.territory.ownedTiles = 5;
+    it('updates territory count in summary, from the claimed tiles (Story 6.2)', () => {
+      state.mapTiles = state.mapTiles.map((tile, i) => (i < 5 ? { ...tile, claimed: true } : tile));
       const el = panel.getElement();
       panel.update();
       const summary = el.querySelector('.map-summary');

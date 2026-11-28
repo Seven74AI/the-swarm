@@ -39,6 +39,8 @@ export const REFUSAL_REASONS = [
   'unknown_id',
   'unavailable',
   'starving',
+  /** Story 6.2: the tile hasn't been revealed. */
+  'hidden',
 ] as const;
 
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];

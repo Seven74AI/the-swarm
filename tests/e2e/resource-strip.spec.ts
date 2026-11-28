@@ -7,8 +7,8 @@ import { test, expect, type Page } from '@playwright/test';
 /** Helper: build a minimal game state with a specific phase */
 function makeGameState(phase: string) {
   const tiles = [];
-  for (let x = 0; x < 8; x++) {
-    for (let y = 0; y < 8; y++) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
       tiles.push({ x, y, type: 'empty', discovered: false, claimed: false });
     }
   }

@@ -15,8 +15,8 @@ import { goalTarget } from './helpers/guards';
 function makeSaveData(overrides?: Record<string, unknown>) {
   // Create an 8×8 empty map grid
   const mapTiles: Array<{ x: number; y: number; type: string; discovered: boolean; claimed: boolean }> = [];
-  for (let x = 0; x < 8; x++) {
-    for (let y = 0; y < 8; y++) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
       mapTiles.push({ x, y, type: 'empty', discovered: false, claimed: false });
     }
   }

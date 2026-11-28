@@ -1034,6 +1034,19 @@ function migrateV45toV46(data: SaveData): SaveData {
   return { ...data, version: 46, gameState: { ...gs, lifetime: { ...lifetime, tipsSeen: [...seen] } } as unknown as GameState };
 }
 
+/**
+ * v46 → v47 (Story 6.2): `territory.ownedTiles` becomes the claimed count of
+ * the map (expeditions used to bump it on their own). The home tile itself
+ * is settled by the tick once the map is drawn, for any save in Expansion.
+ */
+function migrateV46toV47(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const tiles = Array.isArray(gs.mapTiles) ? (gs.mapTiles as { claimed?: unknown }[]) : [];
+  const territory = (gs.territory ?? {}) as Record<string, unknown>;
+  const ownedTiles = tiles.filter((t) => t && t.claimed === true).length;
+  return { ...data, version: 47, gameState: { ...gs, territory: { ...territory, ownedTiles } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1080,6 +1093,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   43: migrateV43toV44,
   44: migrateV44toV45,
   45: migrateV45toV46,
+  46: migrateV46toV47,
 };
 
 /**

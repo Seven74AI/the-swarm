@@ -31,7 +31,8 @@ function expansionSave(): string {
   const gameState = {
     ...base,
     phase: 'expansion',
-    resources: { ...base.resources, workers: 60, food: 5_000, nestCapacity: 100, wood: 500, stone: 500, nectar: 100 },
+    // Story 6.2: a claim costs food and wood, so the seed holds plenty of both.
+    resources: { ...base.resources, workers: 60, food: 1_000_000, nestCapacity: 100, wood: 1_000_000, stone: 500, nectar: 100 },
     soldiers: { scouts: 5, warriors: 3, totalKilled: 0 },
     battlesWon: 5,
     mapTiles,

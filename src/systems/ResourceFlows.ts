@@ -23,9 +23,10 @@ function sources(): Readonly<Record<string, readonly string[]>> {
     larvae: ['EGGS THAT HATCH'],
     workers: ['LARVAE THAT MATURE, OR FED INTO A FREE ROOM'],
     food: [...yes(roleBalance.gatherFoodPerSec, 'GATHERERS'), ...yes(roleBalance.idleFoodPerSec, 'IDLE WORKERS')],
-    wood: [...yes(roleBalance.gatherWoodPerSec, 'GATHERERS'), 'FOREST TERRITORY'],
-    stone: [...yes(roleBalance.digStonePerSec, 'DIGGERS'), ...yes(digBalance.pointsPerStone, 'DIG PRESSES'), 'MOUNTAIN TERRITORY'],
-    nectar: [...yes(roleBalance.forageNectarPerSec, 'FORAGERS'), 'MEADOW TERRITORY'],
+    // Story 6.2: claimed land brings in nothing by itself; outposts (Story 6.3) list it again.
+    wood: [...yes(roleBalance.gatherWoodPerSec, 'GATHERERS')],
+    stone: [...yes(roleBalance.digStonePerSec, 'DIGGERS'), ...yes(digBalance.pointsPerStone, 'DIG PRESSES')],
+    nectar: [...yes(roleBalance.forageNectarPerSec, 'FORAGERS')],
     silk: ['BATTLE LOOT'],
     chitin: ['BATTLE LOOT', 'THE MIDDEN'],
     venom: ['BATTLE LOOT'],

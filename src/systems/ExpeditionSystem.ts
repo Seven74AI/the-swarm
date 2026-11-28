@@ -207,12 +207,11 @@ function addLoot(
   };
 }
 
-function discoverTiles(state: GameState, count: number): GameState {
-  return {
-    ...state,
-    territory: {
-      ...state.territory,
-      ownedTiles: state.territory.ownedTiles + count,
-    },
-  };
+/**
+ * Story 6.2: `territory.ownedTiles` is the claimed count and only claims
+ * change it, so an expedition no longer bumps it. Story 6.5 makes an
+ * expedition reveal the real tiles around its target.
+ */
+function discoverTiles(state: GameState, _count: number): GameState {
+  return state;
 }

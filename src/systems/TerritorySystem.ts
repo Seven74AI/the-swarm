@@ -1,11 +1,8 @@
-import { TileType, type GameState } from '../state/GameState';
+import { TileType, type GameState, type Tile } from '../state/GameState';
+import { territoryBalance } from '../data/balance/territory';
+import type { RefusalReason } from '../actions/result';
 
-/** Bonus multipliers: per-worker bonus per claimed tile of each resource type. */
-const BONUS_PER_TILE: Record<string, number> = {
-  [TileType.FOREST]: 0.5,  // +0.5 wood/tick per worker
-  [TileType.MOUNTAIN]: 0.5, // +0.5 stone/tick per worker
-  [TileType.MEADOW]: 0.5,   // +0.5 nectar/tick per worker
-};
+const GRID = 8;
 
 export interface TerritoryBonuses {
   food: number;
@@ -14,98 +11,107 @@ export interface TerritoryBonuses {
   wood: number;
 }
 
+/** No territory income (Story 6.2: until outposts, Story 6.3, claimed land brings in nothing by itself). */
+const NO_BONUSES: TerritoryBonuses = Object.freeze({ food: 0, stone: 0, nectar: 0, wood: 0 });
+
+/** The tiles claimed: `territory.ownedTiles` is this count, never kept on its own (Story 6.2). */
+export function claimedCount(s: GameState): number {
+  return s.mapTiles.filter((t) => t.claimed).length;
+}
+
+/** The tiles around (x, y), 8-directional, inside the map. */
+function neighbours(x: number, y: number): number[] {
+  const out: number[] = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) out.push(ny * GRID + nx);
+    }
+  }
+  return out;
+}
+
+/** The map with `index` claimed and its neighbours revealed. */
+function claimAt(tiles: readonly Tile[], index: number): Tile[] {
+  const next = [...tiles];
+  next[index] = { ...next[index], claimed: true, discovered: true };
+  for (const n of neighbours(next[index].x, next[index].y)) if (!next[n].discovered) next[n] = { ...next[n], discovered: true };
+  return next;
+}
+
 /**
- * TerritorySystem handles tile claiming and zone bonus calculation.
- * Pure logic — no DOM access.
+ * Expansion's starting ground (Story 6.2): once the map is drawn, a colony in
+ * Expansion or later with no claimed tile gets its home tile claimed (bare
+ * ground if the draw put a nest there) and its neighbours revealed. Runs from
+ * the tick, so a save loaded at any point gets it once. Unchanged otherwise.
+ */
+export function settleHome(s: GameState, inExpansion: boolean): GameState {
+  if (!inExpansion || s.mapTiles.length !== GRID * GRID || s.mapTiles.some((t) => t.claimed)) return s;
+  if (s.mapTiles.every((t) => t.type === TileType.EMPTY && !t.discovered)) return s;
+  const index = territoryBalance.home.y * GRID + territoryBalance.home.x;
+  const home = s.mapTiles[index];
+  const tiles = claimAt(home.type === TileType.ENEMY_NEST ? s.mapTiles.map((t, i) => (i === index ? { ...t, type: TileType.EMPTY } : t)) : s.mapTiles, index);
+  return { ...s, mapTiles: tiles, territory: { ...s.territory, ownedTiles: 1 } };
+}
+
+/** What the next claim costs: it rises with the tiles owned (Story 6.2). */
+export function getClaimCost(s: GameState): { readonly food: number; readonly wood: number } {
+  const owned = Math.max(1, claimedCount(s));
+  const k = territoryBalance.claim.growth ** (owned - 1);
+  return { food: Math.floor(territoryBalance.claim.food * k), wood: Math.floor(territoryBalance.claim.wood * k) };
+}
+
+export type ClaimRefusal = Extract<RefusalReason, 'locked' | 'hidden' | 'already_owned' | 'not_adjacent' | 'cannot_afford'>;
+
+/** Why (x, y) can't be claimed now, or null. */
+export function claimRefusal(s: GameState, x: number, y: number): ClaimRefusal | null {
+  if (x < 0 || x >= GRID || y < 0 || y >= GRID) return 'locked';
+  const tile = s.mapTiles[y * GRID + x];
+  if (!tile) return 'locked';
+  if (!tile.discovered) return 'hidden';
+  if (tile.claimed) return 'already_owned';
+  // An enemy nest is taken by a raid (Story 6.6), never claimed.
+  if (tile.type === TileType.ENEMY_NEST) return 'locked';
+  if (!neighbours(x, y).some((n) => s.mapTiles[n].claimed)) return 'not_adjacent';
+  const cost = getClaimCost(s);
+  if (s.resources.food < cost.food || s.resources.wood < cost.wood) return 'cannot_afford';
+  return null;
+}
+
+/** Claim (x, y): the price paid, the tile claimed, its neighbours revealed. One spread write; unchanged when refused. */
+export function claim(s: GameState, x: number, y: number): GameState {
+  if (claimRefusal(s, x, y) !== null) return s;
+  const cost = getClaimCost(s);
+  const tiles = claimAt(s.mapTiles, y * GRID + x);
+  return {
+    ...s,
+    mapTiles: tiles,
+    resources: { ...s.resources, food: s.resources.food - cost.food, wood: s.resources.wood - cost.wood },
+    territory: { ...s.territory, ownedTiles: tiles.filter((t) => t.claimed).length },
+  };
+}
+
+/** The tiles a claim could take now: revealed, unclaimed, not a nest, next to the land (whatever the price). */
+export function frontier(s: GameState): Tile[] {
+  return s.mapTiles.filter((t) => t.discovered && !t.claimed && t.type !== TileType.ENEMY_NEST && neighbours(t.x, t.y).some((n) => s.mapTiles[n].claimed));
+}
+
+/**
+ * TerritorySystem: territory income. Pure logic, no DOM. Story 6.2 removed
+ * the old "every worker × every claimed tile" bonus; outposts (Story 6.3)
+ * bring the land's income back, from the workers posted to it.
  */
 export class TerritorySystem {
-  /**
-   * Check if two tiles are adjacent (8-directional: orthogonal + diagonal).
-   */
+  /** Check if two tiles are adjacent (8-directional: orthogonal + diagonal). */
   isAdjacent(x1: number, y1: number, x2: number, y2: number): boolean {
     if (x1 === x2 && y1 === y2) return false;
-    const dx = Math.abs(x1 - x2);
-    const dy = Math.abs(y1 - y2);
-    return dx <= 1 && dy <= 1;
+    return Math.abs(x1 - x2) <= 1 && Math.abs(y1 - y2) <= 1;
   }
 
-  /**
-   * Claim a tile at (x, y). The tile must be:
-   * 1. Within bounds (0–7)
-   * 2. Discovered
-   * 3. Not already claimed
-   * 4. Adjacent to at least one already-owned tile
-   *
-   * Returns true if the claim succeeded, false otherwise.
-   */
-  claimTile(x: number, y: number, state: GameState): boolean {
-    const GRID = 8;
-
-    if (x < 0 || x >= GRID || y < 0 || y >= GRID) {
-      return false;
-    }
-
-    const index = y * GRID + x;
-    const tile = state.mapTiles[index];
-    if (!tile) return false;
-    if (!tile.discovered) return false;
-    if (tile.claimed) return false;
-
-    // Check adjacency to owned territory
-    let hasAdjacentOwned = false;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (dx === 0 && dy === 0) continue;
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) {
-          const neighbor = state.mapTiles[ny * GRID + nx];
-          if (neighbor.claimed) {
-            hasAdjacentOwned = true;
-            break;
-          }
-        }
-      }
-      if (hasAdjacentOwned) break;
-    }
-
-    if (!hasAdjacentOwned) return false;
-
-    // Claim it
-    state.mapTiles[index] = { ...tile, claimed: true };
-    state.territory.ownedTiles++;
-
-    return true;
-  }
-
-  /**
-   * Calculate territory bonuses from all claimed tiles.
-   * Returns per-worker multipliers: FOREST → food, MOUNTAIN → stone, MEADOW → nectar.
-   */
-  getBonuses(state: GameState): TerritoryBonuses {
-    let food = 0;
-    let stone = 0;
-    let nectar = 0;
-    let wood = 0;
-
-    for (const tile of state.mapTiles) {
-      if (!tile.claimed) continue;
-      const bonus = BONUS_PER_TILE[tile.type];
-      if (!bonus) continue;
-
-      switch (tile.type) {
-        case TileType.FOREST:
-          wood += bonus;
-          break;
-        case TileType.MOUNTAIN:
-          stone += bonus;
-          break;
-        case TileType.MEADOW:
-          nectar += bonus;
-          break;
-      }
-    }
-
-    return { food, stone, nectar, wood };
+  /** Territory income, per worker (the shape `computeResourceRates` reads): none until outposts (Story 6.3). */
+  getBonuses(_state: GameState): TerritoryBonuses {
+    return NO_BONUSES;
   }
 }

@@ -156,6 +156,13 @@ export function intrudersPerDay(checkIns: readonly CheckInRecord[]): { readonly 
   return n.map(({ day, added }, i) => ({ day, intruders: added, harm: h[i]?.added ?? 0 }));
 }
 
+/** Tiles claimed at the end of each day with check-ins (Story 6.2). Pure. */
+export function tilesPerDay(checkIns: readonly CheckInRecord[]): { readonly day: number; readonly tiles: number }[] {
+  const out = new Map<number, number>();
+  for (const c of checkIns) out.set(Math.floor(c.startMs / DAY_MS) + 1, c.tilesOwned);
+  return [...out.entries()].map(([day, tiles]) => ({ day, tiles }));
+}
+
 /** Batch 3's flavour verdicts (Story 9.28). */
 export interface FlavourReport {
   readonly finds: GateVerdict;
@@ -455,6 +462,8 @@ export interface PacingReport {
   readonly intruders: readonly { readonly day: number; readonly intruders: number; readonly harm: number }[];
   /** Batch 3's bounds (Story 9.28). */
   readonly flavour: FlavourReport;
+  /** Tiles claimed at the end of each day that has check-ins (Story 6.2). */
+  readonly tiles: readonly { readonly day: number; readonly tiles: number }[];
   /** The three first-week gates (Story 9.1). */
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
@@ -616,6 +625,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     foodLost: foodLostPerDay(probes.checkIns),
     finds: findsPerDay(probes.checkIns),
     intruders: intrudersPerDay(probes.checkIns),
+    tiles: tilesPerDay(probes.checkIns),
     flavour: flavourReport(findsPerDay(probes.checkIns), intrudersPerDay(probes.checkIns), probes.stoneSinks, targets.flavour, findsPerDay(probes.checkIns).length),
     gates: firstWeekGates(probes, spans, { atMs: result.elapsedMs }, targets.gates),
   };
@@ -766,6 +776,7 @@ export function formatPacingReport(r: PacingReport): string {
     `Intruders per day, and what they took (Story 9.23): ${r.intruders.map((d) => `day ${d.day} ${d.intruders} (${formatFull(d.harm)})`).join(', ') || 'none'}`,
     `  Finds every day of days ${t.flavour.fromDay}–${t.flavour.toDay} (${t.flavour.findsPerDay.min}–${t.flavour.findsPerDay.max} a day): ${GATE[r.flavour.finds]}`,
     `  Intruders every day of days ${t.flavour.fromDay}–${t.flavour.toDay} (${t.flavour.intrudersPerDay.min}–${t.flavour.intrudersPerDay.max} a day): ${GATE[r.flavour.intruders]}`,
+    `Tiles claimed by day (Story 6.2): ${r.tiles.filter((d) => d.tiles > 0).filter((d, i, xs) => i === 0 || d.tiles !== xs[i - 1].tiles).map((d) => `day ${d.day} ${d.tiles}`).join(', ') || 'none'}`,
     `Stone sinks (Story 9.28): ${r.flavour.sinks.map((s) => `${s.sink} ${s.count} (${formatFull(s.stone)} stone, first on ${s.firstDay === null ? 'never' : `day ${s.firstDay}`})`).join(', ')}`,
     `  Each bought by day ${t.flavour.sinksByDay}: ${GATE[r.flavour.sinksVerdict]}`,
     combatMomentsLine(r),

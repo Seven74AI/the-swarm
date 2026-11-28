@@ -449,9 +449,10 @@ describe('expansion', () => {
     tiles[at(0, 0)] = { ...tiles[at(0, 0)], discovered: true, claimed: true };
     tiles[at(1, 0)] = { ...tiles[at(1, 0)], discovered: true };
     tiles[at(5, 5)] = { ...tiles[at(5, 5)], discovered: true };
-    const before = given({ ...base, mapTiles: tiles });
+    // Story 6.2: a claim costs food and wood.
+    const before = given({ ...base, mapTiles: tiles, resources: { ...base.resources, food: 1e9, wood: 1e9 } });
 
-    expectRefused(actions.claimTile(2, 2), 'locked', before);
+    expectRefused(actions.claimTile(2, 2), 'hidden', before);
     expectRefused(actions.claimTile(5, 5), 'not_adjacent', before);
     expectRefused(actions.claimTile(0, 0), 'already_owned', before);
 

@@ -16,8 +16,8 @@ function createEmptyMapTiles(): Array<{
   const tiles: Array<{
     x: number; y: number; type: string; discovered: boolean; claimed: boolean;
   }> = [];
-  for (let x = 0; x < 8; x++) {
-    for (let y = 0; y < 8; y++) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
       tiles.push({ x, y, type: 'empty', discovered: false, claimed: false });
     }
   }
