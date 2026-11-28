@@ -3,12 +3,13 @@ import { crowdedPercent, crowdingBites } from '../systems/Crowding';
 import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { getFoodLimit } from '../systems/FoodLimit';
-import { claimRefusal, frontier, getClaimCost, post, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { claimRefusal, frontier, getClaimCost, outpostCapOf, post, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance } from '../data/balance/territory';
 import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { MAX_ACTIVE_EXPEDITIONS, distanceToLand } from '../systems/ExpeditionSystem';
+import { nestEnemy, raidableNests } from '../systems/Raids';
 import { recruitmentBalance } from '../data/balance/recruitment';
 import { simBalance } from '../data/balance/sim';
 import { conditionMet, goalFor } from '../state/queries';
@@ -58,6 +59,8 @@ export type SimMove =
   | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot }
   /** Claim a map tile (`actions.claimTile`, Story 6.2). */
   | { readonly kind: 'claimTile'; readonly x: number; readonly y: number }
+  /** Raid an enemy nest (`actions.raidNest`, Story 6.6). */
+  | { readonly kind: 'raidNest'; readonly x: number; readonly y: number }
   /** Recruit a scout (`actions.recruitScout`, Story 6.5: expeditions need one). */
   | { readonly kind: 'recruitScout' }
   /** Send a party to a tile (`actions.startExpedition`, Story 6.5). */
@@ -298,7 +301,7 @@ export function outpostToPost(s: GameState): { readonly x: number; readonly y: n
   const stock = (t: (typeof open)[number]) => s.resources[territoryBalance.yields[t.type]!.resource];
   const territory = new TerritorySystem();
   for (const t of [...open].sort((a, b) => stock(a) - stock(b))) {
-    let n = Math.min(free, territoryBalance.outpostCap - postedOn(t));
+    let n = Math.min(free, outpostCapOf(t.type) - postedOn(t));
     const food = territoryBalance.yields[t.type]!.resource === 'food';
     while (n > 0 && !food) {
       const next = post(s, t.x, t.y, n);
@@ -346,6 +349,20 @@ export function expeditionMoves(s: GameState): SimMove[] {
 }
 
 /**
+ * Raids (Story 6.6): the first nest a raid could take whose matchup favours
+ * the army (`assessMatchup`, as Combat reads the enemy card). Never a fight
+ * the read calls even or dangerous.
+ */
+export function raidMoves(s: GameState): SimMove[] {
+  if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
+  for (const i of raidableNests(s)) {
+    const e = nestEnemy(s, i);
+    if (assessMatchup(s, scaleEnemy(getEnemyDef(e.type), e.level)) === 'favoured') return [{ kind: 'raidNest', x: i % 8, y: Math.floor(i / 8) }];
+  }
+  return [];
+}
+
+/**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
  */
@@ -364,6 +381,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
   if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
   if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
+  moves.push(...raidMoves(s));
   moves.push(...expeditionMoves(s));
   const claimAt = tileToClaim(s);
   if (claimAt) moves.push({ kind: 'claimTile', x: claimAt.x, y: claimAt.y });

@@ -4,6 +4,8 @@ import { expeditionRefusal, launchExpedition } from '../systems/ExpeditionSystem
 
 const GRID = 8;
 import { claim, claimRefusal, post, postRefusal } from '../systems/TerritorySystem';
+import { nestEnemy, raidRefusal, takeNest } from '../systems/Raids';
+import type { BattleResult } from '../systems/BattleSystem';
 
 /**
  * Send scouts and warriors to the tile at `tile` (Story 6.5, FR48): a hidden
@@ -47,4 +49,25 @@ export function postWorkers(deps: ActionDeps, tile: { readonly x: number; readon
   const why = postRefusal(s, tile.x, tile.y, delta);
   if (why) return refuse(why);
   return commit(deps, s, post(s, tile.x, tile.y, delta));
+}
+
+/**
+ * Raid the enemy nest at `tile` with the combat soldiers (Story 6.6, FR48): a
+ * battle through the battle system against the nest's enemy, at its raid
+ * level. Losses cost soldiers as in Combat; a won raid claims the tile with
+ * its stores. Refusals: `locked` (off the map, or the rival queen's nest
+ * while a nest next to it stands), `hidden`, `unavailable` (not a nest),
+ * `already_owned`, `not_adjacent`, `no_soldiers`.
+ */
+export function raidNest(deps: ActionDeps, tile: { readonly x: number; readonly y: number }): ActionResult<BattleResult> {
+  const s = current(deps);
+  const inMap = tile.x >= 0 && tile.x < GRID && tile.y >= 0 && tile.y < GRID;
+  const index = inMap ? tile.y * GRID + tile.x : -1;
+  const why = raidRefusal(s, index);
+  if (why) return refuse(why);
+  const enemy = nestEnemy(s, index);
+  deps.bus.emit('battle_engage', { enemyType: enemy.type });
+  const { newState, result } = deps.battleSystem.resolveBattle(s, enemy.type, undefined, enemy.level);
+  const r = commit(deps, s, result.victory ? takeNest(newState, index) : newState);
+  return r.ok ? { ok: true, value: result } : r;
 }

@@ -3,7 +3,7 @@ import { Sep } from '../primitives/Deco';
 import { selectTilePeek } from '../../state/selectors';
 import { MAP_COPY, TERRAIN_NAMES } from '../../data/content/territory';
 import type { TileType } from '../../state/GameState';
-import { TILE_ACTIONS, type TileActions } from '../front/tileActions';
+import { TILE_ACTIONS, type OnRaid, type TileActions } from '../front/tileActions';
 
 /** A tile's name in the peek and on its button: `FOREST 5,4`, `UNKNOWN 1,2` (coordinates from 1). */
 export function tileName(type: string | null, x: number, y: number): string {
@@ -17,7 +17,7 @@ export function tileName(type: string | null, x: number, y: number): string {
  * tile replaces it. Hooks: `[data-tile-peek="<index>"]`, `[data-tile-fact="state|yield|risk"]`,
  * `[data-tile-action="<id>"]`.
  */
-export function TilePeekSheet({ index, actions }: { index: number; actions: TileActions }) {
+export function TilePeekSheet({ index, actions, onRaid }: { index: number; actions: TileActions; onRaid?: OnRaid }) {
   const p = selectTilePeek(index).value;
   const state = p.state === 'claimed' && p.outpost && p.outpost.posted > 0 ? `${MAP_COPY.states.claimed}, ${p.outpost.posted} POSTED` : MAP_COPY.states[p.state];
   return (
@@ -34,7 +34,7 @@ export function TilePeekSheet({ index, actions }: { index: number; actions: Tile
       <ul class="tile-peek__actions">
         {TILE_ACTIONS.filter((a) => a.applies(p)).map((a) => (
           <li key={a.id} data-tile-action={a.id}>
-            {a.render(p, actions)}
+            {a.render(p, actions, onRaid)}
           </li>
         ))}
       </ul>

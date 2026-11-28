@@ -39,6 +39,7 @@ import { CombatLog, EnemyCard, MutationsSection, SoldiersSection, WarPrimary } f
 import type { WarSession } from './war/warSession';
 import { MapSegment, StarsSegment } from './front/FrontSegments';
 import { MapPrimary } from './front/ExpeditionsSection';
+import { openBattleSummary } from './sheets/BattleSummarySheet';
 import { ChronicleLog } from './log/ChronicleLog';
 import { LifetimeStats } from './log/LifetimeStats';
 import { LogSettingsEntry } from './log/LogSettingsEntry';
@@ -242,7 +243,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
         </>
       ),
       // FRONT → MAP and STARS: the legacy Phase 4–5 panels, mounted by their segment until Epic 6.
-      map: <MapSegment bus={d.bus} getState={d.getState} actions={d.actions} sheets={d.sheets} />,
+      map: <MapSegment bus={d.bus} getState={d.getState} actions={d.actions} sheets={d.sheets} onRaid={(result, name) => void openBattleSummary(d.sheets, result, name)} />,
       stars: <StarsSegment bus={d.bus} getState={d.getState} actions={d.actions} sheets={d.sheets} />,
     },
     primary: {

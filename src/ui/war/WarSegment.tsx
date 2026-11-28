@@ -1,3 +1,4 @@
+import { MATCHUP_LINES } from '../../data/content/enemies';
 import { selectedTile } from '../front/MapView';
 import type { ReadonlySignal } from '@preact/signals-core';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
@@ -33,7 +34,6 @@ import {
   getEnemyDefs,
   getEquipmentUpgradeCost,
   type BattleOutcome,
-  type Matchup,
   type MutationCost,
   type MutationDef,
 } from '../../state/queries';
@@ -343,11 +343,7 @@ export function MutationsSection({ actions }: { actions: WarActions }) {
 
 // --- The enemy card --------------------------------------------------------------------------
 
-const MATCHUP_LINE: Record<Matchup, string> = {
-  favoured: 'WE OUTMATCH THEM.',
-  even: 'AN EVEN FIGHT.',
-  dangerous: 'THEY LOOK DANGEROUS.',
-};
+const MATCHUP_LINE = MATCHUP_LINES;
 
 /**
  * The enemy card, in `#battle-panel` (replaces BattlePanel): the enemy `> FIGHT`

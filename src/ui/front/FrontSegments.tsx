@@ -11,6 +11,7 @@ import { RecruitSection } from './RecruitSection';
 import { MapView } from './MapView';
 import { Panel } from '../shell/Panel';
 import type { SheetController } from '../shell/SheetController';
+import type { OnRaid } from './tileActions';
 
 /**
  * FRONT → MAP and STARS (Story 1.36): the Phase 4–5 panels are still the
@@ -24,14 +25,16 @@ export interface FrontSegmentDeps {
   actions: Actions;
   /** MAP's tile peeks (Story 6.4). */
   sheets: SheetController;
+  /** After a raid (Story 6.6): the battle summary. */
+  onRaid?: OnRaid;
 }
 
 /** MAP: the territory map (Story 6.4: a tapped tile opens its peek, where it is claimed, worked or explored), RECRUIT (Story 4.10), then the expeditions out (Story 6.5). */
-export function MapSegment({ actions, sheets }: FrontSegmentDeps) {
+export function MapSegment({ actions, sheets, onRaid }: FrontSegmentDeps) {
   return (
     <>
       <Panel id="map_panel" class="map-panel">
-        <MapView actions={actions} sheets={sheets} />
+        <MapView actions={actions} sheets={sheets} onRaid={onRaid} />
       </Panel>
       <div class="panel recruit-panel" data-recruit-panel="">
         <RecruitSection actions={actions} />

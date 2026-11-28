@@ -1,4 +1,4 @@
-import type { Expedition, GameState, Tile } from '../state/GameState';
+import { TileType, type Expedition, type GameState, type Tile } from '../state/GameState';
 import { territoryBalance } from '../data/balance/territory';
 import { TERRAIN_NAMES } from '../data/content/territory';
 import { MAP_COPY } from '../data/content/territory';
@@ -155,7 +155,8 @@ export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStr
     warriorsLost = Math.min(exp.warriors, killed - scoutsLost);
   }
   const loot: Partial<Record<LootResource, number>> = {};
-  const y = tile ? territoryBalance.yields[tile.type] : undefined;
+  // A nest's stores are taken by a raid (Story 6.6), never by scouts.
+  const y = tile && tile.type !== TileType.ENEMY_NEST ? territoryBalance.yields[tile.type] : undefined;
   const share = partial ? E.partialLoot : 1;
   if (y) {
     const amount = Math.floor(E.lootPerMember * sent * share);
