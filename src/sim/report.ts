@@ -79,10 +79,18 @@ function judgeRealTime(span: PhaseSpan, target: PhaseTarget, run: RunEnd): Verdi
     if (span.endedInCheckIn === null) return run.checkIns >= t.within ? 'slow' : 'open';
     return span.endedInCheckIn < t.within ? 'ok' : 'slow';
   }
-  if (span.endedOnDay === null) return run.atMs >= t.toDay * DAY_MS ? 'slow' : 'open';
+  // Still open on the run's last day: SLOW once that day has reached the window's end (Story 6.1).
+  if (span.endedOnDay === null) return Math.floor(run.atMs / DAY_MS) + 1 >= t.toDay ? 'slow' : 'open';
   if (span.endedOnDay < t.fromDay) return 'fast';
   if (t.afterCheckIns !== undefined && span.endedInCheckIn !== null && span.endedInCheckIn < t.afterCheckIns) return 'fast';
   return span.endedOnDay > t.toDay ? 'slow' : 'ok';
+}
+
+/** A phase the run never reached (Story 6.1): SLOW once the run has played past its window, else open; never a pass. Pure. */
+export function notReached(target: PhaseTarget, run: RunEnd): { active: Verdict; realTime: Verdict } {
+  const t = target.finish;
+  const past = t.kind === 'days' ? Math.floor(run.atMs / DAY_MS) + 1 >= t.toDay : run.checkIns >= t.within;
+  return { active: target.activeMs ? 'open' : 'none', realTime: past ? 'slow' : 'open' };
 }
 
 /** A phase's span against its GDD target (Story 3.9). Pure. */
@@ -389,6 +397,31 @@ export interface PacingRow {
   /** Null when the run never reached the phase. */
   readonly span: PhaseSpan | null;
   readonly verdict: { readonly active: Verdict; readonly realTime: Verdict };
+  /** The phase's own check-ins after the first week, judged against `target.checkIns` (Story 6.1); absent without a target. */
+  readonly checkIns?: PhaseCheckIns;
+}
+
+/**
+ * One phase's post-week check-ins (Story 6.1): how many, their median, the
+ * share with a decision, and `idle`: those where no move landed. Stricter
+ * than `idleCheckIns` (no move and nothing affordable for hours): in the main
+ * game every check-in must hold something worth doing (GDD *Session Shape*).
+ */
+export interface PhaseCheckIns {
+  readonly count: number;
+  readonly medianMs: number | null;
+  readonly decisionShare: number | null;
+  readonly idle: number;
+  readonly verdict: GateVerdict;
+}
+
+/** Judge a phase's check-ins after day `afterDay` against its target (Story 6.1). Pure. */
+export function phaseCheckIns(checkIns: readonly CheckInRecord[], phase: string, afterDay: number, target: NonNullable<PhaseTarget['checkIns']>): PhaseCheckIns {
+  const mine = checkIns.filter((c) => c.phase === phase);
+  const g = postWeekGate(mine, { afterDay, medianMs: target.medianMs, decisionSharePercent: target.decisionSharePercent });
+  const late = mine.filter((c) => c.startMs >= afterDay * DAY_MS);
+  const idle = late.filter((c) => c.actions === 0).length;
+  return { count: g.count, medianMs: g.medianMs, decisionShare: g.decisionShare, idle, verdict: g.verdict === 'pass' && idle > 0 ? 'fail' : g.verdict };
 }
 
 export interface PacingReport {
@@ -558,7 +591,9 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
   const run: RunEnd = { atMs: result.elapsedMs, checkIns: probes.checkIns.length };
   const rows = targets.phases.map((target): PacingRow => {
     const span = spans.find((s) => s.phase === target.phase) ?? null;
-    return { target, span, verdict: span ? judgeSpan(span, target, run) : { active: 'open', realTime: 'open' } };
+    const verdict = span ? judgeSpan(span, target, run) : notReached(target, run);
+    const checkIns = target.checkIns ? phaseCheckIns(probes.checkIns, target.phase, targets.gates.postWeek.afterDay, target.checkIns) : undefined;
+    return { target, span, verdict, ...(checkIns ? { checkIns } : {}) };
   });
   const colony = PHASE_ORDER.indexOf(Phase.COLONY);
   return {
@@ -636,7 +671,20 @@ function phaseLabel(r: PacingReport): string {
   return `Phase ${r.targets.phases.find((t) => t.phase === p)?.label ?? p}`;
 }
 
-/** Phases the run reached past the targets' (Expansion, Space …): where each started. */
+/** Each targeted phase's own post-week check-ins (Story 6.1). */
+function phaseCheckInLines(r: PacingReport): string[] {
+  return r.rows
+    .filter((row) => row.checkIns && row.target.checkIns)
+    .map((row) => {
+      const c = row.checkIns!;
+      const t = row.target.checkIns!;
+      const entered = row.span === null ? 'not reached' : `entered day ${Math.floor(row.span.startedAtMs / DAY_MS) + 1}`;
+      const value = row.span === null ? '' : c.medianMs === null ? '; none played' : `; ${c.count} check-ins, median ${formatTime(Math.floor(c.medianMs))}, ${c.decisionShare}% with a decision, ${c.idle} with no move`;
+      return `  ${row.target.label}, ${entered}${value} (target median ${formatTime(t.medianMs.min)}–${formatTime(t.medianMs.max)}, ${t.decisionSharePercent}% with a decision, every one with a move)  ${GATE[row.span === null ? 'open' : c.verdict]}`;
+    });
+}
+
+/** Phases with no finish target the run reached (Transcendence, a loop): where each started. */
 function laterPhases(r: PacingReport): string[] {
   const listed = new Set<string>(r.targets.phases.map((t) => t.phase));
   return r.spans
@@ -723,7 +771,8 @@ export function formatPacingReport(r: PacingReport): string {
     combatMomentsLine(r),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),
-    ...(laterPhases(r).length > 0 ? ['Later phases (no GDD target in the MVP):', ...laterPhases(r)] : []),
+    ...(phaseCheckInLines(r).length > 0 ? [`Check-ins by phase after day ${t.gates.postWeek.afterDay} (Story 6.1):`, ...phaseCheckInLines(r)] : []),
+    ...(laterPhases(r).length > 0 ? ['Phases with no finish target (Transcendence is a loop):', ...laterPhases(r)] : []),
     `Check-ins with nothing affordable within ${formatTime(t.idleCheckInMaxMs)} (pacing defects): ${r.idle.length}`,
     ...r.idle.map((c) => `  - check-in ${c.index + 1} (day ${Math.floor(c.startMs / DAY_MS) + 1}, ${c.phase}): ${c.waitMs === null ? 'nothing ever affordable at current rates' : `next in ${span(c.waitMs)}`}`),
     ...(r.army ? ['', ...formatArmyComparison(r.army)] : []),

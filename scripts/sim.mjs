@@ -2,7 +2,7 @@
 // pacing report against the GDD targets. Not part of CI: the numbers are for
 // tuning (Story 3.11), never asserted.
 //
-//   pnpm sim                    # first-week schedule, 10 days (src/data/balance/pacing.ts)
+//   pnpm sim                    # first-week schedule, 77 days (src/data/balance/pacing.ts)
 //   pnpm sim --seed 3 --days 10
 //   pnpm sim --rhythm cap      # every DIG press at the highest rhythm (Story 9.20)
 //

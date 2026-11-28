@@ -632,3 +632,47 @@ describe('stone spent per sink (Story 9.28)', () => {
     expect(s.reinforce).toEqual({ count: 0, stone: 0, firstAtMs: null });
   });
 });
+
+describe('the main game and the endgame are measured (Story 6.1)', () => {
+  it('Expansion and Space have finish windows, in phase order, inside the default run; Transcendence (a loop) has none', async () => {
+    const { pacingTargets, pacingReportDefaults } = await import('../../src/data/balance/pacing');
+    const phases = pacingTargets.phases.map((t) => t.phase);
+    expect(phases).toContain(Phase.EXPANSION);
+    expect(phases).toContain(Phase.SPACE);
+    expect(phases).not.toContain(Phase.TRANSCENDENCE);
+    const days = pacingTargets.phases.map((t) => (t.finish.kind === 'days' ? t.finish.toDay : 0));
+    for (let i = 1; i < days.length; i++) expect(days[i]).toBeGreaterThanOrEqual(days[i - 1]);
+    expect(pacingReportDefaults.days).toBeGreaterThanOrEqual(Math.max(...days));
+    for (const p of [Phase.EXPANSION, Phase.SPACE]) expect(pacingTargets.phases.find((t) => t.phase === p)?.checkIns).toBeDefined();
+  });
+
+  it("a phase's check-ins pass inside the median window with a decision in each, and fail with one idle", async () => {
+    const { phaseCheckIns } = await import('../../src/sim/report');
+    const target = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100 };
+    const day = 24 * HOUR_MS;
+    const at = (i: number, over: Partial<CheckInRecord>) => checkIn(i, { startMs: 8 * day + i * HOUR_MS, phase: Phase.EXPANSION, activeMs: 100_000, actions: 3, decisionsAvailable: 1, ...over });
+    const good = [at(0, {}), at(1, {}), at(2, {})];
+    expect(phaseCheckIns(good, Phase.EXPANSION, 7, target).verdict).toBe('pass');
+    expect(phaseCheckIns([...good, at(3, { actions: 0 })], Phase.EXPANSION, 7, target).verdict).toBe('fail');
+    expect(phaseCheckIns(good.map((c) => ({ ...c, activeMs: 10_000 })), Phase.EXPANSION, 7, target).verdict).toBe('fail');
+    // Only that phase's check-ins, and only after the first week.
+    expect(phaseCheckIns([...good, at(4, { phase: Phase.SPACE, activeMs: 1 }), checkIn(9, { startMs: day, phase: Phase.EXPANSION, activeMs: 1 })], Phase.EXPANSION, 7, target).count).toBe(3);
+    expect(phaseCheckIns([], Phase.EXPANSION, 7, target).verdict).toBe('open');
+  });
+});
+
+describe('phases judged at the end of a long run (Story 6.1)', () => {
+  const spaceTarget = { phase: Phase.SPACE, label: '5 Space', activeMs: null, finish: { kind: 'days' as const, fromDay: 57, toDay: 77, label: 'x' } };
+  it('a phase still open on the window\'s last day reads SLOW; before it, open', async () => {
+    const { judgeSpan } = await import('../../src/sim/report');
+    const open = { phase: Phase.SPACE, startedAtMs: 31 * DAY_MS, startedActiveMs: 0, activeMs: 1, realMs: 1, completed: false, endedAtMs: null, endedOnDay: null, endedInCheckIn: null };
+    expect(judgeSpan(open, spaceTarget, { atMs: 76 * DAY_MS + 16 * HOUR_MS, checkIns: 400 }).realTime).toBe('slow');
+    expect(judgeSpan(open, spaceTarget, { atMs: 60 * DAY_MS, checkIns: 300 }).realTime).toBe('open');
+  });
+
+  it('a phase never reached reads SLOW once its window has passed, open before, never ok', async () => {
+    const { notReached } = await import('../../src/sim/report');
+    expect(notReached(spaceTarget, { atMs: 77 * DAY_MS, checkIns: 400 }).realTime).toBe('slow');
+    expect(notReached(spaceTarget, { atMs: 20 * DAY_MS, checkIns: 100 }).realTime).toBe('open');
+  });
+});
