@@ -28,7 +28,7 @@ baseline_code: "Seven74AI/the-swarm main @ 0b0b364"
 
 ### Core Concept
 
-You are the queen whose single egg becomes a swarm big enough to swallow the universe. THE SWARM is a mobile-first incremental game. Each of its six phases (nest, colony, battlefield, territory, space, transcendence) changes *what* the player manages, not only how big the numbers get. Every resource is a countable integer, growth always has a physical cost, and the arc ends: Transcendence is a real victory, and prestige makes replays faster.
+You are the queen whose single egg becomes a swarm big enough to swallow the universe. THE SWARM is a mobile-first incremental game. Each of its six phases (nest, colony, battlefield, territory, space, transcendence) changes *what* the player manages, not only how big the numbers get. Every resource is a countable integer, growth always has a physical cost, and the arc ends: finishing Expansion, the main game, is a real victory; Space and Transcendence are optional endgame, and prestige makes replays faster.
 
 **Intended feel:** the "how did it get this big?" vertigo of a good incremental, plus pride in a colony shaped by the player's own choices about who gathers, who digs, who fights and what to risk. [ASSUMPTION: from brief, not yet stated by owner]
 
@@ -114,7 +114,7 @@ Each check-in must offer **at least one decision worth making** (an allocation c
 
 ### Win/Loss Conditions
 
-- **Win:** reach Transcendence (void crystals (VC) ≥ 2000, antimatter ≥ 400, dark matter ≥ 200 at baseline) and complete its ending sequence. Victory is recorded permanently and survives prestige as a record only (see *Prestige and Reset Mechanics*).
+- **Win:** finish Expansion, the main game (owner, 2026-11-28, decision #65; the exact finish condition is set by E6), and complete its ending sequence. Victory is recorded permanently and survives prestige as a record only (see *Prestige and Reset Mechanics*). Space and Transcendence stay open afterwards as optional endgame; Transcendence (void crystals (VC) ≥ 2000, antimatter ≥ 400, dark matter ≥ 200 at baseline) is a replayable prestige loop, not the win.
 - **No hard loss.** The colony cannot be wiped out: the queen, eggs and larvae never starve. Setbacks are soft: battles lost cost soldiers, starvation kills just enough workers and soldiers to bring food use back to production (see *Space and Food*), failed expeditions cost scouts and warriors, and entropy erodes production. The design rule is that a setback costs time, never the run.
 - **Soft-lock prohibition:** from every reachable state, the player can make progress without prestiging. A guard that cannot be met with the current resources is a bug.
 
@@ -262,16 +262,16 @@ Phase 1–2 guards are rescaled with the DIG core (batch 1). Phase 3 and later n
 
 ### Difficulty Curve
 
-Phase duration targets in real time, for the *Session Shape* above. **First victory in about 4 weeks (owner, 2026-11-23; was about 3 weeks).** Phases 1–3 fill the first week; Phases 4–5 move back by a week. The per-phase split is to be validated in playtest. [ASSUMPTION: per-phase split of Phases 4–5]
+Phase duration targets in real time, for the *Session Shape* above. **Expansion is the main game and the first victory comes at its end, at about week 6 (owner, 2026-11-28, decisions #64–#66; was Transcendence at about 4 weeks).** Phases 1–3 fill the first week (onboarding); Expansion fills weeks 2–6; Space and Transcendence are optional endgame of about 4 more weeks. These timings are the binding rule for the post-MVP build (#67).
 
 | Phase | Active-play target | Real-time target |
 |---|---|---|
 | 1 Egg Laying | 3–5 min | The first minutes of session 1 |
 | 2 Colony | about 45–70 min (the rest of session 1 plus a short later session) [ASSUMPTION: derived] | Ends later on day 1, in a session after the first (owner, 2026-11-23) |
 | 3 Combat | Days 2–7 of sessions, 5–15 min shrinking toward 90–120 s | Days 2–7: lasts to about day 7 |
-| 4 Expansion | [ASSUMPTION: TBD after the MVP playtest] | Week 2 |
-| 5 Space | [ASSUMPTION: TBD after the MVP playtest] | Weeks 3–4 |
-| 6 Transcendence | Ending sequence ≤ 5 min [ASSUMPTION] | Reached at about 4 weeks (the victory) |
+| 4 Expansion (main game) | Check-ins of 90–120 s, each with a decision (as gate 3) | Weeks 2–6: ends at about week 6 with the ending sequence (≤ 5 min) and the victory |
+| 5 Space (endgame) | Check-ins of 90–120 s, each with a decision | Weeks 7–9 [ASSUMPTION: split of the 4 endgame weeks] |
+| 6 Transcendence (endgame) | Prestige loop | Reached at about week 10; then replayable |
 
 The curve is a staircase: each phase opens with a burst of new options, then slows until the guard is in sight. In session 1, more than 2 min with nothing useful to do before 30 min of play is a pacing defect. After the first week, a check-in where the next affordable thing is more than one check-in interval away (about 4 h) is a pacing defect.
 
@@ -391,8 +391,8 @@ The game's "levels" are its six phases. Each defines a scale, a new decision typ
 | E3 | Pacing pass, Phases 1–3 | Play telemetry (local), tune against duration targets, fix integer and tick-unit issues | ✅ |
 | E4 | Phase depth, Phases 1–3 | Meet the depth bar: events, upgrades, narrative beats, guard readouts | ✅ |
 | E5 | Prestige rework | Full wipe except LP, Legacy upgrades, lifetime stats and victory record; save migration (#192) | ✅ |
-| E6 | Phases 4–5 on mobile, with depth | Map and star map in portrait, depth bar, entropy tuning | — |
-| E7 | Transcendence and ending | Ending sequence, victory record, Legacy balance | — |
+| E6 | Expansion, the main game, and the victory | Map in portrait, depth bar for a 5-week phase, weeks 2–6 pacing, ending sequence and victory record | — |
+| E7 | Endgame: Space and Transcendence | Star map in portrait, depth bar, entropy tuning, Transcendence as a prestige loop, Legacy balance | — |
 | E8 | Art and audio pass | Direction from `gds-ux`, icon set, phase palettes, sound effects, countable-ant nest scene (MVP) | Partial |
 | E9 | The first week digs in | Session shape and sim gates; batch 1 DIG core (DIG, FEED, bigger rooms, NEXT ROOM progress, auto-dig, a nest that shows only dug rooms); batch 2 space and food (crowding, starvation, food limit, room jobs); batch 3 flavour | ✅ (batches 1–2) |
 
@@ -418,7 +418,7 @@ Passion project: these are quality signals from playtests, not business KPIs.
 - Phase 1 finished in under 5 min by at least 4 of 5 first-time playtesters.
 - Session 1 lasts 45–60 min with no wait wall before about 30 min; after the first week the median check-in is 90–120 s. Every check-in offers at least one decision.
 - Playtesters return voluntarily on day 2 and day 3 of the MVP.
-- Measured time to first victory, compared against the target of about 4 weeks.
+- Measured time to first victory (the end of Expansion), compared against the target of about 6 weeks.
 
 ---
 

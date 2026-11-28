@@ -1,6 +1,6 @@
 # Run all stories
 
-The spec for a long, unattended session that builds every MVP story (issues #231–#318, then Epic 9: #443–#451, #456–#458 and #476–#481) one after another until none is left. The owner starts it. Nightly sweeps skip every issue whose title starts with `Story ` and leave the stories to this run.
+The spec for a long, unattended session that builds every story one after another until none is left: the MVP stories (issues #231–#318, then Epic 9: #443–#451, #456–#458 and #476–#481), then Epic 9 batch 3, Epic 6 and Epic 7, which it plans itself (owner, 2026-11-28, GDD decision #67). The owner starts it. Nightly sweeps skip every issue whose title starts with `Story ` and leave the stories to this run.
 
 ## Starting a run
 
@@ -8,7 +8,7 @@ The spec for a long, unattended session that builds every MVP story (issues #231
 2. Set the goal:
 
 ```text
-/goal Follow docs/agents/run-all-stories.md. Done when every open issue in Seven74AI/the-swarm whose title starts with "Story " and that is labelled ready-for-agent is either closed or relabelled ready-for-human. Prove it by running: gh api 'repos/Seven74AI/the-swarm/issues?state=open&labels=ready-for-agent&per_page=100' --jq '[.[] | select(.title|startswith("Story "))] | length' and showing it prints 0. Never weaken a CI check, never force-push except `--force-with-lease` on your own feature branch, never merge a PR yourself.
+/goal Follow docs/agents/run-all-stories.md. Done when Epic 9 batch 3, Epic 6 and Epic 7 have all been planned and filed as stories (Epic 7 last) and every open issue in Seven74AI/the-swarm whose title starts with "Story " and that is labelled ready-for-agent is either closed or relabelled ready-for-human. Prove it by running: gh api 'repos/Seven74AI/the-swarm/issues?state=all&per_page=100' --paginate --jq '[.[] | select(.title|test("^Story 7\\."))] | length' and showing it prints more than 0, then gh api 'repos/Seven74AI/the-swarm/issues?state=open&labels=ready-for-agent&per_page=100' --jq '[.[] | select(.title|startswith("Story "))] | length' and showing it prints 0. Never weaken a CI check, never force-push except `--force-with-lease` on your own feature branch, never merge a PR yourself.
 ```
 
 If the session ends early, start a new one with the same goal: all state lives in GitHub, so it picks up from the lowest open story.
@@ -30,7 +30,7 @@ The stories are the open issues titled `Story <epic>.<n>: …` (#231–#318, #44
 
 Build order is the issue number, ascending (Epic 1 → 2 → 3 → 4 → 5, then Epic 8, then Epic 9 (Stories 9.1–9.12, from the 2026-11-22 playtest and #437; then batch 2, Stories 9.13–9.18); Epic 8 stories may be taken earlier, but only once Stories 1.5, 1.7, 1.15 and 1.22 are closed). Every story builds on the ones before it, so work strictly **one story at a time**: don't start the next until the current PR has merged.
 
-5. Pick the lowest-numbered open story issue that is labelled `ready-for-agent`, has no open PR referencing it, and has no `ready-for-human` label. If none is left, go to Report.
+5. Pick the lowest-numbered open story issue that is labelled `ready-for-agent`, has no open PR referencing it, and has no `ready-for-human` label. If none is left and an epic in *Planning the rest* has no story issues yet, go to *Planning the rest*. Otherwise, if none is left, go to Report.
 6. For that issue:
    1. Read the issue, its comments and its spec section. Check whether main already implements it. If it does, comment with the evidence (files and lines), close it, and go back to step 5.
    2. If the story needs new content or tuning (events, upgrades, narrative lines, balance values), design it yourself within the story's constraints (owner decision #31 in the GDD decision log). Don't send it back for a decision. List every addition in the PR body with the pillar it serves.
@@ -40,11 +40,39 @@ Build order is the issue number, ascending (Epic 1 → 2 → 3 → 4 → 5, then
    6. Push and open a non-draft PR against main with `Closes #<n>`, a short summary, how it was tested, and any decisions you made. Don't arm auto-merge: `.github/workflows/auto-merge.yml` does it, and the PR merges itself once `typecheck`, `vitest` and `playwright-gate` are green. If the PR body reports a pacing problem (a `pnpm sim` verdict of SLOW or FAST, a failing sim gate, a target met only at a window edge or in a narrow window, or a remaining gap in what a player meets in a session), also open a `needs-triage` issue whose title doesn't start with `Story `: quote the finding, link the PR, then carry on. The owner reads issues, not PR bodies; the Phase 2 wall was described in #402 and #408 before the playtest found it.
    7. Wait for the PR to merge, checking its state and check runs every few minutes with a tool call (a goal loop stops if turns pass without tool use). If a check fails, read the logs, fix the real cause and push again. Never weaken, skip or quarantine a test; never add `|| true` or `--if-present`; never touch branch protection or the required checks. After 3 failed fix attempts, comment what's failing, swap `ready-for-agent` for `ready-for-human`, and continue with step 5.
    8. Once merged, confirm the issue closed (close it with a comment linking the PR if it didn't), then go back to step 5.
-7. After every 5 merged stories, post a one-line progress comment on the newest merged PR (`N of 88 stories done; next: #<n>`), so the owner can follow from GitHub.
+7. After every 5 merged stories, post a one-line progress comment on the newest merged PR (`N stories done this run; next: #<n>`), so the owner can follow from GitHub.
 
 ### Hard limits
 
-Never force-push (the one exception: `git push --force-with-lease` on your own feature branch after a rebase), never push to main, never merge a PR yourself (never call `PUT /pulls/<n>/merge`), never change repo settings or branch protection. Edit `.github/workflows/` only when the story is about CI (Story 1.35), and then only by adding a step inside an existing job. Don't run `gds-dev-story`, `gds-quick-dev` or `bmad-build`; they bypass the issue → PR → CI flow. Don't create stories for Epics 6 or 7; they're written after the MVP playtest.
+Never force-push (the one exception: `git push --force-with-lease` on your own feature branch after a rebase), never push to main, never merge a PR yourself (never call `PUT /pulls/<n>/merge`), never change repo settings or branch protection. Edit `.github/workflows/` only when the story is about CI (Story 1.35), and then only by adding a step inside an existing job. Don't run `gds-dev-story`, `gds-quick-dev` or `bmad-build`; they bypass the issue → PR → CI flow. Write new stories only through *Planning the rest*.
+
+### Planning the rest
+
+The owner has delegated every post-MVP decision to this session (GDD decision #67). Nobody reviews the plan before it is built, so the timings below are the one rule you may not trade away, and every other call is yours: make it, and write it down.
+
+**The timings (GDD *Difficulty Curve*, decisions #64–#66), for the *Session Shape* player:**
+
+| Phase | Ends | Check-ins |
+|---|---|---|
+| 1–3 (onboarding) | day 6–8 (gate 2, unchanged) | gates 1 and 3, unchanged |
+| 4 Expansion, the main game | weeks 5–7 (target: week 6), with the ending sequence (≤ 5 min) and the victory | median 90–120 s, a decision in every one, no idle check-in |
+| 5 Space, endgame | when Transcendence opens: Space fills weeks 7–9 | as Expansion |
+| 6 Transcendence, endgame | reached in weeks 9–11 (target: week 10); then a replayable prestige loop | as Expansion |
+
+1. Plan one epic at a time, in this order, starting each only once every story of the one before is closed (later stories build on the code earlier ones leave):
+   1. **Epic 9 batch 3** (flavour, listed in the GDD's `epics.md` under E9): it must keep every first-week gate.
+   2. **Epic 6**, Expansion, the main game, and the victory. Fold in Epic 8's Phase 4 icons and palette.
+   3. **Epic 7**, the endgame. Fold in Epic 8's Phase 5–6 icons and palettes.
+   Epic 8's art is code-drawn (SVG and CSS), like the MVP's; no outside assets.
+2. Run `gds-correct-course` (first epic only: fold decisions #64–#67 into the GDD sections they touch, if this PR missed any) and then `gds-create-epics-and-stories` for the epic, unattended: answer their questions yourself from the GDD, the decision log and the code, and pick the option that best keeps the timings. Write the stories into `_bmad-output/planning-artifacts/epics.md`, replacing the epic's placeholder, in the shape of Epic 9's stories. The first story of Epic 6 adds the Phase 4–6 targets above to `pacingTargets` (`src/data/balance/pacing.ts`) and reports them in `pnpm sim`, so every later story is measured; size the sim's default `days` to cover them.
+3. Every story that changes balance names the sim gates it must keep and asks for their verdicts before and after in its PR; a critical-moment target gets an upper bound too (CLAUDE.md, *Planning with BMAD*). The last story of each epic is its tuning story, and the epic's *Done when* is met only when the sim run passes every gate.
+4. Run `gds-check-implementation-readiness` on the epic and fix what it finds.
+5. Record every decision you made in the GDD decision log (Source: `run-all-stories (decision #67)`), and open one docs-only PR with the plan. Wait for it to merge.
+6. File one issue per story (`Story 9.<n>: …`, `Story 6.<n>: …`, `Story 7.<n>: …`), in build order, body = the acceptance criteria plus a link to the story's section, labelled `ready-for-agent` (not `needs-triage`). Then go back to step 5 of *The queue*.
+
+**Triage.** You may also triage open `needs-triage` issues (not `needs-info`, which waits on the reporter): when one is in Epic 6's or 7's scope, fold it into a story and close it with a link; when main already fixes it, close it with the evidence; leave the rest. Fold #507 (gate 3 after Story 9.18) into Epic 6's first tuning story.
+
+**When the timings can't be met.** Prefer new decisions, events and purchasables over slower timers (as in Epic 9). If a phase still can't meet its window after its tuning story, keep the closest result, open a `needs-triage` issue with the sim verdicts, and carry on; don't widen a window yourself.
 
 ### Long sessions
 
