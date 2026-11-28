@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { feelBalance } from '../../data/balance/feel';
 import type { NestView } from '../../state/nestView';
 import type { FindKind } from '../../data/content/finds';
+import { INTRUDER_COPY, type IntruderKind, type IntruderTarget } from '../../data/content/intruders';
 import { formatFull } from '../../utils/format';
 import { Sep } from '../primitives/Deco';
 import { ANT_BODY, ANT_SCALE, EGG_SHAPE, LARVA_PATH, MIN_STAGE_PX, crackPath, nestLayout, type Ant, type ChamberGeometry, type ChamberId, type Token, type Tunnel } from './nestLayout';
@@ -83,6 +84,13 @@ export interface NestSceneProps {
    * opens; the container passes it only while that room is the newest.
    */
   readonly find?: { readonly kind: FindKind; readonly room: number } | null;
+  /**
+   * The intruder in the nest (Story 9.23): drawn where it raids (the stores,
+   * the brood or the dig face) as a labelled button (`[data-intruder=<kind>]`);
+   * a tap calls `onIntruder` (the container opens its peek). Absent: none.
+   */
+  readonly intruder?: { readonly kind: IntruderKind; readonly target: IntruderTarget } | null;
+  readonly onIntruder?: () => void;
   /**
    * DIG presses that landed (Story 9.8, `ui/nest/digPulse.ts`): each new value
    * puffs dirt at the dig face (`[data-dig-puff]`) and shakes the stage once
@@ -255,6 +263,33 @@ function QueenTap({ at, children }: { at: { x: number; y: number }; children: Co
   );
 }
 
+/** Where an intruder raids (Story 9.23), as fractions of the scene: the stores (workers chamber), the brood, or the dig face. */
+function intruderSpot(layout: ReturnType<typeof nestLayout>, target: IntruderTarget): { x: number; y: number } {
+  if (target === 'dig') return { x: layout.digFace.x / layout.width, y: layout.digFace.y / layout.height };
+  const c = layout.chambers.find((ch) => ch.id === (target === 'larvae' ? 'brood' : 'workers')) ?? layout.chambers[0];
+  return { x: (c.cx + c.rx * 0.5) / layout.width, y: c.cy / layout.height };
+}
+
+/** The intruder (Story 9.23): a small code-drawn mark, its own button, kept inside the stage like a chamber label. */
+function IntruderTap({ intruder, at, onTap }: { intruder: { kind: IntruderKind }; at: { x: number; y: number }; onTap?: () => void }) {
+  const x = `${(at.x * 100).toFixed(1)}%`;
+  const y = `${(at.y * 100).toFixed(1)}%`;
+  return (
+    <button
+      type="button"
+      class="nest-intruder"
+      data-intruder={intruder.kind}
+      aria-label={`${INTRUDER_COPY[intruder.kind].name.toLowerCase()} ${INTRUDER_COPY[intruder.kind].where.toLowerCase()}`}
+      style={{ left: x, top: y, transform: `translate(-${x}, -${y})` }}
+      onClick={() => onTap?.()}
+    >
+      <svg class="nest-intruder__mark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+        <path d="M2 6 L6 2 L10 6 L6 10 Z M6 2 L6 10 M2 6 L10 6" />
+      </svg>
+    </button>
+  );
+}
+
 /** The dirt a room's opening shakes loose (Story 9.6): a few crumbs that fall once, drawn only beside an arriving room. */
 function Dirt({ x, y }: { x: number; y: number }) {
   return (
@@ -279,7 +314,7 @@ function Queen({ t }: { t: Token }) {
   );
 }
 
-export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null }: NestSceneProps) {
+export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
@@ -397,6 +432,7 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
           <ChamberButton key={c.id} chamber={c} anchor={c.label} view={view} onChamber={onChamber} feed={feed} />
         ))}
         {queen && <QueenTap at={{ x: layout.queen.x / layout.width, y: layout.queen.y / layout.height }}>{queen}</QueenTap>}
+        {intruder && <IntruderTap intruder={intruder} at={intruderSpot(layout, intruder.target)} onTap={onIntruder} />}
       </div>
     </div>
   );

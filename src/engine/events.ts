@@ -1,3 +1,4 @@
+import type { IntruderKind } from '../data/content/intruders';
 import type { Find } from '../data/content/finds';
 import type { GameState } from '../state/GameState';
 import type { Phase } from '../phases/phases';
@@ -32,6 +33,10 @@ export interface SwarmEvents {
   /** A room opened; `byPress` when a DIG press opened it (Story 9.14: only those offer the job choice). */
   /** `finds`: what the rooms it opened turned up (Story 9.22). */
   room_opened: { roomsDug: number; byPress?: boolean; finds?: readonly Find[] };
+  /** An intruder slipped into the nest (Story 9.23). */
+  intruder_arrived: { kind: IntruderKind };
+  /** It left; `taken` is all it took. */
+  intruder_left: { kind: IntruderKind; taken: number };
 
   // ── Resources (ResourceSystem) ──
   eggs_changed: { eggs: number };

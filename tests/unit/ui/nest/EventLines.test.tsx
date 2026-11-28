@@ -87,3 +87,24 @@ describe('EventLines', () => {
     expect(after.slice(1)).toEqual(before.slice(0, after.length - 1));
   });
 });
+
+describe('intruder lines land in the polite log region (Story 9.23)', () => {
+  it('the arrival line is read from the role="log" region', async () => {
+    const { render, cleanup } = await import('@testing-library/preact');
+    const { EventBus } = await import('../../../../src/engine/EventBus');
+    const { EventLog } = await import('../../../../src/ui/log/EventLog');
+    const { EventLines } = await import('../../../../src/ui/nest/EventLines');
+    const { intruderArrivedLine } = await import('../../../../src/data/content/intruders');
+    const { createChronicle: make } = await import('../../../../src/state/chronicle');
+    const bus = new EventBus();
+    const chronicle = make();
+    new EventLog(bus, { chronicle });
+    const { container } = render(<EventLines chronicle={chronicle} jump={{ canJump: () => false, jump: () => {} }} />);
+    bus.emit('intruder_arrived', { kind: 'centipede' });
+    await Promise.resolve();
+    const region = container.querySelector('[role="log"]')!;
+    expect(region.getAttribute('aria-live') ?? 'polite').toBe('polite');
+    expect(region.textContent).toContain(intruderArrivedLine('centipede'));
+    cleanup();
+  });
+});

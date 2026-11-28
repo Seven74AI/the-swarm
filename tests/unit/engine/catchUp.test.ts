@@ -49,3 +49,23 @@ describe('catchUp', () => {
     expect(JSON.stringify(before)).toBe(snapshot);
   });
 });
+
+describe('an intruder while away (Story 9.23)', () => {
+  it('catch-up finishes its stay with the same formula, and lets no new one in', async () => {
+    const { Phase } = await import('../../../src/phases/phases');
+    const { intruderBalance } = await import('../../../src/data/balance/intruders');
+    const base = makeState({ phase: Phase.COLONY, resources: { workers: 20, food: 1e5 }, workersAssigned: { guard: 2 } });
+    const s = { ...base, intruder: { kind: 'beetle' as const, msLeft: intruderBalance.maxStayMs, carry: 0, taken: 0 }, intrusions: { arrived: 1, taken: 0 } };
+    const away = 4 * intruderBalance.spawnMaxMs;
+    const after = catchUp(s, away, Math.floor(away / 50), catchUpDepsForIntruders());
+    expect(after.intruder).toBeNull();
+    expect(after.intrusions.arrived).toBe(1);
+    expect(after.intrusions.taken).toBeGreaterThan(0);
+    expect(Number.isInteger(after.resources.food)).toBe(true);
+  });
+});
+
+function catchUpDepsForIntruders(): CatchUpDeps {
+  const fsm = new PhaseStateMachine(TRANSITIONS);
+  return { resourceSystem: new ResourceSystem(new EventBus()), soldierSystem: new SoldierSystem(new EventBus()), mapSystem: new MapSystem(), territorySystem: new TerritorySystem(), latch: (st) => fsm.latch(st) };
+}

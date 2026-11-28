@@ -1,5 +1,6 @@
 import { Phase } from '../../phases/phases';
-import { selectFeed, selectNestView, selectNewestFind, selectNextRoom, selectPhase } from '../../state/selectors';
+import { selectFeed, selectIntruderMark, selectNestView, selectNewestFind, selectNextRoom, selectPhase } from '../../state/selectors';
+import { openIntruderPeek } from '../sheets/IntruderPeekSheet';
 import { sceneBalance } from '../../data/balance/scene';
 import { useThrottledSignal } from '../primitives/throttledSignal';
 import { NestScene } from '../scenes/NestScene';
@@ -66,6 +67,8 @@ export function NestSceneArea({
         feed={feedState}
         pulse={phase1 ? 0 : digPulse.value}
         find={selectNewestFind.value}
+        intruder={phase1 ? null : selectIntruderMark.value}
+        onIntruder={() => openIntruderPeek(sheets)}
         queen={phase1 ? undefined : <LayEggButton variant="secondary" lay={lay} />}
       />
       <NextRoomStrip />

@@ -1,3 +1,4 @@
+import type { IntruderKind } from '../data/content/intruders';
 import type { FindKind } from '../data/content/finds';
 import type { RoomJobId } from '../systems/RoomJobs';
 import { soldierBalance } from '../data/balance/soldiers';
@@ -164,6 +165,16 @@ export interface GameState {
    * Reset by prestige with the run.
    */
   finds: { counts: Record<FindKind, number>; last: { kind: FindKind; room: number } | null };
+  /**
+   * The intruder in the nest (Story 9.23, save v44), or null: its kind, its
+   * stay left (ms before the guards' cut), the fraction of harm not yet whole
+   * (`carry`, so any step length does the same harm) and what it took so far.
+   */
+  intruder: { kind: IntruderKind; msLeft: number; carry: number; taken: number } | null;
+  /** When the next intruder may arrive, on this launch's session clock (Story 9.23); null until drawn, and on every launch. */
+  nextIntruderSessionMs: number | null;
+  /** The run's intruders (Story 9.23): how many arrived and how much they took in all. Reset by prestige. */
+  intrusions: { arrived: number; taken: number };
   /**
    * The starvation clock (Story 9.16, save v39): `ms` starving in the current
    * stretch (food at zero, eating more than it makes), `stretchDeaths` in it,
@@ -569,6 +580,9 @@ export function createInitialState(): GameState {
     starvation: { ms: 0, stretchDeaths: 0, starvedWorkers: 0, starvedSoldiers: 0 },
     foodLostAtLimit: 0,
     finds: { counts: { seed_cache: 0, stone_seam: 0, nectar_pocket: 0, old_root: 0 }, last: null },
+    intruder: null,
+    nextIntruderSessionMs: null,
+    intrusions: { arrived: 0, taken: 0 },
     // Phase 1's resources are there from the start: never NEW.
     seenResources: ['eggs', 'larvae', 'workers', 'food'],
     resourceRemainder: { food: 0, wood: 0, stone: 0, nectar: 0 },

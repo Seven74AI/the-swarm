@@ -10,7 +10,8 @@ import { SoldierSystem } from '../systems/SoldierSystem';
 import { BattleSystem } from '../systems/BattleSystem';
 import { MapSystem } from '../systems/MapSystem';
 import { TerritorySystem } from '../systems/TerritorySystem';
-import { rngFromSeed } from '../utils/rng';
+import { rngFromSeed, rngStream } from '../utils/rng';
+import { spawnIntruder, startIntruderSession } from '../systems/Intruders';
 import { MS_PER_SEC } from '../data/constants';
 import { simBalance } from '../data/balance/sim';
 import { defaultPolicy, type PlayerPolicy, type SimMove, type SimRhythm } from './policy';
@@ -134,6 +135,9 @@ export class SimRunner {
     this.carryMs = 0;
     if (this.advance(c.awayMs + carried, false)) return;
     this.probes.beginCheckIn(index, this.s, this.clockMs);
+    // Each check-in is a launch (Story 9.23): the intruder clock starts again.
+    this.s = startIntruderSession(this.s);
+    this.sessionMs = 0;
     const step = simBalance.activeStepMs;
     let left = Math.floor(c.activeMs);
     if (this.look(step).stop) return;
@@ -141,12 +145,24 @@ export class SimRunner {
       const ms = left < step ? left : step;
       left -= ms;
       if (this.advance(ms, true)) return;
+      this.letIntruderIn(ms);
       const looked = this.look(ms);
       if (looked.stop) return;
       if (c.untilIdle && !looked.landed) break;
     }
     this.carryMs = left;
     this.probes.endCheckIn();
+  }
+
+  /** Foreground ms of the current check-in (its session clock, Story 9.23). */
+  private sessionMs = 0;
+
+  /** Intruders arrive only during play (Story 9.23), on the session clock, drawing from the run's stream. */
+  private letIntruderIn(ms: number): void {
+    this.sessionMs += ms;
+    const rng = rngStream(this.s.rng);
+    const next = spawnIntruder(this.s, { sessionMs: this.sessionMs, canSpawn: true, rand: () => rng.float(), events: this.bus });
+    this.s = next === this.s ? next : { ...next, rng: rng.state };
   }
 
   /** Simulate `ms` through resume (the only way time moves). True when the run stops. */

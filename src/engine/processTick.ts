@@ -1,3 +1,4 @@
+import { advanceIntruder } from '../systems/Intruders';
 import type { GameState } from '../state/GameState';
 import type { EventSink } from './events';
 import type { ResourceSystem } from '../systems/ResourceSystem';
@@ -74,6 +75,8 @@ export function processTick(
   }
 
   newState = soldierSystem.tick(newState, dtSec, events);
+  // An intruder in the nest (Story 9.23) does its harm and leaves on the same formula live and in catch-up.
+  newState = advanceIntruder(newState, Math.round(dtSec * MS_PER_SEC), events);
   // Automation and the prestige auto egg layer: whole eggs, into the egg pipeline.
   newState = tickAutoProduction(newState, dtSec);
   // Automation targets (Story 4.10): after the step's production, so it can pay; offline too.

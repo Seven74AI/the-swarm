@@ -1,3 +1,6 @@
+import type { IntruderKind, IntruderTarget } from '../data/content/intruders';
+import { intruderBalance } from '../data/balance/intruders';
+import { intruderRatePerSec, intruderStayMs } from '../systems/Intruders';
 import type { FindKind } from '../data/content/finds';
 import { computed, type ReadonlySignal } from '@preact/signals-core';
 import { gameState } from './gameSignal';
@@ -124,6 +127,31 @@ export const selectFoodLimitLine = computed<string>(() => {
 /** Room jobs (Story 9.14): counts by job and the rooms never assigned. */
 export const selectRoomJobs = slice('roomJobs');
 export const selectRoomsDug = computed(() => gameState.value.dig.roomsDug);
+/**
+ * The intruder in the nest (Story 9.23), as the scene and its peek show it:
+ * its kind and target, the real time it still stays, what it takes a minute
+ * (whole), the guards it faces. Null when there is none.
+ */
+export const selectIntruder = computed(() => {
+  const s = gameState.value;
+  if (!s.intruder) return null;
+  const kind = s.intruder.kind;
+  return {
+    kind,
+    target: intruderBalance.kinds[kind].target,
+    stayMs: intruderStayMs(s),
+    perMinute: Math.ceil(intruderRatePerSec(s) * 60),
+    guards: s.workersAssigned.guard,
+  };
+});
+/** The intruder's kind and target only (the scene redraws only when it changes). */
+let lastIntruderView: { readonly kind: IntruderKind; readonly target: IntruderTarget } | null = null;
+export const selectIntruderMark = computed(() => {
+  const i = gameState.value.intruder;
+  if (!i) return (lastIntruderView = null);
+  if (lastIntruderView?.kind !== i.kind) lastIntruderView = { kind: i.kind, target: intruderBalance.kinds[i.kind].target };
+  return lastIntruderView;
+});
 /** The newest find while its room is still the newest room (Story 9.22), else null; keeps its reference while it reads the same. */
 let lastFindView: { readonly kind: FindKind; readonly room: number } | null = null;
 export const selectNewestFind = computed(() => {

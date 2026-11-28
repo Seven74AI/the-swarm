@@ -285,3 +285,62 @@ describe('a find in the scene (Story 9.22)', () => {
     expect(area().querySelector('svg [data-scene-part="find"]')).toBeNull();
   });
 });
+
+describe('an intruder in the scene (Story 9.23)', () => {
+  beforeEach(() => {
+    sheets = createSheetController();
+  });
+  afterEach(() => {
+    cleanup();
+    gameState.value = initial;
+  });
+  const withIntruder = (kind: 'beetle' | 'centipede' | 'rival_scout' | null, guards = 2) => {
+    const s = makeState({ phase: Phase.COLONY, resources: { workers: 10 }, workersAssigned: { guard: guards } });
+    return { ...s, intruder: kind ? { kind, msLeft: 30_000, carry: 0, taken: 0 } : null };
+  };
+
+  it('draws it as a labelled button where it raids; none without one', () => {
+    gameState.value = withIntruder('centipede');
+    const btn = area().querySelector<HTMLButtonElement>('button[data-intruder="centipede"]');
+    expect(btn).not.toBeNull();
+    expect(btn!.getAttribute('aria-label')).toMatch(/centipede/);
+    cleanup();
+    gameState.value = withIntruder(null);
+    expect(area().querySelector('[data-intruder]')).toBeNull();
+  });
+
+  it('a tap opens its peek: what it takes, when it leaves, the guards it faces; DIG stays live (a peek)', () => {
+    gameState.value = withIntruder('beetle', 3);
+    const root = area();
+    act(() => root.querySelector<HTMLButtonElement>('button[data-intruder]')!.click());
+    const peek = root.querySelector('[data-intruder-peek="beetle"]');
+    expect(peek).not.toBeNull();
+    expect(peek!.querySelector('[data-intruder-fact="takes"]')!.textContent).toMatch(/FOOD/);
+    expect(peek!.querySelector('[data-intruder-fact="stays"]')!.textContent).toMatch(/^LEAVES IN /);
+    expect(peek!.querySelector('[data-intruder-fact="guards"]')!.textContent).toBe('3 GUARDS');
+  });
+});
+
+describe('the intruder peek never blocks play (Story 9.23)', () => {
+  beforeEach(() => {
+    sheets = createSheetController();
+  });
+  afterEach(() => {
+    cleanup();
+    gameState.value = initial;
+  });
+  it('with its peek open, the brood still feeds and no scrim covers the nest', () => {
+    const s = makeState({ phase: Phase.COLONY, resources: { workers: 2, nestCapacity: 50, larvae: 5 }, larvaPipeline: { count: 5, progress: 0 } });
+    gameState.value = { ...s, intruder: { kind: 'rival_scout', msLeft: 30_000, carry: 0, taken: 0 } };
+    let fed = 0;
+    const root = area(() => {
+      fed += 1;
+      return { ok: true };
+    });
+    act(() => root.querySelector<HTMLButtonElement>('button[data-intruder]')!.click());
+    expect(root.querySelector('[data-intruder-peek]')).not.toBeNull();
+    expect(root.querySelector('.sheet-scrim, [data-scrim]')).toBeNull();
+    act(() => root.querySelector<HTMLButtonElement>('button[data-chamber="brood"]')!.click());
+    expect(fed).toBe(1);
+  });
+});

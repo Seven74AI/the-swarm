@@ -17,6 +17,7 @@ import { BattleSystem } from './systems/BattleSystem';
 import { MapSystem } from './systems/MapSystem';
 import { TerritorySystem } from './systems/TerritorySystem';
 import { startDecisionSession, tickDecisions } from './systems/DecisionSystem';
+import { spawnIntruder, startIntruderSession } from './systems/Intruders';
 import { getDecision, timeoutLine } from './data/content/decisions';
 import { processTick } from './engine/processTick';
 import { catchUp, type CatchUpDeps } from './engine/catchUp';
@@ -238,6 +239,8 @@ export function bootstrap(): {
   // its time left; the spawn time is drawn again on the session clock, so no event
   // spawns in the first 2 minutes of foreground play, however long the save has run.
   gameState.value = startDecisionSession(gameState.value);
+  // Intruders (Story 9.23) arrive on the same session clock: the next one is drawn again each launch.
+  gameState.value = startIntruderSession(gameState.value);
   // The session clock: ms of foreground ticks since this launch (never offline time).
   let sessionMs = 0;
   // Set once the UI is mounted (below); the tick only reads them.
@@ -269,6 +272,9 @@ export function bootstrap(): {
       rand: () => ctx.rng.float(),
       events,
     });
+
+    // Intruders (Story 9.23): only while the game is open, and never while an overlay or summary is up.
+    newState = spawnIntruder(newState, { sessionMs, canSpawn: decisionGate(), rand: () => ctx.rng.float(), events });
 
     // The phase never changes in a tick (Story 1.19, D3): a met goal only
     // latches. The player commits it with CONTINUE (actions.continuePhase).
