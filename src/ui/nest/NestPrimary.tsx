@@ -8,7 +8,7 @@ import { DigButton } from './DigButton';
 /** The actions NEST's primary action calls. */
 export interface NestPrimaryActions {
   layEgg(): { readonly ok: boolean };
-  dig(): { readonly ok: boolean };
+  dig(opts?: { readonly rhythmStep?: number }): { readonly ok: boolean };
 }
 
 /**
@@ -24,7 +24,7 @@ export function NestPrimary({ actions, layMode }: { actions: NestPrimaryActions;
   const phase1 = selectPhase.value === Phase.EGG_LAYING;
   return (
     <div class="nest-primary" data-nest-primary={phase1 ? 'lay' : 'dig'}>
-      {phase1 ? <LayEggButton variant="primary" lay={() => actions.layEgg()} layMode={layMode} /> : <DigButton dig={() => actions.dig()} />}
+      {phase1 ? <LayEggButton variant="primary" lay={() => actions.layEgg()} layMode={layMode} /> : <DigButton dig={(opts) => actions.dig(opts)} />}
     </div>
   );
 }

@@ -116,7 +116,8 @@ export const GAME_FEEL: readonly FeelRow[] = Object.freeze([
     trigger: 'dig',
     visual: { description: 'A dirt puff at the dig face and a small shake, within 100 ms', hooks: ['data-dig-puff', 'data-dig-shake'] },
     haptic: 'none',
-    sound: ['crunch'],
+    // In rhythm (Story 9.20) the crunch is the higher beat.
+    sound: ['crunch', 'beat'],
     events: ['dig_pressed'],
   }),
 ]);

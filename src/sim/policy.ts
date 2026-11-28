@@ -28,8 +28,12 @@ export type SimMove =
   | { readonly kind: 'intent'; readonly intent: ActionIntent }
   /** `taps` presses of LAY EGG (`actions.layEgg`). */
   | { readonly kind: 'layEgg'; readonly taps: number }
-  /** `presses` presses of DIG (`actions.dig`, Story 9.2). */
-  | { readonly kind: 'dig'; readonly presses: number }
+  /**
+   * `presses` presses of DIG (`actions.dig`, Story 9.2). `rhythm` (Story 9.20):
+   * `'off'` presses off the beat, `'cap'` every press at the highest rhythm;
+   * absent, the run's `SimOptions.rhythm` decides (off by default).
+   */
+  | { readonly kind: 'dig'; readonly presses: number; readonly rhythm?: SimRhythm }
   /** `taps` taps on the brood to FEED it (`actions.feed`, Story 9.4). */
   | { readonly kind: 'feed'; readonly taps: number }
   | { readonly kind: 'stepRole'; readonly role: RoleId; readonly delta: number }
@@ -43,6 +47,9 @@ export type SimMove =
   | { readonly kind: 'setAutomation'; readonly verb: AutomationVerb; readonly on: boolean }
   /** One room's job (`actions.setRoomJob`, Story 9.14). */
   | { readonly kind: 'setRoomJob'; readonly from: RoomSlot; readonly to: RoomSlot };
+
+/** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
+export type SimRhythm = 'off' | 'cap';
 
 /** What the runner tells the policy about this look: the taps it has time for (only on its first look of a step). */
 export interface PolicyTurn {

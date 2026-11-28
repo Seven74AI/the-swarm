@@ -36,11 +36,12 @@ export type Voice = Tone | Noise;
  * `prestige` and `discovery` (an expedition, exploration or ship returns) are
  * kept from the old AudioSystem.
  */
-export type SoundCue = 'key' | 'crunch' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery';
+export type SoundCue = 'key' | 'crunch' | 'beat' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery';
 
 export const SOUND_CUES: readonly SoundCue[] = Object.freeze([
   'key',
   'crunch',
+  'beat',
   'breakthrough',
   'hatch',
   'victory',
@@ -63,6 +64,8 @@ export const SOUNDS: Readonly<Record<SoundCue, readonly Voice[]>> = Object.freez
   // A DIG press (Story 9.8): a short, low crunch of noise, a dull knock under it.
   crunch: Object.freeze([noise(700, 0, 0.05, 0.08), noise(1800, 0.01, 0.025, 0.04), tone(110, 0, 0.04, 0.05, 'triangle')]),
   // A room breaking through (Story 9.8): a thump, falling dirt, then an open, rising fifth.
+  // A DIG press in rhythm (Story 9.20): the same crunch, a little higher and brighter.
+  beat: Object.freeze([noise(1100, 0, 0.045, 0.08), noise(2600, 0.01, 0.02, 0.04), tone(165, 0, 0.035, 0.05, 'triangle')]),
   breakthrough: Object.freeze([tone(82, 0, 0.18, 0.14), noise(900, 0.02, 0.22, 0.06), tone(262, 0.12, 0.22, 0.07, 'triangle'), tone(392, 0.2, 0.3, 0.06, 'triangle')]),
   // Very soft, at most once a second: a low, round bubble.
   hatch: Object.freeze([tone(330, 0, 0.09, 0.03), tone(440, 0.05, 0.08, 0.02)]),
@@ -82,7 +85,7 @@ export const SOUNDS: Readonly<Record<SoundCue, readonly Voice[]>> = Object.freez
  * At most this many of a cue in any 1 s (UX-DR37): hatches can come many to a
  * tick and a held button repeats up to 8 times a second.
  */
-export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, breakthrough: 2 });
+export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2 });
 
 /** The window the limits count over. */
 export const SOUND_RATE_WINDOW_MS = 1000;

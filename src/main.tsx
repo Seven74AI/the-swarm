@@ -1,3 +1,4 @@
+import { resetRhythm } from './ui/nest/rhythm';
 import './ui/styles/tokens.css';
 import './ui/styles/typography.css';
 import './ui/styles/base.css';
@@ -690,8 +691,11 @@ export function bootstrap(): {
     hidden: () => {
       resumePath.hide();
       telemetry.endCheckIn();
+      // The DIG rhythm is foreground-only (Story 9.20): leaving drops it.
+      resetRhythm();
     },
     returned: () => {
+      resetRhythm();
       platform.notifications.cancelAll();
       resumePath.show();
       // A return burst (visible + pageshow + focus) opens one check-in; telemetry ignores the rest.

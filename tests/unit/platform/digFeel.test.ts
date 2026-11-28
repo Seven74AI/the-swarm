@@ -103,3 +103,18 @@ describe('dig feel', () => {
     expect(SOUND_EVENTS.map((e) => e.event)).toEqual(expect.arrayContaining(['dig_pressed', 'room_opened']));
   });
 });
+
+describe('the DIG beat (Story 9.20)', () => {
+  it('a press in rhythm plays the beat, one off it the crunch', async () => {
+    const { bindSoundFeedback } = await import('../../../src/platform/feedback');
+    const { EventBus } = await import('../../../src/engine/EventBus');
+    const bus = new EventBus();
+    const played: string[] = [];
+    const unbind = bindSoundFeedback(bus, { play: (c: string) => played.push(c) } as never, { workers: 0, larvae: 0 });
+    bus.emit('dig_pressed', {});
+    bus.emit('dig_pressed', { rhythm: 0 });
+    bus.emit('dig_pressed', { rhythm: 3 });
+    unbind();
+    expect(played).toEqual(['crunch', 'crunch', 'beat']);
+  });
+});

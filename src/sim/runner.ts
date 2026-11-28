@@ -13,7 +13,8 @@ import { TerritorySystem } from '../systems/TerritorySystem';
 import { rngFromSeed } from '../utils/rng';
 import { MS_PER_SEC } from '../data/constants';
 import { simBalance } from '../data/balance/sim';
-import { defaultPolicy, type PlayerPolicy, type SimMove } from './policy';
+import { defaultPolicy, type PlayerPolicy, type SimMove, type SimRhythm } from './policy';
+import { rhythmBalance } from '../data/balance/rhythm';
 import { Probes, type ProbeReport } from './probes';
 import type { CheckIn, CheckInSchedule } from './schedule';
 
@@ -27,6 +28,8 @@ export interface SimOptions {
   readonly policy?: PlayerPolicy;
   /** Checked after every move and every resume: the run ends as soon as it holds. */
   readonly stopWhen?: (state: GameState) => boolean;
+  /** The DIG rhythm of presses whose move doesn't say (Story 9.20); off by default, so no gate depends on tapping. */
+  readonly rhythm?: SimRhythm;
 }
 
 export interface SimResult {
@@ -169,7 +172,7 @@ export class SimRunner {
         if (move.kind === 'layEgg') {
           any = this.tap(move.taps) > 0 || any;
         } else if (move.kind === 'dig') {
-          any = this.dig(move.presses) > 0 || any;
+          any = this.dig(move.presses, move.rhythm ?? this.options.rhythm ?? 'off') > 0 || any;
         } else if (move.kind === 'feed') {
           any = this.feed(move.taps) > 0 || any;
         } else {
@@ -197,9 +200,10 @@ export class SimRunner {
   }
 
   /** `count` DIG presses (Story 9.2); returns how many landed. */
-  private dig(count: number): number {
+  private dig(count: number, rhythm: SimRhythm): number {
     let landed = 0;
-    for (let i = 0; i < count; i++) if (this.actions.dig().ok) landed += 1;
+    const opts = { rhythmStep: rhythm === 'cap' ? rhythmBalance.maxSteps : 0 };
+    for (let i = 0; i < count; i++) if (this.actions.dig(opts).ok) landed += 1;
     this.probes.digs(landed);
     return landed;
   }
