@@ -7,6 +7,7 @@ import { Phase } from '../../../../src/phases/phases';
 import { MUTATIONS } from '../../../../src/systems/MutationSystem';
 import { soldierBalance } from '../../../../src/data/balance/soldiers';
 import { createWarSession, type WarSession } from '../../../../src/ui/war/warSession';
+import { selectedTile } from '../../../../src/ui/front/MapView';
 import { CombatLog, EnemyCard, MutationsSection, SoldiersSection, WarPrimary } from '../../../../src/ui/war/WarSegment';
 import type { SegmentId } from '../../../../src/data/content/tabs';
 import { testActions } from '../../helpers/actions';
@@ -201,6 +202,18 @@ describe('WAR segment (Story 1.25)', () => {
       segment.value = 'map';
     });
     expect(fightBtn(c)).toBeNull();
+  });
+
+  it("> FIGHT is hidden while a map tile's peek is open (Story 6.4)", () => {
+    const c = mount();
+    act(() => {
+      selectedTile.value = 12;
+    });
+    expect(fightBtn(c)).toBeNull();
+    act(() => {
+      selectedTile.value = null;
+    });
+    expect(fightBtn(c)).not.toBeNull();
   });
 
   it('a running battle shows a round counter on the enemy card; the log gets the battle at the end', () => {

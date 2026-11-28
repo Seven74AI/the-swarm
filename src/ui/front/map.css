@@ -1,0 +1,108 @@
+/* FRONT → MAP (Story 6.4, UX-DR44): 44 px tiles (the 44 px tap target), 2 px gaps, the phase palette only (ADR 0043). */
+.map-grid {
+  display: grid;
+  grid-auto-rows: 44px;
+  gap: 2px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.map-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  --glyph-size: 1.4rem;
+  cursor: pointer;
+}
+
+/* States by line, not colour: claimed solid edge, home double, frontier dashed, hidden dotted. */
+.map-tile[data-state='claimed'] {
+  border: 2px solid var(--color-accent);
+}
+
+.map-tile[data-state='home'] {
+  border: 3px double var(--color-accent);
+}
+
+.map-tile[data-state='frontier'] {
+  border: 1px dashed var(--color-edge);
+}
+
+.map-tile[data-state='hidden'] {
+  color: var(--color-dim);
+  border: 1px dotted var(--color-line);
+}
+
+/* The selected tile is drawn in inverse video. */
+.map-tile[aria-pressed='true'] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.map-tile:focus-visible {
+  outline: 2px solid var(--color-warn);
+  outline-offset: 1px;
+}
+
+.map-tile__posted {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: var(--type-meta);
+  line-height: 1;
+}
+
+.map-pan {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.map-pan button[aria-disabled='true'] {
+  color: var(--color-dim);
+  border-style: dotted;
+}
+
+.map-pan button {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-raised);
+  border: 1px solid var(--color-edge);
+}
+
+.map-hint {
+  color: var(--color-dim);
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+.tile-peek__line {
+  margin: 0 0 0.5rem;
+}
+
+.tile-peek__actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tile-peek__outpost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

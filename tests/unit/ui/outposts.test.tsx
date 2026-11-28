@@ -4,13 +4,12 @@ import '@preact/signals';
 import { gameState } from '../../../src/state/gameSignal';
 import { Phase } from '../../../src/phases/phases';
 import { TileType, createInitialState, type GameState } from '../../../src/state/GameState';
-import { OutpostsSection } from '../../../src/ui/front/OutpostsSection';
 import { WorkersTab } from '../../../src/ui/wrkr/WorkersTab';
 import { territoryBalance } from '../../../src/data/balance/territory';
 import { testActions } from '../helpers/actions';
 import { visibleText } from '../helpers/a11y';
 
-/** Story 6.3: outposts on FRONT → MAP (a row per outpost until Story 6.4's peek) and WRKR's outposts line. */
+/** Story 6.3: WRKR's outposts line (the outpost stepper is in the tile's peek, Story 6.4: MapView.test.tsx). */
 
 const HOME = territoryBalance.home;
 const at = (x: number, y: number) => y * 8 + x;
@@ -36,27 +35,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-});
-
-describe('OUTPOSTS on MAP (Story 6.3)', () => {
-  it('lists each claimed tile but home that brings something in, and its stepper posts a worker', () => {
-    const c = render(<OutpostsSection actions={testActions()} />).container;
-    const rows = c.querySelectorAll('[data-outpost]');
-    expect(rows).toHaveLength(1);
-    expect(rows[0].getAttribute('data-outpost')).toBe(`${FOREST.x},${FOREST.y}`);
-    expect(visibleText(c)).toContain('FOREST');
-    const before = gameState.value.mapTiles[at(FOREST.x, FOREST.y)].posted ?? 0;
-    const add = c.querySelector(`[data-outpost-stepper="${FOREST.x},${FOREST.y}"] [data-step="add"]`)!;
-    tap(add);
-    expect(gameState.value.mapTiles[at(FOREST.x, FOREST.y)].posted).toBeGreaterThan(before);
-  });
-
-  it('says how to get an outpost while there is none', () => {
-    gameState.value = { ...colony(), mapTiles: createInitialState().mapTiles };
-    const c = render(<OutpostsSection actions={testActions()} />).container;
-    expect(c.querySelectorAll('[data-outpost]')).toHaveLength(0);
-    expect(visibleText(c)).toMatch(/CLAIM/);
-  });
 });
 
 describe("WRKR's outposts line (Story 6.3)", () => {

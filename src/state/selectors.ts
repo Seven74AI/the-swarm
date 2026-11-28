@@ -7,13 +7,13 @@ import { intruderRatePerSec, intruderStayMs } from '../systems/Intruders';
 import type { FindKind } from '../data/content/finds';
 import { computed, type ReadonlySignal } from '@preact/signals-core';
 import { gameState } from './gameSignal';
-import type { GameState, PhaseGoal } from './GameState';
+import { TileType, type GameState, type PhaseGoal } from './GameState';
 import { getEffects } from '../systems/BuildingSystem';
 import { armyUpkeepPerSec, computeResourceRates, foodParts, isStarving, type FoodParts } from '../systems/ResourceSystem';
 import { affordableKeys } from './affordances';
 import { getBuildAction, getNextAction, type NextAction } from '../systems/NextAction';
 import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
-import { TerritorySystem, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { TerritorySystem, claimRefusal, claimedCount, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { getSoldierDefense, getSoldierMaxHp, getSoldierSpeed, getSoldierStrength } from '../systems/SoldierSystem';
@@ -426,33 +426,100 @@ export const selectOutposts = computed(() => {
   return next;
 });
 
-/** One outpost row on MAP (Story 6.3): a claimed tile other than home that brings something in. */
-export interface OutpostRow {
+/** The tiles claimed (MAP's `TERRITORY <n> TILES`). */
+export const selectClaimedCount = computed(() => claimedCount(gameState.value));
+
+/** A tile's state on MAP (Story 6.4): what its button says, never by colour alone. */
+export type TileState = 'home' | 'claimed' | 'frontier' | 'revealed' | 'hidden';
+
+/** One tile of MAP's grid (Story 6.4). A hidden tile's terrain is not told. */
+export interface MapTileView {
   readonly x: number;
   readonly y: number;
-  readonly type: string;
-  readonly resource: TerritoryResource;
-  readonly perWorkerPerSec: number;
+  readonly type: string | null;
+  readonly state: TileState;
   readonly posted: number;
-  readonly cap: number;
-  /** Why one more worker can't be posted, or null. */
-  readonly addRefusal: string | null;
 }
-let lastOutpostRows: { readonly key: string; readonly rows: readonly OutpostRow[] } | null = null;
-/** The outpost rows, in map order (until the tile peek of Story 6.4). Keeps its value while no row changed (#186). */
-export const selectOutpostRows = computed<readonly OutpostRow[]>(() => {
+
+/** MAP's grid (Story 6.4, UX-DR44): every tile in map order, and whether only home's ring is revealed (`SEND SCOUTS TO SEE.`). */
+export interface MapView {
+  readonly tiles: readonly MapTileView[];
+  readonly onlyHomeRing: boolean;
+}
+
+const HOME = territoryBalance.home;
+const isHome = (x: number, y: number) => x === HOME.x && y === HOME.y;
+
+function tileState(s: GameState, i: number, frontierSet: ReadonlySet<number>): TileState {
+  const t = s.mapTiles[i];
+  if (!t.discovered) return 'hidden';
+  if (t.claimed) return isHome(t.x, t.y) ? 'home' : 'claimed';
+  return frontierSet.has(i) ? 'frontier' : 'revealed';
+}
+
+let lastMapView: { readonly key: string; readonly view: MapView } | null = null;
+/** MAP's grid. Keeps its value while no tile changed (#186). */
+export const selectMapView = computed<MapView>(() => {
   const s = gameState.value;
-  const rows: OutpostRow[] = [];
-  for (const t of s.mapTiles) {
-    const y = territoryBalance.yields[t.type];
-    if (!t.claimed || !y || (t.x === territoryBalance.home.x && t.y === territoryBalance.home.y)) continue;
-    rows.push({ x: t.x, y: t.y, type: t.type, resource: y.resource, perWorkerPerSec: y.perWorkerPerSec, posted: postedOn(t), cap: territoryBalance.outpostCap, addRefusal: postRefusal(s, t.x, t.y, 1) });
-  }
-  const key = JSON.stringify(rows);
-  if (lastOutpostRows && lastOutpostRows.key === key) return lastOutpostRows.rows;
-  lastOutpostRows = { key, rows };
-  return rows;
+  const frontierSet = new Set(frontier(s).map((t) => t.y * 8 + t.x));
+  const tiles = s.mapTiles.map((t, i) => {
+    const state = tileState(s, i, frontierSet);
+    return { x: t.x, y: t.y, type: state === 'hidden' ? null : t.type, state, posted: postedOn(t) };
+  });
+  const onlyHomeRing = s.mapTiles.every((t) => !t.discovered || (Math.abs(t.x - HOME.x) <= 1 && Math.abs(t.y - HOME.y) <= 1));
+  const view = { tiles, onlyHomeRing };
+  const key = JSON.stringify(view);
+  if (lastMapView && lastMapView.key === key) return lastMapView.view;
+  lastMapView = { key, view };
+  return view;
 });
+
+/** What a tile's peek shows (Story 6.4): terrain, state, yield, risk, and the actions open for it with their price or reason. */
+export interface TilePeek {
+  readonly x: number;
+  readonly y: number;
+  readonly type: string | null;
+  readonly state: TileState;
+  readonly yield: { readonly resource: TerritoryResource; readonly perWorkerPerSec: number } | null;
+  /** `nest`: an enemy nest holds it; `unknown`: hidden. */
+  readonly risk: 'none' | 'nest' | 'unknown';
+  /** CLAIM, for any tile not yet claimed: its price and why it can't be claimed now, or null. */
+  readonly claim: { readonly food: number; readonly wood: number; readonly refusal: string | null } | null;
+  /** The outpost, for a claimed tile: its workers, the cap and why one more (or one fewer) can't move. */
+  readonly outpost: { readonly posted: number; readonly cap: number; readonly addRefusal: string | null; readonly removeRefusal: string | null } | null;
+}
+
+const peeks = new Map<number, ReadonlySignal<TilePeek>>();
+/** A tile's peek, by map index. Keeps its value while nothing in it changed (#186). */
+export function selectTilePeek(index: number): ReadonlySignal<TilePeek> {
+  let last: { key: string; peek: TilePeek } | null = null;
+  return memo(peeks, index, () => {
+    const s = gameState.value;
+    const t = s.mapTiles[index];
+    const frontierSet = new Set(frontier(s).map((f) => f.y * 8 + f.x));
+    const state = tileState(s, index, frontierSet);
+    const hidden = state === 'hidden';
+    const y = hidden ? undefined : territoryBalance.yields[t.type];
+    const cost = getClaimCost(s);
+    const peek: TilePeek = {
+      x: t.x,
+      y: t.y,
+      type: hidden ? null : t.type,
+      state,
+      yield: y ? { resource: y.resource, perWorkerPerSec: y.perWorkerPerSec } : null,
+      risk: hidden ? 'unknown' : t.type === TileType.ENEMY_NEST ? 'nest' : 'none',
+      claim: t.claimed ? null : { food: cost.food, wood: cost.wood, refusal: claimRefusal(s, t.x, t.y) },
+      outpost:
+        t.claimed && !isHome(t.x, t.y) && y
+          ? { posted: postedOn(t), cap: territoryBalance.outpostCap, addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }
+          : null,
+    };
+    const key = JSON.stringify(peek);
+    if (last && last.key === key) return last.peek;
+    last = { key, peek };
+    return peek;
+  });
+}
 
 /** Resources whose sheet row no longer reads NEW this run (Story 9.10); null: all seen (an older save). */
 export const selectSeenResources = slice('seenResources');

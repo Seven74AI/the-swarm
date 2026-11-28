@@ -104,7 +104,8 @@ module must be pinned (`--pin gds=<tag>`) where the GitHub API is unreachable. T
 - **Two soldier systems — don't conflate.** Combat soldiers (`SoldierSystem`, `state.combatSoldiers`, pipeline,
   auto-battles) vs scouts/warriors (`RecruitmentSystem`, `state.soldiers.*`, direct recruit, expeditions only; caps from `getEffects('barracks', level)` — scouts from Lv.1, warriors from Lv.2).
 - **`TerritorySystem.claimTile()` mutates in place** — spread the state before writing it back.
-- **`MapPanel.onTileClick` defaults to `null`** — assign it explicitly where the panel is mounted (`src/ui/front/FrontSegments.tsx`).
+- **FRONT → MAP is `src/ui/front/MapView.tsx`** (Story 6.4): a tap only selects a tile and opens its peek; the
+  peek's actions come from `TILE_ACTIONS` (`src/ui/front/tileActions.tsx`). Add a tile verb there, not on the grid.
 - **`getEffectiveNestCapacity()` does not exist.** Compute
   `s.resources.nestCapacity + (getEffects('warehouse', s.buildings.warehouse.level).nestCapacity ?? 0)`.
 - **Save migrations** (`src/persistence/migrations.ts`, version in `SaveManager.SAVE_VERSION`): if two branches add the

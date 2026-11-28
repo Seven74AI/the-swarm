@@ -1,3 +1,4 @@
+import { selectedTile } from '../front/MapView';
 import type { ReadonlySignal } from '@preact/signals-core';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
 import type { ActionResult } from '../../actions';
@@ -482,7 +483,8 @@ export function CombatLog({ session }: { session: WarSession }) {
  * STARS get their own primary actions in Epic 6.
  */
 export function WarPrimary({ session, segment }: { session: WarSession; segment: ReadonlySignal<SegmentId | null> }) {
-  if (segment.value !== 'war') return null;
+  // FRONT's primary is hidden while a map tile's peek is open (Story 6.4).
+  if (segment.value !== 'war' || selectedTile.value !== null) return null;
   const soldiers = selectCombatSoldiers.value;
   const running = session.battle.value.status === 'running';
   const enemy = session.enemy.value;

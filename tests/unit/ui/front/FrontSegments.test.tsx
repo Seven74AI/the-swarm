@@ -7,6 +7,7 @@ import { EventBus } from '../../../../src/engine/EventBus';
 import { createPanelReveal, PanelRevealContext } from '../../../../src/ui/shell/panelReveal';
 import { MapSegment, StarsSegment } from '../../../../src/ui/front/FrontSegments';
 import { testActions } from '../../helpers/actions';
+import { createSheetController } from '../../../../src/ui/shell/SheetController';
 
 /**
  * Story 1.36: FRONT → MAP and STARS mount the remaining legacy Phase 4–5
@@ -21,7 +22,7 @@ beforeEach(() => {
 function setup() {
   const bus = new EventBus();
   const panels = createPanelReveal();
-  const deps = { bus, getState: () => gameState.value, actions: testActions(bus) };
+  const deps = { bus, getState: () => gameState.value, actions: testActions(bus), sheets: createSheetController() };
   const view = render(
     <PanelRevealContext.Provider value={panels}>
       <div data-seg="map">
