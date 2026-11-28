@@ -1,3 +1,4 @@
+import { startTipWriter } from './ui/log/tipWriter';
 import { resetRhythm } from './ui/nest/rhythm';
 import './ui/styles/tokens.css';
 import './ui/styles/typography.css';
@@ -521,6 +522,13 @@ export function bootstrap(): {
   // nothing: NEST and LOG are views of the chronicle (Story 1.36). It also writes each phase's
   // near-goal story beat, once per run (Story 4.9).
   new EventLog(bus, { chronicle, nearGoal: selectNearGoalPhase });
+  // First-time lines, the tutorial (Story 9.25): written into the chronicle at a gentle rate, never over an overlay.
+  startTipWriter({
+    chronicle,
+    markSeen: (id) => actions.markTipSeen(id),
+    enabled: computed(() => platform.settings.settings.value.tips),
+    held: overlays.held,
+  });
 
   // Pause (the top bar's button, the P shortcut and PAUSE in settings; Story 2.10): in-session
   // only, owned by the resume path, which stops the ticker and ends the pause when the page hides.

@@ -7,6 +7,7 @@
  * `createActions` binds them to the systems built at boot; the UI receives
  * the resulting `Actions` object and never touches a system itself.
  */
+import type { TipId } from '../data/content/tips';
 import type { StarveOrder } from '../data/content/starveOrders';
 import type { ActionDeps } from './context';
 import type { WorkerRole } from '../systems/ResourceSystem';
@@ -28,7 +29,7 @@ import * as prestige from './prestige';
 import { chooseDecision } from './decisions';
 import { setAutomation, setAutomationTarget } from './automation';
 import type { AutomationVerb } from '../data/content/automation';
-import { continuePhase, markRevealSeen } from './phase';
+import { continuePhase, markRevealSeen, markTipSeen } from './phase';
 import { performIntent } from './intent';
 import type { ActionIntent } from '../systems/NextAction';
 
@@ -90,6 +91,7 @@ export function createActions(deps: ActionDeps) {
     // Phase flow
     continuePhase: () => continuePhase(deps),
     markRevealSeen: (phase: Phase) => markRevealSeen(deps, phase),
+    markTipSeen: (id: TipId) => markTipSeen(deps, id),
     // Decisions
     chooseDecision: (choice: string) => chooseDecision(deps, choice),
   };

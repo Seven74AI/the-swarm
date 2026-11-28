@@ -1000,6 +1000,40 @@ function migrateV44toV45(data: SaveData): SaveData {
   return { ...data, version: 45, gameState: { ...gs, buildings: { ...buildings, mess_hall: hall }, starvation: { ...starvation, order } } as unknown as GameState };
 }
 
+/**
+ * v45 → v46 (Story 9.25): the first-time lines already passed are marked seen,
+ * read from the save's own counts (rooms dug, finds, battles, deaths,
+ * intruders, room jobs) and from Colony being behind it, so a current player
+ * is not taught what they already know. The ids are frozen here.
+ */
+function migrateV45toV46(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const obj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  const dig = obj(gs.dig);
+  const lifetime = obj(gs.lifetime);
+  const completed = Array.isArray(lifetime.phasesCompleted) ? (lifetime.phasesCompleted as unknown[]) : [];
+  const order = ['egg_laying', 'colony', 'combat', 'expansion', 'space', 'transcendence'];
+  const pastColony = order.indexOf(String(gs.phase)) > order.indexOf('colony') || completed.includes('colony');
+  const sum = (v: unknown): number => Object.values(obj(v)).reduce<number>((a, x) => a + n(x), 0);
+  const starved = obj(gs.starvation);
+  const seen = new Set<string>(Array.isArray(lifetime.tipsSeen) ? (lifetime.tipsSeen as string[]) : []);
+  const mark = (id: string, passed: boolean) => passed && seen.add(id);
+  mark('first_room', n(dig.roomsDug) > 0 || pastColony);
+  mark('first_find', sum(obj(gs.finds).counts) > 0);
+  mark('nest_full', pastColony);
+  mark('crowded', pastColony || dig.crowdedThisRun === true);
+  mark('food_falling', pastColony);
+  mark('food_at_limit', pastColony || n(gs.foodLostAtLimit) > 0);
+  mark('first_starvation', n(starved.starvedWorkers) + n(starved.starvedSoldiers) > 0);
+  mark('first_intruder', n(obj(gs.intrusions).arrived) > 0);
+  mark('first_room_job', sum(obj(gs.roomJobs).jobs) > 0 || pastColony);
+  mark('autodig_offered', dig.auto === true || pastColony);
+  mark('first_battle_won', n(gs.battlesWon) > 0);
+  mark('first_battle_lost', n(gs.battlesLost) > 0);
+  return { ...data, version: 46, gameState: { ...gs, lifetime: { ...lifetime, tipsSeen: [...seen] } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1045,6 +1079,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   42: migrateV42toV43,
   43: migrateV43toV44,
   44: migrateV44toV45,
+  45: migrateV45toV46,
 };
 
 /**
