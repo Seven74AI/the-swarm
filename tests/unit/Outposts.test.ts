@@ -206,6 +206,11 @@ describe('the v48 migration (Story 6.3)', () => {
     expect(out.mapTiles.length).toBe(tiles.length);
     for (const t of out.mapTiles) expect(t.posted).toBe(0);
   });
+
+  it('leaves a partial save with no map without one, so the load fills in the whole default map', () => {
+    const old = { version: 47, timestamp: 0, playTimeMs: 0, gameState: { phase: Phase.EXPANSION } as unknown as GameState };
+    expect('mapTiles' in migrateSave(old, 47, 48).gameState).toBe(false);
+  });
 });
 
 describe('the simulated player posts workers (Story 6.3)', () => {

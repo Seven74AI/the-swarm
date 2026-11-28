@@ -1053,8 +1053,9 @@ function migrateV46toV47(data: SaveData): SaveData {
  */
 function migrateV47toV48(data: SaveData): SaveData {
   const gs = data.gameState as unknown as Record<string, unknown>;
-  const tiles = Array.isArray(gs.mapTiles) ? (gs.mapTiles as Record<string, unknown>[]) : [];
-  const mapTiles = tiles.map((t) => ({ ...t, posted: 0 }));
+  // A partial save with no map keeps none: the load's deep merge fills in the default map.
+  if (!Array.isArray(gs.mapTiles)) return { ...data, version: 48 };
+  const mapTiles = (gs.mapTiles as Record<string, unknown>[]).map((t) => ({ ...t, posted: 0 }));
   return { ...data, version: 48, gameState: { ...gs, mapTiles } as unknown as GameState };
 }
 
