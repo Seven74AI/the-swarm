@@ -60,6 +60,18 @@ export interface PacingTargets {
    * in days `fromDay`–`toDay` longer than `maxStretchCheckIns`.
    */
   readonly starvation: { readonly session1MaxDeaths: number; readonly fromDay: number; readonly toDay: number; readonly maxStretchCheckIns: number };
+  /**
+   * Batch 3's flavour (Story 9.28): finds and intruders in each of days
+   * `fromDay`–`toDay`, each with a lower and an upper bound a day, and every
+   * stone sink bought (a paid purchase) by `sinksByDay`.
+   */
+  readonly flavour: {
+    readonly fromDay: number;
+    readonly toDay: number;
+    readonly findsPerDay: { readonly min: number; readonly max: number };
+    readonly intrudersPerDay: { readonly min: number; readonly max: number };
+    readonly sinksByDay: number;
+  };
 }
 
 /**
@@ -90,6 +102,8 @@ export const pacingTargets: PacingTargets = {
   // Food bites in Combat (soldiers eat) but is not a wall: at most 80% of check-ins. Crowding bites, but holds work at its floor for one check-in at most.
   combatMoments: { phase: Phase.COMBAT, foodCritical: { min: 1, maxSharePercent: 80 }, crowded: { min: 1, maxFloorStretchCheckIns: 1 } },
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },
+  // Something turns up and something gets in every early day, but neither floods the lines.
+  flavour: { fromDay: 1, toDay: 3, findsPerDay: { min: 1, max: 40 }, intrudersPerDay: { min: 1, max: 15 }, sinksByDay: 7 },
   gates: {
     idleGap: { windowMs: 30 * MIN_MS, maxMs: 2 * MIN_MS },
     // "Phase 3 lasts to about day 7".

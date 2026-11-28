@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { defaultPolicy, wantsMandibles, wantsReinforcement, type SimMove } from '../../src/sim/policy';
+import { defaultPolicy, wantsGalleryFromLarder, wantsLarder, wantsMandibles, wantsReinforcement, type SimMove } from '../../src/sim/policy';
+import { getFoodLimit } from '../../src/systems/FoodLimit';
+import { roomJobCost } from '../../src/systems/RoomJobs';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { goalFor } from '../../src/phases/transitions';
@@ -204,5 +206,55 @@ describe('reinforced rooms (Story 9.21)', () => {
   it('not on a re-ask (no taps), nor while the nest fits', () => {
     expect(wantsReinforcement(crowded(5_000), { taps: 0 })).toBe(false);
     expect(wantsReinforcement(crowded(0), { taps: 20 })).toBe(false);
+  });
+});
+
+describe('a paid room-job change (Story 9.28)', () => {
+  function full(over: { fresh?: number; stone?: number; plain?: boolean } = {}): GameState {
+    const base = createInitialState();
+    const s: GameState = {
+      ...base,
+      phase: Phase.COLONY,
+      dig: { ...base.dig, roomsDug: 6, roomsByHand: 6 },
+      roomJobs: { jobs: { ...base.roomJobs.jobs, gallery: over.plain === false ? 6 : 2 }, fresh: over.fresh ?? 0 },
+      resources: { ...base.resources, workers: 10, nestCapacity: 1_000, stone: over.stone ?? 1e6 },
+    };
+    return { ...s, resources: { ...s.resources, food: getFoodLimit(s) } };
+  }
+
+  it('makes a plain room a Larder, for stone, once the store is full', () => {
+    const s = full();
+    expect(wantsLarder(s, { taps: 20 })).toBe('plain');
+    expect(roomJobCost(s, 'plain', 'larder').stone).toBeGreaterThan(0);
+  });
+
+  it('not while the store has room, a fresh room could take it for free, or the stone is short; a spare Gallery when no room is plain', () => {
+    const s = full();
+    expect(wantsLarder({ ...s, resources: { ...s.resources, food: 0 } }, { taps: 20 })).toBeNull();
+    expect(wantsLarder(full({ fresh: 1 }), { taps: 20 })).toBeNull();
+    expect(wantsLarder(full({ stone: 0 }), { taps: 20 })).toBeNull();
+    // No plain room: a Gallery the nest can spare (here it has room to spare) becomes the Larder…
+    expect(wantsLarder(full({ plain: false }), { taps: 20 })).toBe('gallery');
+    // …but never while the nest is crowded (the next room would take the Gallery back).
+    const crowded = full({ plain: false });
+    expect(wantsLarder({ ...crowded, resources: { ...crowded.resources, eggs: 100_000 } }, { taps: 20 })).toBeNull();
+  });
+});
+
+describe('a Larder no longer needed (Story 9.28)', () => {
+  it('becomes a Gallery, for stone, when crowded and the store is under half full; not otherwise', () => {
+    const base = createInitialState();
+    const s: GameState = {
+      ...base,
+      phase: Phase.COLONY,
+      dig: { ...base.dig, roomsDug: 6, roomsByHand: 6 },
+      roomJobs: { jobs: { ...base.roomJobs.jobs, larder: 2 }, fresh: 0 },
+      resources: { ...base.resources, workers: 20, nestCapacity: 20, eggs: 5_000, stone: 1e6, food: 0 },
+    };
+    expect(wantsGalleryFromLarder(s, { taps: 20 })).toBe(true);
+    expect(roomJobCost(s, 'larder', 'gallery').stone).toBeGreaterThan(0);
+    expect(wantsGalleryFromLarder({ ...s, resources: { ...s.resources, eggs: 0 } }, { taps: 20 })).toBe(false);
+    expect(wantsGalleryFromLarder({ ...s, resources: { ...s.resources, food: getFoodLimit(s) } }, { taps: 20 })).toBe(false);
+    expect(wantsGalleryFromLarder(s, { taps: 0 })).toBe(false);
   });
 });

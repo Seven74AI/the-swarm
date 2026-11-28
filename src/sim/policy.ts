@@ -2,6 +2,7 @@ import type { GameState } from '../state/GameState';
 import { crowdedPercent, crowdingBites } from '../systems/Crowding';
 import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
+import { getFoodLimit } from '../systems/FoodLimit';
 import { Phase } from '../phases/phases';
 import { conditionMet, goalFor } from '../state/queries';
 import { getNextAction, isCapacityCritical, isFoodCritical, type ActionIntent } from '../systems/NextAction';
@@ -228,11 +229,39 @@ export function wantsReinforcement(s: GameState, turn: PolicyTurn): boolean {
 }
 
 /**
+ * A room-job change paid in stone (Story 9.28): at the start of a look that
+ * finds the food store full, a plain room (else a Gallery the nest can spare)
+ * becomes a Larder (it raises the limit), when the stone is there and no fresh
+ * room could take the job for free. Returns the room to change, or null.
+ */
+export function wantsLarder(s: GameState, turn: PolicyTurn): RoomSlot | null {
+  if (turn.taps <= 0 || s.roomJobs.fresh > 0 || s.resources.food < getFoodLimit(s)) return null;
+  // A plain room first; else a Gallery, when the nest can spare its extra room.
+  if (roomJobRefusal(s, 'plain', 'larder') === null) return 'plain';
+  // Never while crowded: the next room would only take the Gallery back (no churn).
+  return !crowdingBites(s) && roomJobRefusal(s, 'gallery', 'larder') === null ? 'gallery' : null;
+}
+
+/**
+ * A Larder no longer needed (Story 9.28): at the start of a look that finds
+ * the nest crowded and the store under half full, a Larder becomes a Gallery,
+ * for stone. It only adds room, so it is never refused for capacity.
+ */
+export function wantsGalleryFromLarder(s: GameState, turn: PolicyTurn): boolean {
+  if (turn.taps <= 0 || s.roomJobs.fresh > 0 || !crowdingBites(s)) return false;
+  if (s.resources.food * 2 >= getFoodLimit(s)) return false;
+  return roomJobRefusal(s, 'larder', 'gallery') === null;
+}
+
+/**
  * A new room's job (Story 9.14): a room never assigned gets the Gallery while
  * crowding bites (its first job is free), and stays plain otherwise.
  */
 function roomJobMoves(s: GameState): SimMove[] {
-  if (s.roomJobs.fresh <= 0 || !crowdingBites(s) || roomJobRefusal(s, 'plain', 'gallery') !== null) return [];
+  if (s.roomJobs.fresh <= 0) return [];
+  // Story 9.28: a full food store gets the new room as a Larder (its first job is free); else the Gallery while crowded.
+  if (s.resources.food >= getFoodLimit(s) && roomJobRefusal(s, 'plain', 'larder') === null) return [{ kind: 'setRoomJob', from: 'plain', to: 'larder' }];
+  if (!crowdingBites(s) || roomJobRefusal(s, 'plain', 'gallery') !== null) return [];
   return [{ kind: 'setRoomJob', from: 'plain', to: 'gallery' }];
 }
 
@@ -243,6 +272,9 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   if (canBuyAutoDig(s)) moves.push({ kind: 'intent', intent: { action: 'buyAutoDig' } });
   if (wantsMandibles(s, turn)) moves.push({ kind: 'intent', intent: { action: 'buyMandibles' } });
   if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
+  const larderFrom = wantsLarder(s, turn);
+  if (larderFrom) moves.push({ kind: 'setRoomJob', from: larderFrom, to: 'larder' });
+  else if (wantsGalleryFromLarder(s, turn)) moves.push({ kind: 'setRoomJob', from: 'larder', to: 'gallery' });
   // The player's presses FEED larvae into free rooms (Story 9.4), else go to DIG while the nest is short of room
   // (Story 9.2), else to LAY EGG while the goal needs workers.
   if (turn.taps > 0 && feedRefusal(s) === null) moves.push({ kind: 'feed', taps: Math.min(turn.taps, freeRooms(s)) });

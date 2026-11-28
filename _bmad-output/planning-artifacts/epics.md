@@ -2879,4 +2879,19 @@ So that the flavour adds to the first week without moving its walls.
 
 **Covers:** FR65 (gates 1–2 kept), FR67, FR68
 
+**Tuning record (built 2026-11-28, `pnpm sim`, first-week schedule, 10 days, seeds 1–4):**
+
+| | Before batch 3 (main, ca29b1c) | After (Story 9.28) |
+|---|---|---|
+| Gate 1, longest idle gap in the first 30 min | 1m 55s PASS (seeds 1–4) | 1m 40s PASS (seeds 1–4: 20 s margin) |
+| Gate 2, day Combat ended | day 7 PASS | day 7 PASS |
+| Gate 3, check-ins after day 7 | median 10s FAIL | median 10s FAIL (no worse; #507, Epic 6) |
+| Story 9.18 Combat bounds; Story 9.16 starvation bounds | PASS; PASS | PASS; PASS (no death in session 1, so none from an intruder) |
+| Finds a day, days 1–3 (1–40) | — | PASS (seed 1: 23, 16, 7) |
+| Intruders a day, days 1–3 (1–15) | — | PASS (seed 1: 9, 6, 6) |
+| Stone sinks bought by day 7 | — | PASS: mandibles 5 levels (9,664 stone), reinforcement 5 levels (22,464), room-job changes paid in stone 19–24 (38,000–48,000), all from day 1 |
+| Colony food-critical / capacity-critical (Story 3.11) | 1 / 1 | **0** / 1 (carried to Epic 6, #532) |
+
+Values: no balance value changed in this story; the batch's stories set them (mandibles offered after 4 rooms by hand, `floor(150 × 2.5^level)` stone, +2 a level; DIG rhythm 4% a step to 5 steps; reinforcement `floor(400 × 2.4^level)`, +10% room space a level; finds 25% a room, +2% a room; intruders 5–10 min apart, 60 s at most). The sim gains paid room-job play: a new room becomes a Larder (its free first job) while the food store is full, and a Larder becomes a Gallery for stone once the nest is crowded and the store under half full, so a job change paid in stone happens every day. None of the three stone sinks is strictly dominant: each buys a different effect (bigger presses, room space, a room's job), so no profile covers another (the dominance tests of Stories 9.19 and 9.21 check it), and the sim spends on all three. Colony's single food-critical check-in (main stood exactly at the bound) does not come back: buying either stone sink in Colony removes it, and the one value that restored it (worker upkeep 0.5 → 0.6) broke Story 9.16's starvation bound, so it is left for Epic 6's first tuning story with #532. A perfect DIG rhythm held for the whole of session 1 still ends Colony inside it (Story 9.20's note), filed for Epic 6 too (#541).
+
 **Done when (batch 3):** every batch 3 story is closed, and the Story 9.28 sim run passes gates 1 and 2 and every critical-moment, starvation, intruder and find bound, with gate 3 no worse than before batch 3.

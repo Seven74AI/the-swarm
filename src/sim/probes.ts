@@ -102,6 +102,22 @@ export interface ProbeReport {
   readonly eggs: readonly EggSample[];
   /** Every payoff, in time order (Story 9.1). */
   readonly payoffs: readonly Payoff[];
+  /** The stone sinks (Story 9.28): purchases, stone spent and when the first came, by sink. */
+  readonly stoneSinks: Readonly<Record<StoneSink, SinkRecord>>;
+}
+
+/** The batch 3 stone sinks (Story 9.28): sharper mandibles, reinforced rooms, and a room-job change paid in stone. */
+export type StoneSink = 'mandibles' | 'reinforce' | 'roomJob';
+export interface SinkRecord {
+  readonly count: number;
+  readonly stone: number;
+  /** Real time of the first paid purchase, or null. */
+  readonly firstAtMs: number | null;
+}
+
+/** Which sink a move that spent stone is, by its name (null: not one of them). */
+export function stoneSinkOf(moveName: string): StoneSink | null {
+  return moveName === 'buyMandibles' ? 'mandibles' : moveName === 'reinforceRooms' ? 'reinforce' : moveName === 'setRoomJob' ? 'roomJob' : null;
 }
 
 /** The items affordable now, by `itemKey`. */
@@ -297,8 +313,22 @@ export class Probes {
     this.open = null;
   }
 
+  private sinks: Record<StoneSink, SinkRecord> = {
+    mandibles: { count: 0, stone: 0, firstAtMs: null },
+    reinforce: { count: 0, stone: 0, firstAtMs: null },
+    roomJob: { count: 0, stone: 0, firstAtMs: null },
+  };
+
+  /** A move named `name` landed and spent `stone` (Story 9.28: only the stone sinks are counted). */
+  spent(name: string, stone: number, atMs: number): void {
+    const sink = stoneSinkOf(name);
+    if (!sink || stone <= 0) return;
+    const r = this.sinks[sink];
+    this.sinks = { ...this.sinks, [sink]: { count: r.count + 1, stone: r.stone + stone, firstAtMs: r.firstAtMs ?? atMs } };
+  }
+
   report(): ProbeReport {
     this.endCheckIn();
-    return { phaseEntries: [...this.entries], checkIns: [...this.records], eggs: [...this.eggSamples], payoffs: [...this.payoffList] };
+    return { phaseEntries: [...this.entries], checkIns: [...this.records], eggs: [...this.eggSamples], payoffs: [...this.payoffList], stoneSinks: { ...this.sinks } };
   }
 }

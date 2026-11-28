@@ -7,7 +7,7 @@ import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, type PlayerPolicy, type SimRhythm } from './policy';
-import type { CheckInRecord, EggSample, Payoff, ProbeReport } from './probes';
+import type { CheckInRecord, EggSample, Payoff, ProbeReport, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
 import { BUILDING_UNLOCK_PHASE } from '../data/content/buildings';
@@ -146,6 +146,43 @@ export function intrudersPerDay(checkIns: readonly CheckInRecord[]): { readonly 
   const n = runningPerDay(checkIns, (c) => c.intruders);
   const h = runningPerDay(checkIns, (c) => c.intruderHarm);
   return n.map(({ day, added }, i) => ({ day, intruders: added, harm: h[i]?.added ?? 0 }));
+}
+
+/** Batch 3's flavour verdicts (Story 9.28). */
+export interface FlavourReport {
+  readonly finds: GateVerdict;
+  readonly intruders: GateVerdict;
+  /** Each stone sink with its purchases, stone and first day, and whether all came by `sinksByDay`. */
+  readonly sinks: readonly { readonly sink: StoneSink; readonly count: number; readonly stone: number; readonly firstDay: number | null }[];
+  readonly sinksVerdict: GateVerdict;
+}
+
+/** Judge batch 3's bounds (Story 9.28) from the per-day counts and the sinks. Pure. */
+export function flavourReport(
+  finds: readonly { readonly day: number; readonly finds: number }[],
+  intruders: readonly { readonly day: number; readonly intruders: number }[],
+  sinks: ProbeReport['stoneSinks'],
+  b: PacingTargets['flavour'],
+  /** The days the run played (a run shorter than `sinksByDay` with a sink still unbought is open, not failed). */
+  daysPlayed: number = Infinity,
+): FlavourReport {
+  const inDays = <T extends { readonly day: number }>(xs: readonly T[]) => xs.filter((d) => d.day >= b.fromDay && d.day <= b.toDay);
+  const judge = (xs: readonly number[], bound: { readonly min: number; readonly max: number }): GateVerdict =>
+    xs.length < b.toDay - b.fromDay + 1 ? 'open' : xs.every((n) => n >= bound.min && n <= bound.max) ? 'pass' : 'fail';
+  const rows = (Object.keys(sinks) as StoneSink[]).map((sink) => {
+    const r = sinks[sink];
+    return { sink, count: r.count, stone: r.stone, firstDay: r.firstAtMs === null ? null : Math.floor(r.firstAtMs / DAY_MS) + 1 };
+  });
+  return {
+    finds: judge(inDays(finds).map((d) => d.finds), b.findsPerDay),
+    intruders: judge(inDays(intruders).map((d) => d.intruders), b.intrudersPerDay),
+    sinks: rows,
+    sinksVerdict: rows.every((r) => r.firstDay !== null && r.firstDay <= b.sinksByDay)
+      ? 'pass'
+      : daysPlayed < b.sinksByDay && rows.every((r) => r.firstDay === null || r.firstDay <= b.sinksByDay)
+        ? 'open'
+        : 'fail',
+  };
 }
 
 /** What a running count (recorded as each check-in ends) added on each day, from 1. Pure. */
@@ -383,6 +420,8 @@ export interface PacingReport {
   readonly finds: readonly { readonly day: number; readonly finds: number }[];
   /** Intruders per day and their harm (Story 9.23). */
   readonly intruders: readonly { readonly day: number; readonly intruders: number; readonly harm: number }[];
+  /** Batch 3's bounds (Story 9.28). */
+  readonly flavour: FlavourReport;
   /** The three first-week gates (Story 9.1). */
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
@@ -542,6 +581,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     foodLost: foodLostPerDay(probes.checkIns),
     finds: findsPerDay(probes.checkIns),
     intruders: intrudersPerDay(probes.checkIns),
+    flavour: flavourReport(findsPerDay(probes.checkIns), intrudersPerDay(probes.checkIns), probes.stoneSinks, targets.flavour, findsPerDay(probes.checkIns).length),
     gates: firstWeekGates(probes, spans, { atMs: result.elapsedMs }, targets.gates),
   };
 }
@@ -676,6 +716,10 @@ export function formatPacingReport(r: PacingReport): string {
     `Food lost at the limit per day (Story 9.15): ${r.foodLost.map((d) => `day ${d.day} ${formatFull(d.lost)}`).join(', ') || 'none'}`,
     `Finds per day (Story 9.22): ${r.finds.map((d) => `day ${d.day} ${d.finds}`).join(', ') || 'none'}`,
     `Intruders per day, and what they took (Story 9.23): ${r.intruders.map((d) => `day ${d.day} ${d.intruders} (${formatFull(d.harm)})`).join(', ') || 'none'}`,
+    `  Finds every day of days ${t.flavour.fromDay}–${t.flavour.toDay} (${t.flavour.findsPerDay.min}–${t.flavour.findsPerDay.max} a day): ${GATE[r.flavour.finds]}`,
+    `  Intruders every day of days ${t.flavour.fromDay}–${t.flavour.toDay} (${t.flavour.intrudersPerDay.min}–${t.flavour.intrudersPerDay.max} a day): ${GATE[r.flavour.intruders]}`,
+    `Stone sinks (Story 9.28): ${r.flavour.sinks.map((s) => `${s.sink} ${s.count} (${formatFull(s.stone)} stone, first on ${s.firstDay === null ? 'never' : `day ${s.firstDay}`})`).join(', ')}`,
+    `  Each bought by day ${t.flavour.sinksByDay}: ${GATE[r.flavour.sinksVerdict]}`,
     combatMomentsLine(r),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),

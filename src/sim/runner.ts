@@ -194,8 +194,10 @@ export class SimRunner {
         } else {
           if (budget <= 0) break;
           budget -= 1;
+          const stoneBefore = this.s.resources.stone;
           const ok = this.apply(move).ok;
           this.probes.move(moveName(move), ok);
+          if (ok) this.probes.spent(moveName(move), stoneBefore - this.s.resources.stone, this.clockMs);
           landed ||= ok;
         }
         if (this.check()) return { stop: true, landed: true };
