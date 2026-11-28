@@ -31,6 +31,11 @@ export interface PhaseTarget {
   /** Active play the phase should take; null where the GDD has no target yet. */
   readonly activeMs: { readonly min: number; readonly max: number } | null;
   readonly finish: FinishTarget;
+  /**
+   * The phase's own check-ins after the first week (Story 6.1): their median
+   * length, the share offering a decision, and none idle (no move landed).
+   */
+  readonly checkIns?: { readonly medianMs: { readonly min: number; readonly max: number }; readonly decisionSharePercent: number };
 }
 
 export interface PacingTargets {
@@ -74,6 +79,9 @@ export interface PacingTargets {
   };
 }
 
+/** A check-in after the first week (GDD *Session Shape*, gate 3): 90–120 s, every one with a decision. */
+const CHECK_IN_TARGET = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100 } as const;
+
 /**
  * The GDD's pacing targets (Difficulty Curve, Session Shape, Success Metrics
  * and Pillar 3), for the first-week player (Story 9.1). Only the pacing report (`pnpm sim`, Story
@@ -81,7 +89,7 @@ export interface PacingTargets {
  * towards them, not these numbers.
  */
 export const pacingTargets: PacingTargets = {
-  /** The MVP phases (GDD: Phases 1–3), in phase order. */
+  /** Every phase with a finish target, in phase order: the MVP's 1–3, the main game (4) and Space (5, Story 6.1). */
   phases: [
     // The first minutes of session 1.
     { phase: Phase.EGG_LAYING, label: '1 Egg Laying', activeMs: { min: 3 * MIN_MS, max: 5 * MIN_MS }, finish: { kind: 'checkIns', within: 1, label: 'Session 1' } },
@@ -89,6 +97,10 @@ export const pacingTargets: PacingTargets = {
     { phase: Phase.COLONY, label: '2 Colony', activeMs: { min: 45 * MIN_MS, max: 70 * MIN_MS }, finish: { kind: 'days', fromDay: 1, toDay: 1, afterCheckIns: 1, label: 'Day 1, after session 1' } },
     // Days 2–7 of sessions; no active-play target (it shrinks with the sessions).
     { phase: Phase.COMBAT, label: '3 Combat', activeMs: null, finish: { kind: 'days', fromDay: 2, toDay: 7, label: 'Days 2–7' } },
+    // The main game (decisions #64–#65): weeks 2–6, ending in weeks 5–7 (target week 6, day 42), with the ending and the victory.
+    { phase: Phase.EXPANSION, label: '4 Expansion', activeMs: null, finish: { kind: 'days', fromDay: 29, toDay: 49, label: 'Days 29–49 (week 6)' }, checkIns: CHECK_IN_TARGET },
+    // The endgame (decision #66): Space ends when Transcendence is reached, in weeks 9–11 (target week 10, day 70). Transcendence is a loop: no row.
+    { phase: Phase.SPACE, label: '5 Space', activeMs: null, finish: { kind: 'days', fromDay: 57, toDay: 77, label: 'Days 57–77 (week 10)' }, checkIns: CHECK_IN_TARGET },
   ],
   /** Pillar 3: tapping supplies at least this share (%) of the eggs in the first `tapWindowMs` of play … */
   tapWindowMs: 2 * MIN_MS,
@@ -112,8 +124,8 @@ export const pacingTargets: PacingTargets = {
   },
 };
 
-/** How `pnpm sim` plays by default: a fresh game, one seed, the first-week schedule over 10 days (Story 9.1). */
+/** How `pnpm sim` plays by default: a fresh game, one seed, the first-week schedule over 77 days, to the end of Transcendence's window (Stories 9.1, 6.1). */
 export const pacingReportDefaults = {
   seed: 1,
-  days: 10,
+  days: 77,
 } as const;
