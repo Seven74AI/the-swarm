@@ -78,29 +78,33 @@ Every epic has the same shape: **Goal**, **Delivers** (the `gdd.md` sections it 
 
 **Done when:** after prestige, every resource, building, research, mutation, equipment, territory and ship is reset except what Legacy upgrades grant; LP, Legacy upgrades, lifetime statistics and the victory record are unchanged; spending LP never lowers the production bonus; Phase Skip never lands past a phase that was never completed; and saves from every shipped version migrate and load.
 
-## E6: Phases 4–5 on mobile, with depth (post-MVP)
+## E6: Expansion, the main game, and the victory (post-MVP)
 
-**Goal:** Expansion and Space meet the depth bar on a phone.
-**Delivers:** *Level Types* and the depth bar in *Level Progression* for Phases 4–5; the Phase 4–5 rows of *Difficulty Curve*; *Controls and Input* for the map and star map.
+**Goal:** Expansion is the main game: about 5 weeks of check-ins (weeks 2–6) that end in a real, satisfying victory (owner, 2026-11-28, decisions #64–#65).
+**Delivers:** *Win/Loss Conditions* (win); *Level Types* and the depth bar in *Level Progression* for Phase 4; the Expansion row of *Difficulty Curve*; *Controls and Input* for the map.
 
-- The 8×8 surface map and the star map usable one-handed in portrait. (P2)
-- Depth bar for Expansion and Space. (P2, P4)
-- Entropy tuning so dark matter remains a real trade-off. (P4)
-- Resolve the tick-unit ambiguity in the per-tick territory yield and entropy rates (the Phase 4–5 counterpart of the E3 story). (P1)
-- Spaceship and planet flow tuned to the Weeks 2–3 target. (P2)
+- Pacing targets for Phases 4–6 in `pacingTargets` (`src/data/balance/pacing.ts`) and `pnpm sim` gates for them, so the rest of the epic is measured: Expansion ends in weeks 5–7, its check-ins keep gate 3's 90–120 s median with a decision in each, and no idle wall. (technical)
+- The 8×8 surface map usable one-handed in portrait. (P2)
+- Depth bar for Expansion, sized for a 5-week phase: enough new verbs, decisions, events and upgrades that week 5 still differs from week 2. (P2, P4)
+- Resolve the tick-unit ambiguity in the per-tick territory yield (the Phase 4 counterpart of the E3 story). (P1)
+- The Expansion finish condition and its ending sequence (≤ 5 min): the narrative close of the main game; it records the victory and offers both prestige and the endgame. (P2, meta loop)
+- Expansion tuned to the weeks 2–6 target, including #507 (gate 3 after Story 9.18). (P2)
 
-**Done when:** Phases 4 and 5 each pass the depth-bar checklist, every map and star-map action works on a 360×640 touch viewport, and a simulated run meets the Days 4–7 (Expansion) and Weeks 2–3 (Space) targets.
+**Done when:** Phase 4 passes the depth-bar checklist; every map action works on a 360×640 touch viewport; finishing Expansion always plays the ending, records the victory and offers prestige and the endgame; and a simulated run ends Expansion in weeks 5–7 with every gate passing.
 
-## E7: Transcendence and ending (post-MVP)
+## E7: Endgame: Space and Transcendence (post-MVP)
 
-**Goal:** the first run ends in a real, satisfying victory.
-**Delivers:** *Win/Loss Conditions* (win); the Transcendence row of *Level Types* and *Difficulty Curve*; the second-run target in *Prestige and Reset Mechanics*; the Legacy tree in *Meta-Progression*.
+**Goal:** players who want more get about 4 more weeks of endgame after the victory, ending in Transcendence as a replayable prestige loop (decision #66).
+**Delivers:** the Space and Transcendence rows of *Level Types* and *Difficulty Curve*; the second-run target in *Prestige and Reset Mechanics*; the Legacy tree in *Meta-Progression*.
 
-- Ending sequence: the narrative close of the run. (P2)
-- Reaching Transcendence plays the ending sequence, records the victory and offers prestige as the replay path. (meta loop)
+- The star map usable one-handed in portrait. (P2)
+- Depth bar for Space. (P2, P4)
+- Entropy tuning so dark matter remains a real trade-off; resolve the tick-unit ambiguity in the entropy rates. (P1, P4)
+- Spaceship and planet flow tuned so Transcendence is reached at about week 10. (P2)
+- Transcendence as a prestige loop: reaching it offers prestige with an endgame reward; it does not replay the victory. (meta loop)
 - Legacy tree balanced against the target of a second run reaching the first run's furthest phase in at most 50% of the time. (meta loop)
 
-**Done when:** reaching Transcendence always plays the ending, records the victory and offers prestige; and a simulated second run reaches the first run's furthest phase in at most 50% of the first run's time.
+**Done when:** Phase 5 passes the depth-bar checklist; every star-map action works on a 360×640 touch viewport; a simulated run reaches Transcendence at about week 10 (weeks 9–11) with no idle wall; and a simulated second run reaches the first run's furthest phase in at most 50% of the first run's time.
 
 ## E8: Art and audio pass (partly MVP)
 

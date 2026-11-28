@@ -67,6 +67,8 @@ Not sure which skill to use? Run `bmad-help`. **Plan in BMAD, build through GitH
    and are committed through a normal PR, so the plan is versioned with the code.
 2. **Hand off:** each story becomes one GitHub issue. Title = story title; body = the acceptance criteria, testable as
    invariants, plus a link to the story file. Label it `needs-triage`. The owner promotes it to `ready-for-agent`.
+   Exception (owner, 2026-11-28, GDD decision #67): the run-all-stories session plans Epic 9 batch 3 and Epics 6 and 7 itself and files
+   their stories already labelled `ready-for-agent`. Its one binding rule is the phase timings in the GDD *Difficulty Curve*.
    A story that changes balance names the `pnpm sim` gates it must keep (e.g. no idle gap > 2 min before 30 min of
    play) and asks for their verdicts before and after in the PR. A "critical moment" target (food- or capacity-critical)
    also gets an upper bound on how long it may last, so a wall can't pass as one (retro 2026-11-23).

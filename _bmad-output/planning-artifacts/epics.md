@@ -306,13 +306,13 @@ Phases 1–3 each meet the depth bar, and Combat meets the combat interest bar.
 Prestige wipes the run except LP, Legacy upgrades, lifetime stats and the victory record (#192), and old saves migrate.
 **FRs covered:** FR28, FR29, FR30, FR31, FR32
 
-### Epic 6: Phases 4–5 on mobile, with depth (post-MVP, placeholder)
-Expansion and Space are playable one-handed and meet the depth bar. Stories are written after the MVP playtest.
+### Epic 6: Expansion, the main game, and the victory (post-MVP, placeholder)
+Expansion is the main game (weeks 2–6), playable one-handed, meets the depth bar and ends in the victory (GDD decisions #64–#65). Stories are written by the run-all-stories session (decision #67).
 **FRs covered:** FR48, FR49, FR50, FR53
 
-### Epic 7: Transcendence and the ending (post-MVP, placeholder)
-The first run ends in a real victory that offers prestige. Stories are written after the MVP playtest.
-**FRs covered:** FR33 (win), FR51, FR52
+### Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
+About 4 optional weeks after the victory; Transcendence (about week 10) is a replayable prestige loop (decision #66). Stories are written by the run-all-stories session (decision #67).
+**FRs covered:** FR51, FR52 (FR33's win moves to Epic 6)
 
 ### Epic 8: Each phase looks and sounds like itself
 Phases 1–3 each have their own palette, glyphs, sounds and a living countable-ant nest.
@@ -1866,13 +1866,13 @@ So that every phase is played at least once.
 
 **Covers:** FR32
 
-## Epic 6: Phases 4–5 on mobile, with depth (post-MVP, placeholder)
+## Epic 6: Expansion, the main game, and the victory (post-MVP, placeholder)
 
-Expansion and Space are playable one-handed in portrait and meet the depth bar. Covers FR48, FR49, FR50, FR53 and UX-DR44, UX-DR45. Stories are written after the MVP playtest (GDD sequence: E5 → MVP playtest → E6), using `gds-correct-course` if the playtest changes the plan. Until then, the Phase 4–5 legacy panels stay hosted in FRONT → MAP and STARS (Story 1.25).
+Expansion is the main game: about 5 weeks of check-ins (weeks 2–6), playable one-handed in portrait, meeting the depth bar, and ending in the victory (GDD decisions #64–#65; the GDD's E6 in `gdds/gdd-the-swarm-2026-11-20/epics.md` lists its stories at a high level). Covers FR33 (win), FR48, FR53 (Phase 4) and UX-DR44. The owner no longer waits for an MVP playtest: the run-all-stories session writes these stories with `gds-correct-course` and `gds-create-epics-and-stories` (decision #67). Until then, the Phase 4–5 legacy panels stay hosted in FRONT → MAP and STARS (Story 1.25).
 
-## Epic 7: Transcendence and the ending (post-MVP, placeholder)
+## Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
 
-The first run ends in a real victory that offers prestige. Covers FR33 (win), FR51, FR52 and UX-DR46. Stories are written after Epic 6.
+Optional endgame for players who want more: about 4 weeks after the victory, with Transcendence (about week 10) as a replayable prestige loop (decision #66). Covers FR49, FR50, FR51, FR52, FR53 (Phase 5) and UX-DR45, UX-DR46. The run-all-stories session writes these stories once Epic 6's are filed (decision #67).
 
 ## Epic 8: Each phase looks and sounds like itself
 
