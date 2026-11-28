@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -581,6 +581,18 @@ describe('finds per day (Story 9.22)', () => {
     expect(findsPerDay(ins)).toEqual([
       { day: 1, finds: 5 },
       { day: 2, finds: 4 },
+    ]);
+  });
+});
+
+describe('intruders per day (Story 9.23)', () => {
+  it("each day's intruders and harm are what its check-ins added", async () => {
+    const { intrudersPerDay } = await import('../../src/sim/report');
+    const day = 24 * HOUR_MS;
+    const ins = [checkIn(0, { startMs: 0, intruders: 1, intruderHarm: 30 }), checkIn(1, { startMs: day, intruders: 3, intruderHarm: 50 })];
+    expect(intrudersPerDay(ins)).toEqual([
+      { day: 1, intruders: 1, harm: 30 },
+      { day: 2, intruders: 2, harm: 20 },
     ]);
   });
 });

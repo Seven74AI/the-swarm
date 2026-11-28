@@ -63,6 +63,9 @@ export interface CheckInRecord {
   readonly foodLostAtLimit: number;
   /** The run's finds so far, when the check-in ended (Story 9.22, `totalFinds`). */
   readonly finds: number;
+  /** The run's intruders and what they took so far, when the check-in ended (Story 9.23). */
+  readonly intruders: number;
+  readonly intruderHarm: number;
 }
 
 /** Eggs laid since the previous sample (Story 3.9): `tapped` of the `laid` came from LAY EGG taps. */
@@ -150,6 +153,8 @@ interface OpenCheckIn {
   starving: boolean;
   foodLostAtLimit: number;
   finds: number;
+  intruders: number;
+  intruderHarm: number;
 }
 
 /**
@@ -192,7 +197,7 @@ export class Probes {
     this.lastCheckIn = index;
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
-      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s),
+      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken,
     };
     this.critical(s);
   }
@@ -204,6 +209,8 @@ export class Probes {
     this.lastStarved = s.starvation.starvedWorkers + s.starvation.starvedSoldiers;
     o.foodLostAtLimit = s.foodLostAtLimit;
     o.finds = totalFinds(s);
+    o.intruders = s.intrusions.arrived;
+    o.intruderHarm = s.intrusions.taken;
     if (!o.starving && isStarvingNow(s)) o.starving = true;
     if (s.phase !== o.phase) return;
     if (!o.foodCritical && isFoodCritical(s)) o.foodCritical = true;

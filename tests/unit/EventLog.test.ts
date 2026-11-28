@@ -6,6 +6,7 @@ import { getDecision } from '../../src/data/content/decisions';
 import { COLONY_LINES } from '../../src/data/content/colonyLines';
 import { NARRATIVE_BEATS } from '../../src/data/content/narrative';
 import { findLine } from '../../src/data/content/finds';
+import { intruderArrivedLine, intruderLeftLine } from '../../src/data/content/intruders';
 
 describe('EventLog', () => {
   let bus: EventBus;
@@ -23,6 +24,16 @@ describe('EventLog', () => {
   function getLatestEntry(): string {
     return getEntries()[0] ?? '';
   }
+
+  // ── Intruders (Story 9.23) ──
+  describe('intruders', () => {
+    it('says who came in and, once it left, what it took', () => {
+      bus.emit('intruder_arrived', { kind: 'beetle' });
+      expect(getLatestEntry()).toBe(intruderArrivedLine('beetle'));
+      bus.emit('intruder_left', { kind: 'beetle', taken: 12 });
+      expect(getLatestEntry()).toBe(intruderLeftLine('beetle', 12));
+    });
+  });
 
   // ── Finds (Story 9.22) ──
   describe('finds', () => {

@@ -141,6 +141,13 @@ export function findsPerDay(checkIns: readonly CheckInRecord[]): { readonly day:
   return runningPerDay(checkIns, (c) => c.finds).map(({ day, added }) => ({ day, finds: added }));
 }
 
+/** The intruders of each day and what they took (Story 9.23), from the running counts. Pure. */
+export function intrudersPerDay(checkIns: readonly CheckInRecord[]): { readonly day: number; readonly intruders: number; readonly harm: number }[] {
+  const n = runningPerDay(checkIns, (c) => c.intruders);
+  const h = runningPerDay(checkIns, (c) => c.intruderHarm);
+  return n.map(({ day, added }, i) => ({ day, intruders: added, harm: h[i]?.added ?? 0 }));
+}
+
 /** What a running count (recorded as each check-in ends) added on each day, from 1. Pure. */
 function runningPerDay(checkIns: readonly CheckInRecord[], count: (c: CheckInRecord) => number): { readonly day: number; readonly added: number }[] {
   if (checkIns.length === 0) return [];
@@ -374,6 +381,8 @@ export interface PacingReport {
   readonly foodLost: readonly DayFoodLost[];
   /** Finds per day (Story 9.22). */
   readonly finds: readonly { readonly day: number; readonly finds: number }[];
+  /** Intruders per day and their harm (Story 9.23). */
+  readonly intruders: readonly { readonly day: number; readonly intruders: number; readonly harm: number }[];
   /** The three first-week gates (Story 9.1). */
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
@@ -532,6 +541,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     combat: combatMoments(probes.checkIns, targets.combatMoments),
     foodLost: foodLostPerDay(probes.checkIns),
     finds: findsPerDay(probes.checkIns),
+    intruders: intrudersPerDay(probes.checkIns),
     gates: firstWeekGates(probes, spans, { atMs: result.elapsedMs }, targets.gates),
   };
 }
@@ -665,6 +675,7 @@ export function formatPacingReport(r: PacingReport): string {
     `${phaseLabel(r)} check-ins food-critical: ${r.critical.food}, capacity-critical: ${r.critical.capacity} (target ≥ ${t.criticalMoments.min} each)`,
     `Food lost at the limit per day (Story 9.15): ${r.foodLost.map((d) => `day ${d.day} ${formatFull(d.lost)}`).join(', ') || 'none'}`,
     `Finds per day (Story 9.22): ${r.finds.map((d) => `day ${d.day} ${d.finds}`).join(', ') || 'none'}`,
+    `Intruders per day, and what they took (Story 9.23): ${r.intruders.map((d) => `day ${d.day} ${d.intruders} (${formatFull(d.harm)})`).join(', ') || 'none'}`,
     combatMomentsLine(r),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),

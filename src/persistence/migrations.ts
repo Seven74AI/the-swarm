@@ -984,6 +984,12 @@ function migrateV42toV43(data: SaveData): SaveData {
   return { ...data, version: 43, gameState: { ...gs, finds: { counts, last: null } } as unknown as GameState };
 }
 
+/** v43 → v44 (Story 9.23): no intruder in the nest, none drawn yet, none this run. */
+function migrateV43toV44(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  return { ...data, version: 44, gameState: { ...gs, intruder: null, nextIntruderSessionMs: null, intrusions: { arrived: 0, taken: 0 } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1027,6 +1033,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   40: migrateV40toV41,
   41: migrateV41toV42,
   42: migrateV42toV43,
+  43: migrateV43toV44,
 };
 
 /**

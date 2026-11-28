@@ -1,3 +1,4 @@
+import { intruderArrivedLine, intruderLeftLine, type IntruderKind } from '../../data/content/intruders';
 import { findLine, type Find } from '../../data/content/finds';
 import { getDecision, timeoutLine, type DecisionId } from '../../data/content/decisions';
 import type { EventBus } from '../../engine/EventBus';
@@ -182,6 +183,14 @@ export class EventLog {
     };
     bus.subscribe('room_opened', onRoomOpenedCb);
     this.unsubscribeHandles.push(() => bus.unsubscribe('room_opened', onRoomOpenedCb));
+
+    // Intruders (Story 9.23): who came in, and what it cost once it left. The NEST lines are a polite live region.
+    const onIntruderInCb = ({ kind }: { kind: IntruderKind }) => this.addEntry(intruderArrivedLine(kind), { target: 'worker_assignment' });
+    const onIntruderOutCb = ({ kind, taken }: { kind: IntruderKind; taken: number }) => this.addEntry(intruderLeftLine(kind, taken));
+    bus.subscribe('intruder_arrived', onIntruderInCb);
+    bus.subscribe('intruder_left', onIntruderOutCb);
+    this.unsubscribeHandles.push(() => bus.unsubscribe('intruder_arrived', onIntruderInCb));
+    this.unsubscribeHandles.push(() => bus.unsubscribe('intruder_left', onIntruderOutCb));
 
     const onPhaseCb = ({ to }: { to: string }) => {
       this.onPhaseChanged(to);
