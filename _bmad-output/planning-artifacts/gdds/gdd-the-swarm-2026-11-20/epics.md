@@ -90,6 +90,8 @@ Every epic has the same shape: **Goal**, **Delivers** (the `gdd.md` sections it 
 - The Expansion finish condition and its ending sequence (≤ 5 min): the narrative close of the main game; it records the victory and offers both prestige and the endgame. (P2, meta loop)
 - Expansion tuned to the weeks 2–6 target, including #507 (gate 3 after Story 9.18). (P2)
 
+*Stories written by run-all-stories (decision #67): Stories 6.1–6.12 in `../../epics.md`.*
+
 **Done when:** Phase 4 passes the depth-bar checklist; every map action works on a 360×640 touch viewport; finishing Expansion always plays the ending, records the victory and offers prestige and the endgame; and a simulated run ends Expansion in weeks 5–7 with every gate passing.
 
 ## E7: Endgame: Space and Transcendence (post-MVP)
