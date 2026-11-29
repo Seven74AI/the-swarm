@@ -52,7 +52,8 @@ import {
   type PrestigeRequirementId,
 } from '../systems/PrestigeSystem';
 import { getOfflineCapMs, getOfflineEfficiency } from '../systems/OfflineProgression';
-import { entropyMeter } from '../systems/EntropySystem';
+import { dampenerCost, dampenerRefusal, entropyMeter, entropyPrestigeBonusAtMax, entropyProductionShare, isEntropyWarn } from '../systems/EntropySystem';
+import { entropyBalance } from '../data/balance/entropy';
 import {
   automationBlock,
   automationCount,
@@ -1011,6 +1012,61 @@ export const selectOfflineAwayLimitMs = computed(() => getOfflineCapMs(gameState
 
 /** Entropy as shown (Story 3.3): a whole percent, 0–100. A meter, not a resource. */
 export const selectEntropyMeter = computed(() => entropyMeter(gameState.value));
+
+/** Entropy's view (Story 7.4): shown from Space on once it is above 0; its share of production cut, a whole percent; and the warn above 75 %. */
+export interface EntropyView {
+  readonly shown: boolean;
+  readonly percent: number;
+  readonly warn: boolean;
+  readonly cutPercent: number;
+}
+
+let lastEntropyView: { key: string; view: EntropyView } | null = null;
+export const selectEntropyView = computed<EntropyView>(() => {
+  const s = gameState.value;
+  const percent = entropyMeter(s);
+  const view: EntropyView = {
+    shown: percent > 0 && PHASE_ORDER.indexOf(s.phase as Phase) >= PHASE_ORDER.indexOf(Phase.SPACE),
+    percent,
+    warn: isEntropyWarn(s),
+    cutPercent: Math.round((1 - entropyProductionShare(s)) * PERCENT),
+  };
+  const key = JSON.stringify(view);
+  if (lastEntropyView && lastEntropyView.key === key) return lastEntropyView.view;
+  lastEntropyView = { key, view };
+  return view;
+});
+
+/** The Entropy Dampener's BUILD card (Story 7.4): its level, the next level's price, or why it can't be built. */
+export interface DampenerCard {
+  readonly level: number;
+  readonly maxLevel: number;
+  readonly cost: { readonly voidCrystals: number; readonly stone: number } | null;
+  readonly refusal: RefusalReason | null;
+  /** How much each level slows the rise, a whole percent. */
+  readonly slowsPercent: number;
+}
+
+let lastDampener: { key: string; card: DampenerCard } | null = null;
+export const selectDampenerCard = computed<DampenerCard>(() => {
+  const s = gameState.value;
+  const level = s.entropyDampener.level;
+  const maxLevel = entropyBalance.dampener.maxLevel;
+  const card: DampenerCard = {
+    level,
+    maxLevel,
+    cost: level >= maxLevel ? null : dampenerCost(level),
+    refusal: dampenerRefusal(s),
+    slowsPercent: Math.round((1 - entropyBalance.dampener.riseShare) * PERCENT),
+  };
+  const key = JSON.stringify(card);
+  if (lastDampener && lastDampener.key === key) return lastDampener.card;
+  lastDampener = { key, card };
+  return card;
+});
+
+/** The bonus Legacy Points a prestige earns at full entropy (Story 7.4: named on the prestige card). */
+export const selectEntropyBonusAtMax = computed(() => entropyPrestigeBonusAtMax());
 
 const canPurchaseUpgrades = new Map<PrestigeUpgradeId, ReadonlySignal<boolean>>();
 /** Whether a Legacy-tree upgrade can be bought now. */

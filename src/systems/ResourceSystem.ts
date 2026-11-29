@@ -13,6 +13,7 @@ import { roleBalance } from '../data/balance/roles';
 import { getEffects } from './BuildingSystem';
 import { addDigPoints, digRate } from './Dig';
 import { productionMultiplierFor } from '../engine/ProgressionCurve';
+import { entropyProductionShare } from './EntropySystem';
 import { crowdingBites, getCrowding } from './Crowding';
 import { findsBetween } from './Finds';
 import { capFood, getFoodLimit } from './FoodLimit';
@@ -98,7 +99,8 @@ function foodFlow(state: GameState, territoryBonuses?: TerritoryBonuses): FoodPa
   const workers = state.resources.workers;
   const gatherCount = state.workersAssigned.gather;
   const idleCount = Math.max(0, workers - getAssignedWorkers(state));
-  const prodMult = productionMultiplierFor(state);
+  // Entropy (Story 7.4) cuts every production rate past its thresholds; upkeep is never cut.
+  const prodMult = productionMultiplierFor(state) * entropyProductionShare(state);
   // Crowding (Story 9.13) slows the work; upkeep is never cut.
   const workerEff = getCrowding(state).multiplier;
   // The Fungus Garden feeds gatherers only (Story 4.7).
@@ -137,7 +139,8 @@ export function computeResourceRates(
   const assigned = state.workersAssigned;
   const gatherCount = assigned.gather;
 
-  const prodMult = productionMultiplierFor(state);
+  // Entropy (Story 7.4): the same cut as food's, so every rate erodes alike, live and offline.
+  const prodMult = productionMultiplierFor(state) * entropyProductionShare(state);
   const workerEff = getCrowding(state).multiplier;
 
   const food = foodFlow(state, territoryBonuses);

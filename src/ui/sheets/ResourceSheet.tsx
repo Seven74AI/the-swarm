@@ -2,6 +2,7 @@ import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatDuration, formatFull, formatSheetRate } from '../../utils/format';
 import { Button } from '../primitives/Button';
+import { EntropyLine } from '../shell/EntropyMeter';
 import { ModalSheet } from '../shell/Sheet';
 import type { SheetController } from '../shell/SheetController';
 import { GEAR_GLYPH, RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
@@ -338,6 +339,7 @@ function ResourceSheet({ feed, close, onOpenSettings, onSeen, onVerdict, onFoodJ
     <ModalSheet headline="RESOURCES" class="resource-sheet" data-resource-sheet="" action={settings}>
       <VerdictLine onVerdict={onVerdict} close={close} />
       {colonyOn && <FoodBlock onFoodJump={onFoodJump} close={close} />}
+      <EntropyLine />
       {since && <SinceLine before={since.before} now={since.now} />}
       <p class="resource-sheet__header" data-resource-header="">
         {decorate(`AMOUNT · RATE · SOURCE · LAST ${formatDuration(sheetBalance.sparkWindowMs).toUpperCase()} · TAP FOR MORE`)}

@@ -40,7 +40,6 @@ const STRUCTURAL = new Set([0, 1]);
 const PENDING_BALANCE_LITERALS: Readonly<Record<string, number>> = {
   'systems/MapSystem.ts': 1, // Epic 6 (the 8×8 grid size); the weights moved to data in Story 6.2
   'systems/TerritorySystem.ts': 1, // Epic 6 (the 8×8 grid size); yields and prices moved to data in Story 6.2
-  'systems/EntropySystem.ts': 22, // Epic 6 (transcendence)
 };
 
 const NUMBER = /(?<![\w$.])(?:\d[\d_]*(?:\.\d[\d_]*)?(?:e[+-]?\d+)?|\.\d[\d_]*(?:e[+-]?\d+)?)(?![\w.])/gi;

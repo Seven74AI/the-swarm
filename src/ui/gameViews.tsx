@@ -34,6 +34,8 @@ import { BuildHeader } from './build/BuildHeader';
 import { BuildingCards } from './build/BuildingCards';
 import { ResearchCards } from './build/ResearchCards';
 import { ConverterCard, ParticleLabCard } from './build/ConverterCard';
+import { DampenerCard } from './build/DampenerCard';
+import { EntropyMeter } from './shell/EntropyMeter';
 import { BuildPrimary } from './build/BuildPrimary';
 import { CombatLog, EnemyCard, MutationsSection, SoldiersSection, WarPrimary } from './war/WarSegment';
 import type { WarSession } from './war/warSession';
@@ -122,6 +124,8 @@ export function gameViews(d: GameViewDeps): ShellViews {
             }}
           />
         </Panel>
+        {/* Story 7.4: entropy from Space on, once it is above 0. */}
+        <EntropyMeter where="strip" />
         {/* Outside the panel: shown whenever writes fail, in any phase (Story 2.2). */}
         <SaveFailedMarker failing={d.saveFailing} sheets={d.sheets} onExport={d.onExportSave} />
       </>
@@ -131,6 +135,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
       nest: (
         <>
           <PhaseIndicator />
+          <EntropyMeter where="nest" />
           <div data-nest-host="scene">
             <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} sheets={d.sheets} overlays={d.overlays} />
           </div>
@@ -200,6 +205,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
           >
             <ParticleLabCard build={() => d.actions.buildParticleLab()} />
             <ConverterCard convert={() => d.actions.runConversions()} />
+            <DampenerCard build={() => d.actions.buildDampener()} />
           </Panel>
         </>
       ),
