@@ -11,6 +11,8 @@ const MIN_MS = 60_000;
 export const simBalance = {
   /** Check-ins a day (the GDD's "about 6 times a day"). */
   checkInsPerDay: 6,
+  /** Story 6.13: with this few tiles left to the goal, the land grows straight toward the rival queen's nest. */
+  beelineTiles: 4,
   /** Warriors the simulated player sends with each expedition's scout, at most (Story 6.5). */
   expeditionWarriors: 2,
   /** The waking day the check-ins are spread over; the rest is the overnight gap. */

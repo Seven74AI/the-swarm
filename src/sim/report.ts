@@ -329,6 +329,36 @@ export function combatMoments(checkIns: readonly CheckInRecord[], bounds: Pacing
   };
 }
 
+/** Expansion's critical moments (Story 6.13), judged against `pacingTargets.expansionMoments`. */
+export interface ExpansionMoments {
+  readonly checkIns: number;
+  readonly foodCritical: number;
+  readonly longestIdleSlotStretch: number;
+  readonly food: GateVerdict;
+  readonly slots: GateVerdict;
+}
+
+/** Food-critical check-ins in Expansion, and the longest run that started with every expedition slot idle while a tile was hidden. Pure. */
+export function expansionMoments(checkIns: readonly CheckInRecord[], bounds: PacingTargets['expansionMoments']): ExpansionMoments {
+  const inPhase = checkIns.filter((c) => c.phase === bounds.phase);
+  const foodCritical = inPhase.filter((c) => c.foodCritical).length;
+  let longestIdleSlotStretch = 0;
+  let run = 0;
+  for (const c of inPhase) {
+    run = c.expeditionsOut === 0 && c.hiddenAtStart > 0 ? run + 1 : 0;
+    longestIdleSlotStretch = Math.max(longestIdleSlotStretch, run);
+  }
+  if (inPhase.length === 0) return { checkIns: 0, foodCritical, longestIdleSlotStretch, food: 'open', slots: 'open' };
+  const withinShare = foodCritical * PERCENT <= bounds.foodCritical.maxSharePercent * inPhase.length;
+  return {
+    checkIns: inPhase.length,
+    foodCritical,
+    longestIdleSlotStretch,
+    food: foodCritical >= bounds.foodCritical.min && withinShare ? 'pass' : 'fail',
+    slots: longestIdleSlotStretch <= bounds.maxIdleSlotStretchCheckIns ? 'pass' : 'fail',
+  };
+}
+
 /**
  * The longest stretch of play in `[0, windowMs]` of time played with no
  * payoff, counted from 0 and to the window's end (Story 9.1). Pure.
@@ -463,6 +493,8 @@ export interface PacingReport {
   readonly crowded: readonly CrowdedShare[];
   /** Combat's critical moments against their bounds (Story 9.18). */
   readonly combat: CombatMoments;
+  /** Expansion's critical moments (Story 6.13). */
+  readonly expansion: ExpansionMoments;
   /** Starvation's deaths, stretches and bounds (Story 9.16). */
   readonly starvation: StarvationReport;
   /** Food lost at the limit per day (Story 9.15). */
@@ -635,6 +667,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     starvation: starvationReport(probes.checkIns, targets.starvation),
     crowded: crowdedShares(probes.checkIns),
     combat: combatMoments(probes.checkIns, targets.combatMoments),
+    expansion: expansionMoments(probes.checkIns, targets.expansionMoments),
     foodLost: foodLostPerDay(probes.checkIns),
     finds: findsPerDay(probes.checkIns),
     intruders: intrudersPerDay(probes.checkIns),
@@ -743,6 +776,13 @@ function combatMomentsLine(r: PacingReport): string {
   return `Combat critical moments (Story 9.18): food-critical ${m.foodCritical} of ${m.checkIns} (target ≥ ${b.foodCritical.min}, ≤ ${b.foodCritical.maxSharePercent}%) ${v(m.food)}; crowded ${m.crowded} (target ≥ ${b.crowded.min}) ${v(m.crowding)}; longest stretch at the crowding floor ${m.longestFloorStretch} (target ≤ ${b.crowded.maxFloorStretchCheckIns}) ${v(m.floor)}`;
 }
 
+function expansionMomentsLine(r: PacingReport): string {
+  const m = r.expansion;
+  const b = r.targets.expansionMoments;
+  const v = (x: GateVerdict) => (x === 'open' ? 'n/a' : x.toUpperCase());
+  return `Expansion critical moments (Story 6.13): food-critical ${m.foodCritical} of ${m.checkIns} (target ≥ ${b.foodCritical.min}, ≤ ${b.foodCritical.maxSharePercent}%) ${v(m.food)}; longest stretch with every expedition slot idle while tiles are hidden ${m.longestIdleSlotStretch} (target ≤ ${b.maxIdleSlotStretchCheckIns}) ${v(m.slots)}`;
+}
+
 /** The starvation lines (Story 9.16): deaths per check-in, the stretches, and the two bounds. */
 function starvationLines(r: PacingReport): string[] {
   const st = r.starvation;
@@ -795,6 +835,7 @@ export function formatPacingReport(r: PacingReport): string {
     `Stone sinks (Story 9.28): ${r.flavour.sinks.map((s) => `${s.sink} ${s.count} (${formatFull(s.stone)} stone, first on ${s.firstDay === null ? 'never' : `day ${s.firstDay}`})`).join(', ')}`,
     `  Each bought by day ${t.flavour.sinksByDay}: ${GATE[r.flavour.sinksVerdict]}`,
     combatMomentsLine(r),
+    expansionMomentsLine(r),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),
     ...(phaseCheckInLines(r).length > 0 ? [`Check-ins by phase after day ${t.gates.postWeek.afterDay} (Story 6.1):`, ...phaseCheckInLines(r)] : []),

@@ -58,6 +58,17 @@ export interface PacingTargets {
     readonly foodCritical: { readonly min: number; readonly maxSharePercent: number };
     readonly crowded: { readonly min: number; readonly maxFloorStretchCheckIns: number };
   };
+  /**
+   * Expansion's critical moments (Story 6.13): food-critical check-ins (at
+   * least `min`, at most a share, so a wall can't pass as one), and no
+   * stretch longer than `maxIdleSlotStretchCheckIns` of check-ins that start
+   * with every expedition slot idle while a tile is still hidden.
+   */
+  readonly expansionMoments: {
+    readonly phase: Phase;
+    readonly foodCritical: { readonly min: number; readonly maxSharePercent: number };
+    readonly maxIdleSlotStretchCheckIns: number;
+  };
   readonly gates: FirstWeekGates;
   /**
    * Starvation's bounds (Story 9.16): at most `session1MaxDeaths` deaths in
@@ -113,6 +124,7 @@ export const pacingTargets: PacingTargets = {
   criticalMoments: { phase: Phase.COLONY, min: 1 },
   // Food bites in Combat (soldiers eat) but is not a wall: at most 80% of check-ins. Crowding bites, but holds work at its floor for one check-in at most.
   combatMoments: { phase: Phase.COMBAT, foodCritical: { min: 1, maxSharePercent: 80 }, crowded: { min: 1, maxFloorStretchCheckIns: 1 } },
+  expansionMoments: { phase: Phase.EXPANSION, foodCritical: { min: 1, maxSharePercent: 80 }, maxIdleSlotStretchCheckIns: 1 },
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },
   // Something turns up and something gets in every early day, but neither floods the lines.
   flavour: { fromDay: 1, toDay: 3, findsPerDay: { min: 1, max: 40 }, intrudersPerDay: { min: 1, max: 15 }, sinksByDay: 7 },

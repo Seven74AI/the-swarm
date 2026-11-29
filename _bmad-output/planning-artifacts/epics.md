@@ -2196,6 +2196,29 @@ So that the five weeks pace right and every check-in is worth opening.
 
 **Covers:** FR53, FR65 · #507, #532, #541
 
+**Tuning record (Story 6.13, `pnpm sim` default schedule and length, seeds 1–4):**
+
+| Verdict | Before (main after 6.12) | After |
+|---|---|---|
+| Gate 1 | 1m 40s PASS on all four | 1m 40s PASS on all four |
+| Gate 2 | day 7 PASS on all four | day 7 PASS on all four |
+| Gate 3 median | 25s, 20s, 25s, 25s FAIL | 35s, 40s, 30s, 45s FAIL (#570) |
+| Expansion ends | day 47, 49, never (seed 3), 46 | day 44, 40, 44, 39 (target 29–49, about 42) |
+| Expansion food-critical | n/a | 106/223, 106/202, 83/222, 90/192: PASS |
+| Every expedition slot idle, longest stretch | n/a | 2 on every seed: FAIL (#570) |
+| Combat critical moments, army trade-off | PASS, holds | PASS, holds |
+| Colony food-critical (#532) | 0: FAIL | 0: FAIL, reported again in #570 |
+| Pacing defects | 0 | 0 |
+
+The changes:
+- Values: expedition base 1 h and +3 h a tile, up from 10 min and +20 min; claim growth 1.28, down from 1.3.
+- The simulated player's habits:
+  - it claims toward the rival queen's nest, nearest it within each terrain, and straight at it with `simBalance.beelineTiles` tiles left;
+  - it trains soldiers in Expansion while a nest stands that its army can't yet beat.
+- New bounds: `pacingTargets.expansionMoments` and the report line.
+
+Seed 3 never finished Expansion before: its land never reached the rival's corner.
+
 **Done when (Epic 6):** every Epic 6 story is closed; Phase 4 passes the depth-bar checklist; every map action works on a 360×640 touch viewport; finishing Expansion always records the victory, plays the ending and offers prestige; and the Story 6.13 sim run ends Expansion in weeks 5–7 with every gate passing.
 
 ## Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)

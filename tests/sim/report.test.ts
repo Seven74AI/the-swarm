@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -690,5 +690,31 @@ describe('expeditionsPerDay (Story 6.5)', () => {
       { day: 1, sent: 3, seen: 12 },
       { day: 2, sent: 0, seen: 15 },
     ]);
+  });
+});
+
+describe('expansionMoments (Story 6.13)', () => {
+  it('counts Expansion food-critical check-ins within the share, and the longest run with every slot idle while tiles are hidden', async () => {
+    const { expansionMoments } = await import('../../src/sim/report');
+    const { pacingTargets } = await import('../../src/data/balance/pacing');
+    const b = pacingTargets.expansionMoments;
+    const exp = (i: number, over: Partial<CheckInRecord>) => checkIn(i, { phase: Phase.EXPANSION, ...over });
+    const run = [
+      exp(0, { foodCritical: true, expeditionsOut: 0, hiddenAtStart: 5 }),
+      exp(1, { expeditionsOut: 0, hiddenAtStart: 5 }),
+      exp(2, { expeditionsOut: 1, hiddenAtStart: 5 }),
+      exp(3, { expeditionsOut: 0, hiddenAtStart: 0 }),
+      checkIn(4, { foodCritical: true }),
+    ];
+    const m = expansionMoments(run, b);
+    expect(m.checkIns).toBe(4);
+    expect(m.foodCritical).toBe(1);
+    expect(m.longestIdleSlotStretch).toBe(2);
+    expect(m.slots).toBe(m.longestIdleSlotStretch <= b.maxIdleSlotStretchCheckIns ? 'pass' : 'fail');
+    expect(m.food).toBe('pass');
+    // Every check-in food-critical is a wall, not a moment: over the share fails.
+    const wall = Array.from({ length: 10 }, (_, i) => exp(i, { foodCritical: true, expeditionsOut: 1, hiddenAtStart: 1 }));
+    expect(expansionMoments(wall, b).food).toBe('fail');
+    expect(expansionMoments([], b).food).toBe('open');
   });
 });

@@ -168,7 +168,22 @@ describe('the simulated player raids (Story 6.6)', () => {
     expect(read(strong)).toBe('favoured');
     expect(raidMoves(strong)).toEqual([{ kind: 'raidNest', x: HOME.x + 1, y: HOME.y }]);
     expect(read(weak)).not.toBe('favoured');
-    expect(raidMoves(weak)).toEqual([]);
+    // Story 6.13: no raid then; with a free worker and the food, it trains toward one instead.
+    expect(raidMoves(weak).some((m) => m.kind === 'raidNest')).toBe(false);
+    expect(raidMoves(weak).every((m) => m.kind === 'trainSoldier' || m.kind === 'setAutomationTarget' || m.kind === 'setAutomation')).toBe(true);
     expect(raidMoves({ ...strong, phase: Phase.COMBAT })).toEqual([]);
+  });
+});
+
+describe('the simulated player grows toward the rival (Story 6.13)', () => {
+  it('claims the frontier tile nearest the rival queen\'s nest within the terrain it prefers', async () => {
+    const { tileToClaim } = await import('../../src/sim/policy');
+    // Home claimed; two meadows on the frontier, one each side; the rival far to the right.
+    const s0 = createInitialState();
+    const tiles = s0.mapTiles.map((t) => ({ ...t, type: TileType.EMPTY, discovered: Math.abs(t.x - HOME.x) <= 1 && Math.abs(t.y - HOME.y) <= 1, claimed: t.x === HOME.x && t.y === HOME.y }));
+    for (const i of [at(HOME.x - 1, HOME.y), at(HOME.x + 1, HOME.y)]) tiles[i] = { ...tiles[i], type: TileType.MEADOW };
+    tiles[at(7, HOME.y)] = { ...tiles[at(7, HOME.y)], type: TileType.ENEMY_NEST };
+    const s = { ...s0, phase: Phase.EXPANSION, mapTiles: tiles, rivalNest: at(7, HOME.y), resources: { ...s0.resources, food: 1e9, wood: 1e9 } };
+    expect(tileToClaim(s)).toEqual({ x: HOME.x + 1, y: HOME.y });
   });
 });

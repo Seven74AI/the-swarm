@@ -52,7 +52,8 @@ export const territoryBalance = {
   /** The nest's tile on the 8×8 map: claimed with its neighbours revealed when Expansion opens. */
   home: { x: 3, y: 3 },
   /** A claim costs `floor(base × growth^(tilesOwned − 1))` of each, so the land gets dearer as it grows. */
-  claim: { food: 5000, wood: 3000, growth: 1.3 },
+  // Story 6.13: a gentler growth, so the land keeps growing through weeks 2–6.
+  claim: { food: 5000, wood: 3000, growth: 1.28 },
   /**
    * Expeditions (Story 6.5, FR48, FR37): a party goes to a tile and comes
    * back. It takes `baseMs + perTileMs × distance` real time (distance: the
@@ -66,8 +67,9 @@ export const territoryBalance = {
    * space resource.
    */
   expedition: {
-    baseMs: 10 * MINUTE_MS,
-    perTileMs: 20 * MINUTE_MS,
+    // Story 6.13: hours, not minutes, so scouting lasts into Expansion's weeks (#561).
+    baseMs: 60 * MINUTE_MS,
+    perTileMs: 180 * MINUTE_MS,
     risk: {
       hidden: 0.5,
       [TileType.EMPTY]: 0.3,
