@@ -282,7 +282,7 @@ FR61: Epic 9 - Starvation (Story 9.16; hunger on the sheet, Story 9.17)
 FR62: Epic 9 - Food limit (Story 9.15; on the sheet, Story 9.17)
 FR63: Epic 9 - Room jobs (Story 9.14 Gallery, 9.15 Larder, 9.16 Pantry)
 FR64: Epic 9 - Rescaled goals (Phase 1–2 in Story 9.9, Phase 3+ in Story 9.18)
-FR65: Epic 9 - Sim gates (report in Story 9.1; gate 1 passes in Story 9.9, gates 2–3 in Story 9.18); Epic 10 - gate 3 after week 1 (Stories 10.1, 10.6)
+FR65: Epic 9 - Sim gates (report in Story 9.1; gate 1 passes in Story 9.9, gates 2–3 in Story 9.18); Epic 10 - gate 3 after week 1 (Stories 10.1, 10.6); Epic 11 - the last-reveal gate (Stories 11.1, 11.6)
 FR66: Epic 9 - Resource sheet verdict and food flow (Stories 9.10–9.12; hunger parts in Story 9.17)
 FR67: Epic 9 - Mandibles, rhythm, reinforced rooms (Stories 9.19–9.21)
 FR68: Epic 9 - Finds and intruders (Stories 9.22–9.23)
@@ -294,13 +294,17 @@ NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13
 
 ## Epic List
 
-**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7 → Epic 10. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
+**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7 → Epic 10 → Epic 11. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
 
 **Owner decision (2026-11-21):** the full countable-ant nest scene (UX-DR34) is MVP, which changes the GDD's E8 assumption that it was post-MVP.
 
 #### Epic 10: Every check-in lands, and the second run is faster
 From #570 and #596 (decision #94). Forays give every post-week check-in about 1.5–2 minutes of decisions that land and then stop, in Expansion, Space and Transcendence. Three Legacy nodes act on the second run's limits (food limit, claim-cost growth, Space loot). Stories 10.1–10.6, written by the run-all-stories session.
 **FRs covered:** FR48 (forays), FR49, FR52, FR53 (Phase 5), FR65 (gate 3)
+
+#### Epic 11: Scouting lasts into Expansion's later weeks
+From #561 (decision #103), with what main still lacked of #436 and #437. Far ground takes several good trips to scout (survey depth), so the last hidden tile falls in Expansion's weeks 4–6 and every expedition slot keeps a destination. A new `pnpm sim` gate bounds the day the last tile is revealed. The resource sheet warns before trouble lands, and an intruder can be chased out by hand. Stories 11.1–11.6, written by the run-all-stories session.
+**FRs covered:** FR48 (expeditions), FR65 (gates), FR68 (intruders), UX-DR8 (resource sheet)
 
 ## Epic 1: Play the game one-handed on a phone
 Every Phase 1–3 action works in portrait on a 360×512 touch screen through at most five tabs, one primary action, and sheets that never stack. The phase changes only when the player taps CONTINUE. Brings in the foundations the shell needs: Preact, selectors, typed events, logging, boundary tests, error boundaries and debug tools.
@@ -3715,3 +3719,225 @@ After #614, on seeds 1–4: every gate, bound and phase window passes. Gate 3 is
 - gate 3 and both post-week phases' check-in medians and p90 bounds;
 - a second run at most half the first run's time;
 - every gate, bound and phase window that held before Epic 10.
+
+## Epic 11: Scouting lasts into Expansion's later weeks
+
+The fog on FRONT → MAP lasts into Expansion's weeks 4–6. Every expedition slot keeps a destination worth sending to, and the last hidden tile falls late in the main game, not in its first days. From #561, plus what main still lacks of #436 and #437 (triage, 2026-11-29), planned by the run-all-stories session (owner, 2026-11-29, decision #103). The design comes from the `bmad-party-mode` roundtable recorded in `sprint-change-proposal-2026-11-29-epic-11.md` §3, and its decisions are #104–#106 in the GDD decision log.
+
+**The binding rule:** the GDD *Difficulty Curve* timings. Every story keeps every gate that passes on main at 9a08fdd (seeds 1–4):
+- gates 1, 2 and 3 (gate 3: a median of 90–120 s after day 7, every check-in with a decision);
+- Story 9.18's Combat bounds, Story 9.16's starvation bounds and batch 3's flavour bounds;
+- Expansion ending on days 29–49, with its post-week median of 90–120 s and a p90 of at most 3 min;
+- Story 6.13's Expansion bounds: food-critical in at least 1 and at most 80 % of its check-ins, and no stretch longer than 1 check-in with every expedition slot idle while a tile is hidden;
+- Space ending (Transcendence reached) on days 57–77, with Story 7.12's endgame bounds;
+- the foray pool full at the start of at least 1 % and at most 100 % of post-week check-ins (Story 10.2);
+- a second run at most 50 % of the first run's time (FR52).
+
+Every story that changes balance asks for the `pnpm sim` verdicts on seeds 1–4 before and after in its PR (default schedule and length). Trip timers (`territoryBalance.expedition.baseMs`, `perTileMs`) are not the lever. Order: measure (11.1), survey depth (11.2), show it on MAP (11.3), #437's leftovers on the resource sheet (11.4), #436's leftover intruder chase (11.5), tuning (11.6).
+
+### Story 11.1: The report shows when the fog lifts
+
+As the developer,
+I want `pnpm sim` to show the day the last hidden tile is revealed, with a gate,
+So that every Epic 11 story is measured against #561.
+
+**Acceptance Criteria:**
+
+**Given** `pacingTargets` (`src/data/balance/pacing.ts`)
+**When** it gains `lastReveal`
+**Then** the target has a lower bound (`minDay`: 22, the start of week 4) and an upper bound (`maxDay`: 42, the end of week 6).
+**And** the report judges the first run only (a prestige draws a new map). The reveal day is the day of the first check-in that starts with no hidden tile (`CheckInRecord.hiddenAtStart === 0`): the sim samples at check-ins, and expeditions resolve in the gaps between them.
+**And** the gate passes only when the reveal day is at least `minDay`, at most `maxDay`, and no later than the day Expansion ended. The same day counts as within. Revealing the last tile in Space fails the gate, because scouting is Expansion's.
+**And** a run whose map is never fully revealed fails the gate, saying so. So does a run whose Expansion never ends within the sim's days. A run that never reaches Expansion has no verdict (`n/a`).
+**And** tests of the report's logic import the bounds from `pacingTargets`. No test asserts a balance outcome (`pacing.ts`: "tests never assert them").
+
+**Given** the report
+**When** it prints the Expansion lines
+**Then** it also prints the day the rival queen's nest was first seen, and the tiles still hidden at the end of each week from week 2 on.
+**And** the probes record a new per-check-in field, `rivalSeen`: `s.rivalNest !== null && s.mapTiles[s.rivalNest].discovered`.
+
+**Given** main today
+**When** this story lands
+**Then** its PR prints the verdicts on seeds 1–4 as the epic's baseline. The new gate is expected to FAIL until Story 11.6 (the last tile falls on about day 10). Nothing is tuned here, and no other verdict moves.
+
+**Covers:** FR48 (measured), FR65 · #561 (measured)
+
+### Story 11.2: Far ground takes more than one trip to scout
+
+As a player in Expansion,
+I want the far ground to take several good trips to scout, each one visible progress,
+So that the map keeps its secrets through the main game and every expedition still counts.
+
+**Acceptance Criteria:**
+
+**Given** a hidden tile
+**When** an expedition to it comes back as a success or a partial return
+**Then** the tile gains one survey point (`Tile.surveyed`, a whole number, at most its depth).
+**And** the tile is revealed once its points reach its depth. Until then it stays hidden, and its type is never given away.
+**And** a lost party adds nothing.
+**And** an expedition no longer reveals the tiles around its target: `ExpeditionOutcome.revealed` holds at most the target. `around()` is deleted, since claims use their own `neighbours()`. Claims still reveal their ring (Story 6.2), and decision events that reveal tiles (`reveal_tiles`, `decisions.ts`) still do.
+
+**Given** `territoryBalance.survey`
+**When** a tile's depth is asked for (`surveyDepth(s, index)`, pure)
+**Then** it grows with the tile's distance from home (8-directional steps). It is never below 1, and a farther ring is never shallower than a nearer one.
+**And** the rival queen's nest takes one point less than its ring, never below 1 (its foragers wear a trail).
+**And** a tile already seen, or revealed another way, needs nothing more.
+
+**Given** the outcome
+**When** it resolves, at any step length and in any order through the one resume path
+**Then** it is the same for the same seed (Story 3.1's keyed stream).
+**And** one spread-based state write per step.
+
+**Given** a save from before this story
+**When** it loads
+**Then** a numbered migration step (the next `SAVE_VERSION`) gives every tile `surveyed: 0`.
+**And** a hidden tile stays hidden.
+
+**Given** the simulated player (`tilesToExplore`, `expeditionMoves`, `src/sim/policy.ts`)
+**When** it picks a hidden tile
+**Then** among the nearest, it prefers the one with the most survey points, so points aren't spread thin. #614's long-trip rule still sends one party to the farthest hidden tile.
+**And** this is player behaviour, not balance (it ships here, so this story is measured with a player that can survey).
+
+**Given** the GDD
+**When** this story lands
+**Then** *Primary Mechanics* (expeditions) describes survey depth.
+**And** the PR prints, on seeds 1–4, the 11.1 gate and every gate in the epic's binding rule, before and after.
+**And** the starting depths keep every gate in the binding rule passing, including:
+- Expansion's days 29–49;
+- the every-slot-idle stretch ≤ 1.
+
+Only the 11.1 last-reveal gate may still fail until Story 11.6 tunes it.
+
+**Covers:** FR48 · #561
+
+### Story 11.3: The tile peek shows how far a survey got, one-handed
+
+As a player on a phone,
+I want a hidden tile's peek and the expedition's result to show how far its survey got,
+So that I can see a trip paid off even when the fog stays.
+
+**Acceptance Criteria:**
+
+**Given** FRONT → MAP (`src/ui/front/MapView.tsx`) at 360×640
+**When** the player taps a hidden tile with survey points
+**Then** its peek shows `SURVEYED n OF m` (copy in `MAP_COPY`), reachable with one thumb. A hidden tile with no points shows no line.
+**And** the peek's EXPEDITION action (`TILE_ACTIONS`) is unchanged.
+
+**Given** an expedition that comes back
+**When** its result is shown (UX-DR45's result sheet and the log line)
+**Then** a trip that added a point without revealing the tile says so with the same copy as the peek (`SURVEYED 2 OF 3`, one `MAP_COPY` entry). A trip that revealed it names the terrain.
+**And** a lost party's result says nothing about the survey.
+
+**Given** the selectors
+**When** the map renders
+**Then** the survey count is read from `select*` slices (`src/state/selectors.ts`), and existing `data-*` / `id` selectors are kept.
+**And** a Playwright spec seeds a hidden tile with points (a well-formed save, Expansion guards met) and asserts the line is visible at 360×640.
+
+**Covers:** FR48, UX-DR45 · #561
+
+### Story 11.4: The sheet warns before trouble lands (#437)
+
+As a player reading the resource sheet on a phone,
+I want hunger and a full nest called out before they bite, and the food cost shown where I add eaters,
+So that I can fix a problem while it is still a choice.
+
+**Acceptance Criteria:**
+
+**Given** the verdict line (`getVerdict`, `src/systems/Verdict.ts`)
+**When** food falls
+**Then** it reads in three steps, worst first as today:
+- `FOOD FALLING · LASTS <t>` while the runway is longer than `verdictBalance.runsOutWithinMs`. Both are new: `src/data/balance/verdict.ts`. This step renames today's `FOOD LASTS <t>`, so the tests and specs that assert that copy change with it;
+- `FOOD RUNS OUT IN <t>` once the runway is within it;
+- `STARVING · …` as today.
+
+**And** the bound is imported in tests, never restated. A longer runway never shows a worse step.
+
+**Given** free rooms and a brood that will fill them at the current rates
+**When** the nest is not yet full
+**Then** a new verdict kind, `nestSoon`, reads `NEST FULL IN <t>`. It sits in `VERDICT_ORDER` after `nest` and before `growing` (`['starving', 'food', 'limit', 'nest', 'nestSoon', 'growing']`), and its tap opens the same fix as `NEST FULL`.
+**And** it never shows while the nest is already full, or when the brood would not fill it.
+
+**Given** the controls that add eaters
+**When** the player looks at a role's `[+]` on WRKR and at the maturing larvae (the brood line)
+**Then** each shows the food it will eat (`+x/M EATEN`, per minute under 1/s, through `formatSheetRate`), from the same `perWorkerEats` the sheet uses (`ResourceSystem.ts`). The soldier card's tag (Story 9.12) is unchanged.
+
+**Given** the sheet
+**When** these lines render at 360×640
+**Then** the copy is in `src/data/content/verdicts.ts`, the slices come from `select*` selectors, and existing `data-*` / `id` selectors are kept.
+**And** a Playwright spec seeds a falling colony and asserts the `RUNS OUT IN` step and a role price tag are visible.
+
+**Given** balance
+**When** this story lands
+**Then** no value that the sim reads changes. The PR prints gates 1–3 on seeds 1–4 before and after, as a check that nothing moved.
+
+**Covers:** UX-DR8 · #437 (asks 1, 4 and 5, the parts main still lacked)
+
+### Story 11.5: Chase an intruder out by hand (#436)
+
+As a player whose nest has an intruder in it,
+I want to tap it to chase it out, with a small reward when I drive it off,
+So that an intruder is a moment to act on, not only a peek.
+
+**Acceptance Criteria:**
+
+**Given** an intruder in the nest (Story 9.23)
+**When** the player taps it in the scene or the close-up (`actions.chaseIntruder`)
+**Then** each tap cuts its stay by `Math.floor(intruderBalance.chaseCutMs / guardFactor(s))`. `guardFactor` shrinks as guards are added, so more guards never cut less (an invariant test).
+**And** a short cooldown (`chaseCooldownMs`, kept in state) stops the chase being spammed.
+**And** the peek stays reachable through its own control.
+**And** when the taps drive it out before its stay runs out, the colony gets a reward of whole amounts (`intruderBalance.chaseReward`), drawn from a keyed stream on the intruder's arrival count (`keyedStream(seed, prestige.count, STREAM_KEYS.chase, s.intrusions.arrived)` with a new `STREAM_KEYS.chase`, Story 3.1; the intruder has no id). The same save gives the same reward at any step length.
+**And** an intruder that leaves on its own gives nothing, as today.
+**And** one spread-based state write per action. Refusals are typed (no intruder, cooling down).
+
+**Given** a save from before this story
+**When** it loads
+**Then** a numbered migration step (the next `SAVE_VERSION` after Story 11.2's) adds the chase cooldown, ready.
+
+**Given** feel (Story 9.8)
+**When** a tap lands
+**Then** a new `FEEL_TRIGGERS` row (`src/platform/gameFeel.ts`) plays a chase puff and sound, and the drive-out plays the breakthrough hook. Its hooks exist in `src/ui`, as `tests/unit/platform/gameFeel.test.ts` checks for every row.
+**And** a 360×640 Playwright spec seeds an intruder, taps it out and asserts the reward line in the log.
+
+**Given** balance
+**When** this story lands
+**Then** the simulated player does not chase (tapping stays optional, Pillar 3).
+**And** the PR prints, on seeds 1–4, before and after:
+- gate 1;
+- the flavour bounds: intruders 1–15 a day on days 1–3 and finds 1–40 a day;
+- gates 2 and 3.
+
+**Covers:** FR68 · #436 (ask 8's chase and reward, the part main still lacked)
+
+### Story 11.6: Tune the survey depths against every gate
+
+As the developer,
+I want the survey depths tuned against every gate,
+So that the last tile falls in Expansion's later weeks and nothing else moves.
+
+**Acceptance Criteria:**
+
+**Given** `territoryBalance.survey` (the depths and the rival nest's trail), and the values they interact with (scout cost, risk)
+**When** the agent tunes them against `pnpm sim` (default schedule and length, seeds 1–4)
+**Then** each seed reveals its last hidden tile on day 22–42 and no later than the day Expansion ended (11.1's gate).
+**And** every gate in the epic's binding rule passes, with before and after verdicts on seeds 1–4 in the PR and in this story file. These include:
+- gates 1–3 (gate 3 at 90–120 s);
+- Expansion's days 29–49;
+- the second run ≤ 50 %.
+**And** trip timers are not changed.
+
+**Given** the critical moments
+**When** the report judges them
+**Then** each keeps a lower and an upper bound in `pacingTargets`:
+- Expansion food-critical in at least 1 and at most 80 % of its check-ins;
+- no stretch with every expedition slot idle while a tile is hidden longer than 1 check-in;
+- the last reveal on days 22–42 and within Expansion.
+
+**Given** a window the values can't meet
+**When** the agent tunes
+**Then** it keeps the closest result and files a `needs-triage` issue with the verdicts. It never widens a window.
+
+**Covers:** FR48, FR65 · #561 (closes with this story)
+
+**Done when (Epic 11):** every Epic 11 story is closed, #436 and #437's leftovers are built (Stories 11.4–11.5), and the Story 11.6 sim run on seeds 1–4 passes:
+- the last-reveal gate (days 22–42, within Expansion);
+- every gate, bound and phase window that held before Epic 11.

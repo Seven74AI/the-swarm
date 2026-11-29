@@ -157,3 +157,13 @@ From #570 and #596 (owner, 2026-11-29, decision #94; stories written by run-all-
 
 **Done when:** after week 1, the median check-in is 90–120 s in Expansion and Space with a p90 of at most 3 min, every one with a decision; a second run reaches the first run's furthest phase in at most half the time; and every earlier gate and phase window still passes.
 
+## E11: Scouting lasts into Expansion's later weeks (post-MVP)
+
+From #561 (owner, 2026-11-29, decision #103; stories written by run-all-stories, Stories 11.1–11.6), with what main still lacked of #436 and #437. Design from the `bmad-party-mode` roundtable (`../../sprint-change-proposal-2026-11-29-epic-11.md` §3).
+
+- Survey depth: a good trip adds one survey point to its target, and far ground needs several to come out of the fog; the rival nest's trail makes it one shallower. Expeditions no longer reveal their target's ring; claims still do. (P2, P3)
+- A `pnpm sim` gate on the day the last tile is revealed: days 22–42, and within Expansion. (measurement)
+- The resource sheet warns before trouble (food in three steps, `NEST FULL IN`, food price tags where eaters are added); an intruder can be chased out by hand for a small seeded reward. (P1, P3, P4)
+
+**Done when:** the last hidden tile falls on days 22–42 and within Expansion on seeds 1–4, and every earlier gate and phase window still passes.
+
