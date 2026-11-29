@@ -6,9 +6,10 @@ import { pacingReportDefaults, pacingTargets, type FirstWeekGates, type PacingTa
 import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
-import { defaultPolicy, maxArmyPolicy, type PlayerPolicy, type SimRhythm } from './policy';
+import { defaultPolicy, maxArmyPolicy, prestigePolicy, type PlayerPolicy, type SimRhythm } from './policy';
 import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
+import { isPrestigeAvailable, prestige } from '../systems/PrestigeSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
 import { BUILDING_UNLOCK_PHASE } from '../data/content/buildings';
 
@@ -549,6 +550,8 @@ export interface PacingReport {
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
   readonly army?: ArmyComparison;
+  /** The prestige player's second run against its first (Story 7.10); absent when not run or never prestiged. */
+  readonly secondRun?: SecondRun;
 }
 
 /** One player's run through Combat (Story 4.4). */
@@ -724,7 +727,54 @@ export function runPacingReport(opts: { readonly seed?: number; readonly days?: 
   // Story 9.20: `--rhythm cap` replays the run with every DIG press at the highest rhythm; off by default.
   const result = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(days), rhythm: opts.rhythm ?? 'off' });
   const army = runArmyComparison({ seed, days });
-  return { ...buildPacingReport(result, { seed, days }), ...(army ? { army } : {}) };
+  // Story 7.10: the two-run comparison needs whole runs, so only a full-length report plays it (`pnpm sim`).
+  const secondRun = days >= pacingReportDefaults.days ? runSecondRun({ seed }) : null;
+  return { ...buildPacingReport(result, { seed, days }), ...(army ? { army } : {}), ...(secondRun ? { secondRun } : {}) };
+}
+
+/** The first run against the second (Story 7.10, FR52). */
+export interface SecondRun {
+  /** The phase the first run got furthest to before its prestige. */
+  readonly furthest: string;
+  /** Real time from the start to the first run's furthest phase. */
+  readonly firstMs: number;
+  /** Real time from the prestige to the second run's reaching it, or null if it never did. */
+  readonly secondMs: number | null;
+  /** The second run's time as a whole percent of the first's, or null. */
+  readonly sharePercent: number | null;
+  readonly verdict: GateVerdict;
+}
+
+/**
+ * Play the prestige player through two runs (Story 7.10) and judge the
+ * second against the first; null if the first never got past Egg Laying.
+ * Each run plays its own first-week schedule from its start, as a player
+ * starting again does: the first until it reaches Transcendence (or the
+ * schedule ends), then the prestige, then the second until it is back in the
+ * first run's furthest phase. Times are real time from each run's start.
+ */
+export function runSecondRun(opts: { readonly seed?: number; readonly targets?: PacingTargets } = {}): SecondRun | null {
+  const seed = opts.seed ?? pacingReportDefaults.seed;
+  const t = (opts.targets ?? pacingTargets).secondRun;
+  const first = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(t.maxDays), policy: defaultPolicy, stopWhen: (s) => s.phase === Phase.TRANSCENDENCE });
+  const entries = first.probes.phaseEntries;
+  const furthest = entries.reduce((a, b) => (PHASE_ORDER.indexOf(b.phase as Phase) > PHASE_ORDER.indexOf(a.phase as Phase) ? b : a));
+  if (furthest.phase === Phase.EGG_LAYING || !isPrestigeAvailable(first.state)) return null;
+  const second = runSim({ state: prestige(first.state), seed, schedule: firstWeekSchedule(t.maxDays), policy: prestigePolicy(1), stopWhen: (s) => s.phase === furthest.phase });
+  const again = second.probes.phaseEntries.find((e) => e.phase === furthest.phase);
+  return judgeRuns(furthest.phase, furthest.atMs, again ? again.atMs : null, t.maxSharePercent);
+}
+
+/** The verdict on two runs' times to the same phase (Story 7.10). Pure. */
+export function judgeRuns(furthest: string, firstMs: number, secondMs: number | null, maxSharePercent: number): SecondRun {
+  const sharePercent = secondMs === null || firstMs <= 0 ? null : Math.round((secondMs / firstMs) * PERCENT);
+  return { furthest, firstMs, secondMs, sharePercent, verdict: sharePercent !== null && sharePercent <= maxSharePercent ? 'pass' : 'fail' };
+}
+
+/** The second-run line of the report (Story 7.10). Pure. */
+export function formatSecondRun(r: SecondRun, maxSharePercent: number): string {
+  const second = r.secondMs === null ? 'never got back there' : `got back there ${span(r.secondMs)} after its prestige (${r.sharePercent}%)`;
+  return `Second run (Story 7.10): the first run reached ${r.furthest} after ${span(r.firstMs)}; the second ${second} (target ≤ ${maxSharePercent}%)  ${GATE[r.verdict]}`;
 }
 
 /** Real time as `2d 3h 4m` from a day on, else `formatTime`. */
@@ -883,6 +933,7 @@ export function formatPacingReport(r: PacingReport): string {
     ...(laterPhases(r).length > 0 ? ['Phases with no finish target (Transcendence is a loop):', ...laterPhases(r), `  Prestiges from Transcendence (Story 7.1): ${r.transcendencePrestiges}`] : []),
     `Check-ins with nothing affordable within ${formatTime(t.idleCheckInMaxMs)} (pacing defects): ${r.idle.length}`,
     ...r.idle.map((c) => `  - check-in ${c.index + 1} (day ${Math.floor(c.startMs / DAY_MS) + 1}, ${c.phase}): ${c.waitMs === null ? 'nothing ever affordable at current rates' : `next in ${span(c.waitMs)}`}`),
+    ...(r.secondRun ? [formatSecondRun(r.secondRun, t.secondRun.maxSharePercent)] : []),
     ...(r.army ? ['', ...formatArmyComparison(r.army)] : []),
   ];
   return lines.join('\n');

@@ -2,13 +2,21 @@ import type { GameState } from '../state/GameState';
 import { getAutoEggRate } from '../systems/AutomationSystem';
 import { getPrestigeBonuses } from '../systems/PrestigeBonusSystem';
 import { resourceBalance } from '../data/balance/resources';
+import { automationCount } from '../systems/AutomationTargets';
 
+
+/** Eggs the brood can still take before the lay target (Story 4.10's `lay` row counts eggs and larvae waiting). */
+function broodRoom(state: GameState): number {
+  return state.automation.targets.lay.target - automationCount(state, 'lay');
+}
 
 /**
  * Eggs laid a second without a tap: automation (when enabled) plus the
  * prestige auto egg layer.
  */
 export function getAutoLayRate(state: GameState): number {
+  // Story 7.10: like the queen (Story 4.10), it lays only while the brood waiting is under the lay target.
+  if (broodRoom(state) <= 0) return 0;
   const automation = state.autoProduction.enabled ? getAutoEggRate(state) : 0;
   const layer = getPrestigeBonuses(state).autoEggLayer ? resourceBalance.autoEggLayerPerSec : 0;
   return automation + layer;
@@ -30,8 +38,10 @@ export function tickAutoProduction(
   if (rate <= 0) return state;
 
   const progress = state.autoProduction.progress + rate * dtSec;
-  const eggsProduced = Math.floor(progress);
-  const remaining = progress - eggsProduced;
+  // Never past the lay target, whatever the step length; at it, no fraction is banked for a burst later.
+  const room = broodRoom(state);
+  const eggsProduced = Math.min(Math.floor(progress), room);
+  const remaining = eggsProduced === room ? 0 : progress - eggsProduced;
 
   if (eggsProduced <= 0) {
     return {

@@ -4,9 +4,9 @@
  * `systems/PrestigeBonusSystem.ts`.
  */
 export const prestigeBonusBalance = {
-  egg_laying: 0.25,
-  hatching: 0.25,
+  egg_laying: 2.0,
+  hatching: 2.0,
   food: 0.25,
   soldier_training: 0.25,
-  worker_efficiency: 0.1,
+  worker_efficiency: 0.5,
 } as const;
