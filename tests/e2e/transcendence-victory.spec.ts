@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
 import { tapContinue } from './helpers/phase';
+import { goalTarget } from './helpers/guards';
 
 /**
  * E2E: Transcendence Victory — Phase Transition, Overlay & Post-Victory.
  *
- * Seeds a colony in SPACE phase with voidCrystals≥2000, antimatter≥400,
- * darkMatter≥200 (matching the SPACE→TRANSCENDENCE guard in transitions.ts).
+ * Seeds a colony in SPACE phase exactly at the SPACE→TRANSCENDENCE guard's
+ * targets (read from transitions.ts through `goalTarget`, Story 7.12).
  * Taps CONTINUE, then verifies the transcendence overlay/panel, post-victory
  * game state, and TranscendencePanel stats.
  *
@@ -36,8 +37,10 @@ function makeSaveData(overrides?: Record<string, unknown>) {
       resources: {
         eggs: 5, larvae: 3, workers: 100, food: 10000,
         nestCapacity: 100, wood: 500, stone: 500, nectar: 300,
-        // Exactly at transcendence guard thresholds: VC≥2000, AM≥400, DM≥200
-        voidCrystals: 2000, antimatter: 400, darkMatter: 200,
+        // Exactly at the transcendence guard's targets.
+        voidCrystals: goalTarget('space', 'voidCrystals'),
+        antimatter: goalTarget('space', 'antimatter'),
+        darkMatter: goalTarget('space', 'darkMatter'),
       },
       eggPipeline: { count: 0, progress: 0 },
       larvaPipeline: { count: 0, progress: 0 },
