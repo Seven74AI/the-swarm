@@ -727,7 +727,8 @@ export function runPacingReport(opts: { readonly seed?: number; readonly days?: 
   // Story 9.20: `--rhythm cap` replays the run with every DIG press at the highest rhythm; off by default.
   const result = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(days), rhythm: opts.rhythm ?? 'off' });
   const army = runArmyComparison({ seed, days });
-  const secondRun = runSecondRun({ seed });
+  // Story 7.10: the two-run comparison needs whole runs, so only a full-length report plays it (`pnpm sim`).
+  const secondRun = days >= pacingReportDefaults.days ? runSecondRun({ seed }) : null;
   return { ...buildPacingReport(result, { seed, days }), ...(army ? { army } : {}), ...(secondRun ? { secondRun } : {}) };
 }
 

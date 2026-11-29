@@ -1,3 +1,4 @@
+import { createInitialState } from '../../../src/state/GameState';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { catchUp, type CatchUpDeps } from '../../../src/engine/catchUp';
 import { resume } from '../../../src/engine/resume';
@@ -159,8 +160,12 @@ describe('offline rules: events', () => {
 
 describe('offline rules: automation', () => {
   it('player-set automation runs offline as configured, and stays off when switched off', () => {
+    // Story 7.10: automation lays only while the brood is under the lay target, so the target leaves room.
     const automation = (enabled: boolean) =>
-      colony({ autoProduction: { enabled, researches: {}, buildings: { nursery: 2 }, progress: 0 } });
+      colony({
+        autoProduction: { enabled, researches: {}, buildings: { nursery: 2 }, progress: 0 },
+        automation: { ...createInitialState().automation, targets: { ...createInitialState().automation.targets, lay: { target: 5000, on: true } } },
+      });
     const on = automation(true);
     const off = automation(false);
     const laidOn = resume(on, 2 * HOUR_MS, deps()).state.stats.totalEggsLaid - on.stats.totalEggsLaid;
