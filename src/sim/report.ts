@@ -7,7 +7,7 @@ import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, type PlayerPolicy, type SimRhythm } from './policy';
-import type { CheckInRecord, EggSample, Payoff, ProbeReport, StoneSink } from './probes';
+import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
 import { BUILDING_UNLOCK_PHASE } from '../data/content/buildings';
@@ -172,6 +172,36 @@ export function expeditionsPerDay(checkIns: readonly CheckInRecord[]): { readonl
     out.set(day, { sent: cur.sent + (c.byAction.startExpedition ?? 0), seen: c.tilesSeen });
   }
   return [...out.entries()].map(([day, v]) => ({ day, ...v }));
+}
+
+/** Explorations and probes launched each day (Story 7.1), from the running counts. Pure. */
+export function launchesPerDay(checkIns: readonly CheckInRecord[]): { readonly day: number; readonly explorations: number; readonly probes: number }[] {
+  const e = runningPerDay(checkIns, (c) => c.explorationsStarted);
+  const p = runningPerDay(checkIns, (c) => c.probesStarted);
+  return e.map(({ day, added }, i) => ({ day, explorations: added, probes: p[i]?.added ?? 0 }));
+}
+
+const SPACE_ON = PHASE_ORDER.indexOf(Phase.SPACE);
+
+/** The space resources held at the end of each day with a check-in in Space or later (Story 7.1). Pure. */
+export function spaceResourcesPerDay(checkIns: readonly CheckInRecord[]): ({ readonly day: number } & SpaceStock)[] {
+  const out = new Map<number, SpaceStock>();
+  for (const c of checkIns) {
+    if (PHASE_ORDER.indexOf(c.phase as Phase) < SPACE_ON) continue;
+    out.set(Math.floor(c.startMs / DAY_MS) + 1, c.space);
+  }
+  return [...out.entries()].map(([day, v]) => ({ day, ...v }));
+}
+
+/** Prestiges made from Transcendence (Story 7.1: a loop, so the report counts them). Pure. */
+export function transcendencePrestiges(checkIns: readonly CheckInRecord[]): number {
+  let n = 0;
+  let before = checkIns[0]?.prestiges ?? 0;
+  for (const c of checkIns) {
+    if (c.phase === Phase.TRANSCENDENCE) n += Math.max(0, c.prestiges - before);
+    before = c.prestiges;
+  }
+  return n;
 }
 
 /** Batch 3's flavour verdicts (Story 9.28). */
@@ -509,6 +539,12 @@ export interface PacingReport {
   readonly tiles: readonly { readonly day: number; readonly tiles: number }[];
   /** Expeditions sent and tiles seen, per day (Story 6.5). */
   readonly expeditions: readonly { readonly day: number; readonly sent: number; readonly seen: number }[];
+  /** Explorations and probes launched per day (Story 7.1). */
+  readonly launches: readonly { readonly day: number; readonly explorations: number; readonly probes: number }[];
+  /** The space resources held at the end of each day from Space on (Story 7.1). */
+  readonly spaceStock: readonly ({ readonly day: number } & SpaceStock)[];
+  /** Prestiges made from Transcendence (Story 7.1). */
+  readonly transcendencePrestiges: number;
   /** The three first-week gates (Story 9.1). */
   readonly gates: readonly GateLine[];
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
@@ -673,6 +709,9 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     intruders: intrudersPerDay(probes.checkIns),
     tiles: tilesPerDay(probes.checkIns),
     expeditions: expeditionsPerDay(probes.checkIns),
+    launches: launchesPerDay(probes.checkIns),
+    spaceStock: spaceResourcesPerDay(probes.checkIns),
+    transcendencePrestiges: transcendencePrestiges(probes.checkIns),
     flavour: flavourReport(findsPerDay(probes.checkIns), intrudersPerDay(probes.checkIns), probes.stoneSinks, targets.flavour, findsPerDay(probes.checkIns).length),
     gates: firstWeekGates(probes, spans, { atMs: result.elapsedMs }, targets.gates),
   };
@@ -832,6 +871,8 @@ export function formatPacingReport(r: PacingReport): string {
     `  Intruders every day of days ${t.flavour.fromDay}–${t.flavour.toDay} (${t.flavour.intrudersPerDay.min}–${t.flavour.intrudersPerDay.max} a day): ${GATE[r.flavour.intruders]}`,
     `Tiles claimed by day (Story 6.2): ${r.tiles.filter((d) => d.tiles > 0).filter((d, i, xs) => i === 0 || d.tiles !== xs[i - 1].tiles).map((d) => `day ${d.day} ${d.tiles}`).join(', ') || 'none'}`,
     `Expeditions sent, and tiles seen, by day (Story 6.5): ${r.expeditions.filter((d) => d.sent > 0).map((d) => `day ${d.day} ${d.sent} (${d.seen} seen)`).join(', ') || 'none'}`,
+    `Explorations and probes launched by day (Story 7.1): ${r.launches.filter((d) => d.explorations + d.probes > 0).map((d) => `day ${d.day} ${d.explorations} + ${d.probes} probes`).join(', ') || 'none'}`,
+    `Void crystals / antimatter / dark matter held by day, from Space on (Story 7.1): ${r.spaceStock.map((d) => `day ${d.day} ${formatFull(d.voidCrystals)}/${formatFull(d.antimatter)}/${formatFull(d.darkMatter)}`).join(', ') || 'Space not reached'}`,
     `Stone sinks (Story 9.28): ${r.flavour.sinks.map((s) => `${s.sink} ${s.count} (${formatFull(s.stone)} stone, first on ${s.firstDay === null ? 'never' : `day ${s.firstDay}`})`).join(', ')}`,
     `  Each bought by day ${t.flavour.sinksByDay}: ${GATE[r.flavour.sinksVerdict]}`,
     combatMomentsLine(r),
@@ -839,7 +880,7 @@ export function formatPacingReport(r: PacingReport): string {
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),
     ...(phaseCheckInLines(r).length > 0 ? [`Check-ins by phase after day ${t.gates.postWeek.afterDay} (Story 6.1):`, ...phaseCheckInLines(r)] : []),
-    ...(laterPhases(r).length > 0 ? ['Phases with no finish target (Transcendence is a loop):', ...laterPhases(r)] : []),
+    ...(laterPhases(r).length > 0 ? ['Phases with no finish target (Transcendence is a loop):', ...laterPhases(r), `  Prestiges from Transcendence (Story 7.1): ${r.transcendencePrestiges}`] : []),
     `Check-ins with nothing affordable within ${formatTime(t.idleCheckInMaxMs)} (pacing defects): ${r.idle.length}`,
     ...r.idle.map((c) => `  - check-in ${c.index + 1} (day ${Math.floor(c.startMs / DAY_MS) + 1}, ${c.phase}): ${c.waitMs === null ? 'nothing ever affordable at current rates' : `next in ${span(c.waitMs)}`}`),
     ...(r.army ? ['', ...formatArmyComparison(r.army)] : []),

@@ -228,3 +228,44 @@ describe('the simulated player explores (Story 6.5)', () => {
     expect(expeditionsBack(s, s)).toEqual({ expeditionsAway: 0, tilesSeenAway: 0 });
   });
 });
+
+describe('the simulated player probes the stars (Story 7.1)', () => {
+  it('in Space with the ship built, sends a scout to a planet no probe is heading for while a probe slot is free', async () => {
+    const { spaceMoves } = await import('../../src/sim/policy');
+    const { Phase } = await import('../../src/phases/phases');
+    const { PLANETS } = await import('../../src/data/planets');
+    const { MAX_PROBES, launchProbe } = await import('../../src/systems/ExplorationSystem');
+    const base = colony(5, 0);
+    const s: GameState = { ...base, phase: Phase.SPACE, spaceship: { ...base.spaceship, level: 1 } };
+    const moves = spaceMoves(s);
+    expect(moves).toHaveLength(1);
+    const m = moves[0];
+    expect(m.kind).toBe('launchProbe');
+    if (m.kind !== 'launchProbe') return;
+    expect(PLANETS.map((p) => p.name)).toContain(m.destination);
+    // A probe out to that planet takes it off the list.
+    const out = launchProbe(s, m.destination);
+    const next = spaceMoves(out)[0];
+    expect(next?.kind === 'launchProbe' && next.destination).not.toBe(m.destination);
+    // Every probe slot taken, or no ship, or not yet in Space: nothing.
+    let full: GameState = s;
+    for (let i = 0; i < MAX_PROBES; i++) full = launchProbe(full, PLANETS[i % PLANETS.length].name);
+    expect(spaceMoves(full)).toEqual([]);
+    expect(spaceMoves({ ...s, spaceship: { ...s.spaceship, level: 0 } })).toEqual([]);
+    expect(spaceMoves({ ...s, phase: Phase.EXPANSION })).toEqual([]);
+  });
+
+  it('with no scout at home and the barracks, recruits one', async () => {
+    const { spaceMoves } = await import('../../src/sim/policy');
+    const { Phase } = await import('../../src/phases/phases');
+    const base = colony(0, 0);
+    const s: GameState = {
+      ...base,
+      phase: Phase.SPACE,
+      spaceship: { ...base.spaceship, level: 1 },
+      resources: { ...base.resources, workers: 10, food: 1e6 },
+      buildings: { ...base.buildings, barracks: { ...base.buildings.barracks, level: 3 } },
+    };
+    expect(spaceMoves(s)).toEqual([{ kind: 'recruitScout' }]);
+  });
+});

@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -716,5 +716,52 @@ describe('expansionMoments (Story 6.13)', () => {
     const wall = Array.from({ length: 10 }, (_, i) => exp(i, { foodCritical: true, expeditionsOut: 1, hiddenAtStart: 1 }));
     expect(expansionMoments(wall, b).food).toBe('fail');
     expect(expansionMoments([], b).food).toBe('open');
+  });
+});
+
+describe('the endgame lines (Story 7.1)', () => {
+  it('adds up the explorations and probes launched each day', async () => {
+    const { launchesPerDay } = await import('../../src/sim/report');
+    const run = [
+      checkIn(0, { startMs: 0, explorationsStarted: 0, probesStarted: 0 }),
+      checkIn(1, { startMs: HOUR_MS, explorationsStarted: 2, probesStarted: 1 }),
+      checkIn(2, { startMs: DAY_MS, explorationsStarted: 5, probesStarted: 1 }),
+    ];
+    const days = launchesPerDay(run);
+    expect(days.map((d) => d.day)).toEqual([1, 2]);
+    // Each day counts only what it launched, and nothing is lost or counted twice.
+    expect(days.reduce((n, d) => n + d.explorations, 0)).toBe(5);
+    expect(days.reduce((n, d) => n + d.probes, 0)).toBe(1);
+    expect(days[1].probes).toBe(0);
+  });
+
+  it('keeps the space resources held at the end of each day from Space on', async () => {
+    const { spaceResourcesPerDay } = await import('../../src/sim/report');
+    const run = [
+      checkIn(0, { startMs: 0, phase: Phase.EXPANSION, space: { voidCrystals: 1, antimatter: 0, darkMatter: 0 } }),
+      checkIn(1, { startMs: DAY_MS, phase: Phase.SPACE, space: { voidCrystals: 5, antimatter: 2, darkMatter: 1 } }),
+      checkIn(2, { startMs: DAY_MS + HOUR_MS, phase: Phase.SPACE, space: { voidCrystals: 9, antimatter: 3, darkMatter: 2 } }),
+    ];
+    expect(spaceResourcesPerDay(run)).toEqual([{ day: 2, voidCrystals: 9, antimatter: 3, darkMatter: 2 }]);
+  });
+
+  it('counts the prestiges made from Transcendence', async () => {
+    const { transcendencePrestiges } = await import('../../src/sim/report');
+    const run = [
+      checkIn(0, { phase: Phase.SPACE, prestiges: 0 }),
+      checkIn(1, { phase: Phase.TRANSCENDENCE, prestiges: 1 }),
+      checkIn(2, { phase: Phase.EGG_LAYING, prestiges: 1 }),
+    ];
+    expect(transcendencePrestiges(run)).toBe(1);
+    expect(transcendencePrestiges(run.slice(0, 1))).toBe(0);
+  });
+
+  it('a real run records the space resources and launches it saw', () => {
+    const r = runSim({ state: createInitialState(), seed: 1, schedule: repeatCheckIns(3, { awayMs: HOUR_MS, activeMs: 60_000 }) });
+    for (const c of r.probes.checkIns) {
+      expect(Number.isInteger(c.space.voidCrystals)).toBe(true);
+      expect(c.explorationsStarted).toBeGreaterThanOrEqual(0);
+      expect(c.probesStarted).toBeGreaterThanOrEqual(0);
+    }
   });
 });

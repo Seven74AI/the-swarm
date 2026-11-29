@@ -9,6 +9,8 @@ import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { MAX_ACTIVE_EXPEDITIONS, distanceToLand } from '../systems/ExpeditionSystem';
+import { MAX_PROBES } from '../systems/ExplorationSystem';
+import { PLANETS } from '../data/planets';
 import { nestEnemy, raidableNests } from '../systems/Raids';
 import { recruitmentBalance } from '../data/balance/recruitment';
 import { simBalance } from '../data/balance/sim';
@@ -66,7 +68,9 @@ export type SimMove =
   /** Send a party to a tile (`actions.startExpedition`, Story 6.5). */
   | { readonly kind: 'startExpedition'; readonly scouts: number; readonly warriors: number; readonly x: number; readonly y: number }
   /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
-  | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number };
+  | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number }
+  /** Send a probe with a scout to a planet (`actions.launchProbe`, Story 7.1). */
+  | { readonly kind: 'launchProbe'; readonly destination: string };
 
 /** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
 export type SimRhythm = 'off' | 'cap';
@@ -351,10 +355,30 @@ export function expeditionMoves(s: GameState): SimMove[] {
     const warriors = Math.min(s.soldiers.warriors, simBalance.expeditionWarriors);
     return [{ kind: 'startExpedition', scouts: 1, warriors, x: to.x, y: to.y }];
   }
+  return canRecruitScout(s) ? [{ kind: 'recruitScout' }] : [];
+}
+
+/** A scout recruit the barracks would take now (Story 6.5): expeditions and probes both send one. */
+function canRecruitScout(s: GameState): boolean {
   const cap = getEffects('barracks', s.buildings.barracks.level).scoutsCap ?? 0;
-  const canRecruit =
-    s.buildings.barracks.level >= recruitmentBalance.scoutBarracksLevel && cap > 0 && freeWorkers(s) >= 1 && s.resources.food >= 2 * recruitmentBalance.scoutFoodCost;
-  return canRecruit ? [{ kind: 'recruitScout' }] : [];
+  return s.buildings.barracks.level >= recruitmentBalance.scoutBarracksLevel && cap > 0 && freeWorkers(s) >= 1 && s.resources.food >= 2 * recruitmentBalance.scoutFoodCost;
+}
+
+/**
+ * Probes (Story 7.1): in Space, with the ship built and a probe slot free,
+ * send a scout to the first planet no probe is heading for, undiscovered
+ * ones first; with no scout at home, recruit one. Explorations launch
+ * themselves (the probe swarm) until Story 7.2 gives the player EXPLORE.
+ */
+export function spaceMoves(s: GameState): SimMove[] {
+  if (s.phase !== Phase.SPACE || s.spaceship.level <= 0) return [];
+  if (s.spaceProbes.length >= MAX_PROBES) return [];
+  const heading = new Set(s.spaceProbes.map((p) => p.destination));
+  const free = PLANETS.filter((p) => !heading.has(p.name));
+  const to = free.find((p) => !s.discoveredPlanets.includes(p.name)) ?? free[0];
+  if (!to) return [];
+  if (s.soldiers.scouts >= 1) return [{ kind: 'launchProbe', destination: to.name }];
+  return canRecruitScout(s) ? [{ kind: 'recruitScout' }] : [];
 }
 
 /**
@@ -395,6 +419,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   if (wantsReinforcement(s, turn)) moves.push({ kind: 'intent', intent: { action: 'reinforceRooms' } });
   moves.push(...raidMoves(s));
   moves.push(...expeditionMoves(s));
+  moves.push(...spaceMoves(s));
   const claimAt = tileToClaim(s);
   if (claimAt) moves.push({ kind: 'claimTile', x: claimAt.x, y: claimAt.y });
   const larderFrom = wantsLarder(s, turn);
