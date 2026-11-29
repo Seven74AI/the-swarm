@@ -1,6 +1,6 @@
 # Run all stories
 
-The spec for a long, unattended session that builds every story one after another until none is left: the MVP stories (issues #231–#318, then Epic 9: #443–#451, #456–#458 and #476–#481), then Epic 9 batch 3, Epic 6 and Epic 7, which it plans itself (owner, 2026-11-28, GDD decision #67). The owner starts it. Nightly sweeps skip every issue whose title starts with `Story ` and leave the stories to this run.
+The spec for a long, unattended session that builds every story one after another until none is left: the MVP stories (issues #231–#318, then Epic 9: #443–#451, #456–#458 and #476–#481), then Epic 9 batch 3, Epic 6 and Epic 7, which it plans itself (owner, 2026-11-28, GDD decision #67), then Epic 10 for #570 and #596, which it also plans itself (owner, 2026-11-29, decision #94). The owner starts it. Nightly sweeps skip every issue whose title starts with `Story ` and leave the stories to this run.
 
 ## Starting a run
 
