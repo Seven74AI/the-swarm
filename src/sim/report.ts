@@ -7,7 +7,7 @@ import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, prestigePolicy, type PlayerPolicy, type SimRhythm } from './policy';
-import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
+import type { CheckInRecord, EggSample, Payoff, PhaseEntry, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
 import { entropyBalance } from '../data/balance/entropy';
 import { isPrestigeAvailable, prestige } from '../systems/PrestigeSystem';
@@ -119,6 +119,17 @@ export function median(values: readonly number[]): number | null {
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
+
+/** The `p`th percentile (nearest rank, 0 < p ≤ 100); null for no values. Pure (Story 10.1). */
+export function percentile(values: readonly number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.min(sorted.length, Math.max(1, Math.ceil((p / PERCENT) * sorted.length)));
+  return sorted[rank - 1];
+}
+
+/** Percentile of the slowest check-ins the post-week bound reads (Story 10.1). */
+const SLOW_PERCENTILE = 90;
 
 /**
  * The check-ins where nothing was affordable within `limitMs` (GDD: a pacing
@@ -490,6 +501,8 @@ export interface PacingRow {
 export interface PhaseCheckIns {
   readonly count: number;
   readonly medianMs: number | null;
+  /** The slowest tenth's length (p90, Story 10.1); null when none were played. */
+  readonly p90Ms: number | null;
   readonly decisionShare: number | null;
   readonly idle: number;
   readonly verdict: GateVerdict;
@@ -501,7 +514,10 @@ export function phaseCheckIns(checkIns: readonly CheckInRecord[], phase: string,
   const g = postWeekGate(mine, { afterDay, medianMs: target.medianMs, decisionSharePercent: target.decisionSharePercent });
   const late = mine.filter((c) => c.startMs >= afterDay * DAY_MS);
   const idle = late.filter((c) => c.actions === 0).length;
-  return { count: g.count, medianMs: g.medianMs, decisionShare: g.decisionShare, idle, verdict: g.verdict === 'pass' && idle > 0 ? 'fail' : g.verdict };
+  const p90Ms = percentile(late.map((c) => c.activeMs), SLOW_PERCENTILE);
+  // Story 10.1: a median in the window with a slow tail past the bound is a slog, not a check-in that stops.
+  const stops = p90Ms === null || p90Ms <= target.p90MaxMs;
+  return { count: g.count, medianMs: g.medianMs, p90Ms, decisionShare: g.decisionShare, idle, verdict: g.verdict === 'pass' && (idle > 0 || !stops) ? 'fail' : g.verdict };
 }
 
 export interface PacingReport {
@@ -747,6 +763,36 @@ export interface SecondRun {
   /** The second run's time as a whole percent of the first's, or null. */
   readonly sharePercent: number | null;
   readonly verdict: GateVerdict;
+  /** Story 10.1: the days each run spent in each phase up to the furthest (Phases 1–3 as onboarding). */
+  readonly firstDays?: readonly PhaseDays[];
+  readonly secondDays?: readonly PhaseDays[];
+  /** Story 10.1: the Legacy Points the second run still held when it got back there. */
+  readonly unspentLp?: number;
+}
+
+/** Time a run spent in one stretch of phases (Story 10.1): `onboarding` (Phases 1–3) or a later phase. */
+export interface PhaseDays {
+  readonly label: string;
+  readonly ms: number;
+}
+
+const ONBOARDING: readonly string[] = [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT];
+
+/**
+ * A run's time per phase (Story 10.1): each entry lasts to the next one (the
+ * last to `endMs`), and Phases 1–3 are summed as `onboarding`. Pure.
+ */
+export function phaseDays(entries: readonly { readonly phase: string; readonly atMs: number }[], endMs: number): PhaseDays[] {
+  const out: { label: string; ms: number }[] = [];
+  entries.forEach((e, i) => {
+    const until = i + 1 < entries.length ? entries[i + 1].atMs : endMs;
+    const label = ONBOARDING.includes(e.phase) ? 'onboarding' : e.phase;
+    const ms = Math.max(0, until - e.atMs);
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.ms += ms;
+    else out.push({ label, ms });
+  });
+  return out;
 }
 
 /**
@@ -766,7 +812,13 @@ export function runSecondRun(opts: { readonly seed?: number; readonly targets?: 
   if (furthest.phase === Phase.EGG_LAYING || !isPrestigeAvailable(first.state)) return null;
   const second = runSim({ state: prestige(first.state), seed, schedule: firstWeekSchedule(t.maxDays), policy: prestigePolicy(1), stopWhen: (s) => s.phase === furthest.phase });
   const again = second.probes.phaseEntries.find((e) => e.phase === furthest.phase);
-  return judgeRuns(furthest.phase, furthest.atMs, again ? again.atMs : null, t.maxSharePercent);
+  const upTo = (es: readonly PhaseEntry[], endMs: number) => phaseDays(es.filter((e) => e.atMs < endMs), endMs);
+  return {
+    ...judgeRuns(furthest.phase, furthest.atMs, again ? again.atMs : null, t.maxSharePercent),
+    firstDays: upTo(entries, furthest.atMs),
+    secondDays: upTo(second.probes.phaseEntries, again ? again.atMs : second.elapsedMs),
+    unspentLp: second.state.prestige.legacyPoints,
+  };
 }
 
 /** The verdict on two runs' times to the same phase (Story 7.10). Pure. */
@@ -778,7 +830,14 @@ export function judgeRuns(furthest: string, firstMs: number, secondMs: number | 
 /** The second-run line of the report (Story 7.10). Pure. */
 export function formatSecondRun(r: SecondRun, maxSharePercent: number): string {
   const second = r.secondMs === null ? 'never got back there' : `got back there ${span(r.secondMs)} after its prestige (${r.sharePercent}%)`;
-  return `Second run (Story 7.10): the first run reached ${r.furthest} after ${span(r.firstMs)}; the second ${second} (target ≤ ${maxSharePercent}%)  ${GATE[r.verdict]}`;
+  const line = `Second run (Story 7.10): the first run reached ${r.furthest} after ${span(r.firstMs)}; the second ${second} (target ≤ ${maxSharePercent}%)  ${GATE[r.verdict]}`;
+  // Story 10.1: where each run spent its days, and the LP the second left unspent.
+  const days = (d: readonly PhaseDays[]) => d.map((x) => `${x.label} ${span(x.ms)}`).join(', ');
+  const parts = [
+    ...(r.firstDays ? [`  first run: ${days(r.firstDays)}`] : []),
+    ...(r.secondDays ? [`  second run: ${days(r.secondDays)}${r.unspentLp === undefined ? '' : `; ${r.unspentLp} LP unspent`}`] : []),
+  ];
+  return [line, ...parts].join('\n');
 }
 
 /** The endgame's critical moments against their bounds (Story 7.12). */
@@ -852,8 +911,9 @@ function phaseCheckInLines(r: PacingReport): string[] {
       const c = row.checkIns!;
       const t = row.target.checkIns!;
       const entered = row.span === null ? 'not reached' : `entered day ${Math.floor(row.span.startedAtMs / DAY_MS) + 1}`;
-      const value = row.span === null ? '' : c.medianMs === null ? '; none played' : `; ${c.count} check-ins, median ${formatTime(Math.floor(c.medianMs))}, ${c.decisionShare}% with a decision, ${c.idle} with no move`;
-      return `  ${row.target.label}, ${entered}${value} (target median ${formatTime(t.medianMs.min)}–${formatTime(t.medianMs.max)}, ${t.decisionSharePercent}% with a decision, every one with a move)  ${GATE[row.span === null ? 'open' : c.verdict]}`;
+      const p90 = c.p90Ms === null ? '' : `, p90 ${formatTime(Math.floor(c.p90Ms))}`;
+      const value = row.span === null ? '' : c.medianMs === null ? '; none played' : `; ${c.count} check-ins, median ${formatTime(Math.floor(c.medianMs))}${p90}, ${c.decisionShare}% with a decision, ${c.idle} with no move`;
+      return `  ${row.target.label}, ${entered}${value} (target median ${formatTime(t.medianMs.min)}–${formatTime(t.medianMs.max)}, p90 ≤ ${formatTime(t.p90MaxMs)}, ${t.decisionSharePercent}% with a decision, every one with a move)  ${GATE[row.span === null ? 'open' : c.verdict]}`;
     });
 }
 

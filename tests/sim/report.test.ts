@@ -648,7 +648,7 @@ describe('the main game and the endgame are measured (Story 6.1)', () => {
 
   it("a phase's check-ins pass inside the median window with a decision in each, and fail with one idle", async () => {
     const { phaseCheckIns } = await import('../../src/sim/report');
-    const target = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100 };
+    const target = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100, p90MaxMs: 180_000 };
     const day = 24 * HOUR_MS;
     const at = (i: number, over: Partial<CheckInRecord>) => checkIn(i, { startMs: 8 * day + i * HOUR_MS, phase: Phase.EXPANSION, activeMs: 100_000, actions: 3, decisionsAvailable: 1, ...over });
     const good = [at(0, {}), at(1, {}), at(2, {})];

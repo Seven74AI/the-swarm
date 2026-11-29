@@ -35,7 +35,12 @@ export interface PhaseTarget {
    * The phase's own check-ins after the first week (Story 6.1): their median
    * length, the share offering a decision, and none idle (no move landed).
    */
-  readonly checkIns?: { readonly medianMs: { readonly min: number; readonly max: number }; readonly decisionSharePercent: number };
+  readonly checkIns?: {
+    readonly medianMs: { readonly min: number; readonly max: number };
+    readonly decisionSharePercent: number;
+    /** Story 10.1: the slowest tenth (p90) may last at most this long, so a check-in stops and a wall can't pass as a long one. */
+    readonly p90MaxMs: number;
+  };
 }
 
 export interface PacingTargets {
@@ -108,8 +113,8 @@ export interface PacingTargets {
   };
 }
 
-/** A check-in after the first week (GDD *Session Shape*, gate 3): 90–120 s, every one with a decision. */
-const CHECK_IN_TARGET = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100 } as const;
+/** A check-in after the first week (GDD *Session Shape*, gate 3): 90–120 s, every one with a decision, and its p90 at most 3 min (Story 10.1: then it stops). */
+const CHECK_IN_TARGET = { medianMs: { min: 90_000, max: 120_000 }, decisionSharePercent: 100, p90MaxMs: 3 * MIN_MS } as const;
 
 /**
  * The GDD's pacing targets (Difficulty Curve, Session Shape, Success Metrics
