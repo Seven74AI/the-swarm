@@ -69,6 +69,12 @@ export interface PacingTargets {
     readonly foodCritical: { readonly min: number; readonly maxSharePercent: number };
     readonly maxIdleSlotStretchCheckIns: number;
   };
+  /**
+   * The second run (Story 7.10, FR52): a run after a prestige reaches the
+   * first run's furthest phase in at most `maxSharePercent` of the first run's
+   * real time; the prestige player is given `maxDays` of the schedule in all.
+   */
+  readonly secondRun: { readonly maxSharePercent: number; readonly maxDays: number };
   readonly gates: FirstWeekGates;
   /**
    * Starvation's bounds (Story 9.16): at most `session1MaxDeaths` deaths in
@@ -125,6 +131,8 @@ export const pacingTargets: PacingTargets = {
   // Food bites in Combat (soldiers eat) but is not a wall: at most 80% of check-ins. Crowding bites, but holds work at its floor for one check-in at most.
   combatMoments: { phase: Phase.COMBAT, foodCritical: { min: 1, maxSharePercent: 80 }, crowded: { min: 1, maxFloorStretchCheckIns: 1 } },
   expansionMoments: { phase: Phase.EXPANSION, foodCritical: { min: 1, maxSharePercent: 80 }, maxIdleSlotStretchCheckIns: 1 },
+  // Story 7.10 (FR52): a second run in at most half the first one's time; two runs fit in 200 days.
+  secondRun: { maxSharePercent: 50, maxDays: 200 },
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },
   // Something turns up and something gets in every early day, but neither floods the lines.
   flavour: { fromDay: 1, toDay: 3, findsPerDay: { min: 1, max: 40 }, intrudersPerDay: { min: 1, max: 15 }, sinksByDay: 7 },

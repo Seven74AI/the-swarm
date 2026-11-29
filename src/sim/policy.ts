@@ -30,6 +30,8 @@ import { automationCount, isAutomationActive, isAutomationShown, maxAutomationTa
 import { getEffects } from '../systems/BuildingSystem';
 import { feedRefusal, freeRooms } from '../systems/Brood';
 import { canBuyAutoDig, canBuyMandibles, nextRoom } from '../systems/Dig';
+import { canPurchasePrestigeUpgrade } from '../systems/PrestigeSystem';
+import type { PrestigeUpgradeId } from '../data/prestigeTree';
 
 /**
  * One move of the simulated player (Story 3.7, AR15). Each names the action
@@ -73,7 +75,11 @@ export type SimMove =
   /** Send a probe with a scout to a planet (`actions.launchProbe`, Story 7.1). */
   | { readonly kind: 'launchProbe'; readonly destination: string }
   /** EXPLORE a planet (`actions.explore`, Story 7.2). */
-  | { readonly kind: 'explore'; readonly destination: string };
+  | { readonly kind: 'explore'; readonly destination: string }
+  /** PRESTIGE (`actions.prestige`, Story 7.10's prestige player). */
+  | { readonly kind: 'prestige' }
+  /** Buy a Legacy upgrade (`actions.buyPrestigeUpgrade`, Story 7.10). */
+  | { readonly kind: 'buyPrestigeUpgrade'; readonly id: PrestigeUpgradeId };
 
 /** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
 export type SimRhythm = 'off' | 'cap';
@@ -513,3 +519,42 @@ function maxArmyCombatMoves(s: GameState): SimMove[] {
  * player never meets.
  */
 export const maxArmyPolicy: PlayerPolicy = (s, turn) => [...maxArmyCombatMoves(s), ...baseMoves(s, turn), ...(s.phase === Phase.COMBAT ? digWhenFed(s) : [])];
+
+/**
+ * The order the prestige player buys Legacy upgrades in (Story 7.10): the
+ * production bonuses first (they speed every phase), then the head start, then
+ * the offline ones. It buys the first it can pay for, one a look.
+ */
+const LEGACY_ORDER: readonly PrestigeUpgradeId[] = [
+  'food_bonus',
+  'worker_efficiency_bonus',
+  'hatching_bonus',
+  'egg_laying_bonus',
+  'soldier_training_bonus',
+  'starting_resources',
+  'auto_egg_laying',
+  'phase_skip',
+  'temporal_resonance',
+  'chrono_synchronization',
+  'long_dormancy',
+];
+
+/** The Legacy upgrade the prestige player buys now, or null (Story 7.10). */
+export function legacyToBuy(s: GameState): PrestigeUpgradeId | null {
+  return LEGACY_ORDER.find((id) => canPurchasePrestigeUpgrade(s, id)) ?? null;
+}
+
+/**
+ * The prestige player (Story 7.10, FR52): plays like the default player, but
+ * once a run reaches Transcendence it prestiges (`runs` runs in all), and it
+ * spends its Legacy Points on the tree whenever it can, through the same
+ * actions a player uses.
+ */
+export function prestigePolicy(runs = 2): PlayerPolicy {
+  return (s, turn) => {
+    const legacy = legacyToBuy(s);
+    if (legacy) return [{ kind: 'buyPrestigeUpgrade', id: legacy }];
+    if (s.phase === Phase.TRANSCENDENCE && s.prestige.count < runs - 1) return [{ kind: 'prestige' }];
+    return defaultPolicy(s, turn);
+  };
+}

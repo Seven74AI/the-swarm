@@ -266,6 +266,10 @@ export class SimRunner {
         return this.actions.launchProbe(move.destination);
       case 'explore':
         return this.actions.explore(move.destination);
+      case 'prestige':
+        return this.actions.prestige();
+      case 'buyPrestigeUpgrade':
+        return this.actions.buyPrestigeUpgrade(move.id);
     }
   }
 

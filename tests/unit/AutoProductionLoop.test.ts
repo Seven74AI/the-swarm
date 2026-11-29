@@ -17,6 +17,8 @@ describe('AutoProductionLoop', () => {
 
   beforeEach(() => {
     state = createInitialState();
+    // Story 7.10: auto-laying keeps to the lay target; these tests measure the rate, so the target is out of the way.
+    state.automation = { ...state.automation, targets: { ...state.automation.targets, lay: { target: 1000, on: true } } };
   });
 
   it('produces zero eggs when autoProduction is disabled', () => {
