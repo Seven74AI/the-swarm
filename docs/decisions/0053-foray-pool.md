@@ -9,7 +9,7 @@ After week 1 a check-in had nothing left to do once the expedition slots were fu
 ## Decision
 
 - `state.forays` is a pool: whole `charges`, `refillMs` toward the next one, and at most one foray `out` (`{ id, target, party, remainingMs, durationMs }`). `nextIds.foray` numbers them.
-- From Expansion on, every step adds its elapsed ms to the clock and turns each `forayBalance.refillMs` into a charge, up to `maxCharges`. A full pool holds its clock at zero. So one long step and many short ones give the same charges, and a long night can't pile up a backlog beyond the cap.
+- From Expansion on, every step adds its elapsed ms of simulated time to the clock (catch-up applies the offline efficiency and cap, as it does to every clock) and turns each `forayBalance.refillMs` into a charge, up to `maxCharges`. A full pool holds its clock at zero. So one long step and many short ones give the same charges, and a long night can't pile up a backlog beyond the cap.
 - A foray takes its party off a claimed tile's outpost (`posted`) for `tripMs`, a few seconds. It comes back to the same outpost with the tile's resource, or short (members lost, part of the loot) on a roll from `keyedStream(seed, prestige count, STREAM_KEYS.foray, hash(id))`, so the outcome doesn't depend on step length.
 - `systems/Forays.ts` runs inside `processTick` after expeditions and emits `foray_launch` (from the action) and `foray_return`.
 - One pool serves every phase from Expansion on. Story 10.4's near-space forays spend the same charges, and one foray is out at a time across the surface and space (decision #96).
@@ -18,5 +18,5 @@ After week 1 a check-in had nothing left to do once the expedition slots were fu
 ## Consequences
 
 - A check-in after a gap of `maxCharges × refillMs` or more lasts about `maxCharges × tripMs` of trips. The cap bounds it from above, and a full pool sets its length.
-- Losses come out of the outpost's workers and the colony's worker count together, so `posted` never exceeds the workers.
+- While a party is out it still counts as posted (`postedWorkers`), so no role or other outpost can take it. On its return the survivors are posted back only up to the outpost's cap and the workers the colony still has; any others come home free. So `posted` never exceeds the workers.
 - A save from before (v57) migrates to a full pool with none out (v58).

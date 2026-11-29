@@ -355,7 +355,7 @@ export interface GameState {
     exploration: number;
     spaceship: number;
     probe: number;
-    /** Story 10.2: forays sent this run, plus one. */
+    /** Story 10.2: forays sent, plus one (kept through prestige, like the other ids). */
     foray: number;
   };
   /** Prestige system — Legacy Layer (Phase 5+). */

@@ -162,6 +162,19 @@ describe('a foray comes back (Story 10.2)', () => {
     expect(home.mapTiles[MEADOW].posted ?? 0).toBe(lostTile.mapTiles[MEADOW].posted ?? 0);
   });
 
+  it('never fills an outpost past its cap, nor posts workers the colony no longer has', () => {
+    const sent = sendForay(withCharges(colony(20), 3), MEADOW, 10);
+    // While it was out, the outpost was filled to its cap again.
+    const refilled = { ...sent, mapTiles: sent.mapTiles.map((t, i) => (i === MEADOW ? { ...t, posted: territoryBalance.outpostCap } : t)) };
+    const back = resolveForay(refilled, refilled.forays.out!, fixedRng(0.999));
+    expect(back.mapTiles[MEADOW].posted).toBeLessThanOrEqual(territoryBalance.outpostCap);
+    // Workers were lost elsewhere: the return posts no more than there are.
+    const thin = { ...sent, resources: { ...sent.resources, workers: 30 } };
+    const home = resolveForay(thin, thin.forays.out!, fixedRng(0.999));
+    const posted = home.mapTiles.reduce((n, t) => n + (t.posted ?? 0), 0);
+    expect(posted).toBeLessThanOrEqual(home.resources.workers);
+  });
+
   it('short on a bad roll: part of the party is lost, never more than went', () => {
     const s = sendForay(withCharges(colony(20), 3), MEADOW, 10);
     const o = forayOutcome(s, s.forays.out!, fixedRng(0));

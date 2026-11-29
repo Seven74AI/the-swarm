@@ -6,7 +6,8 @@ import { PHASE_ORDER, Phase } from '../phases/phases';
 import type { RefusalReason } from '../actions/result';
 import { STREAM_KEYS, hashString, keyedStream, type RngStream } from '../utils/rng';
 import { clamp } from '../utils/math';
-import { postedOn } from './TerritorySystem';
+import { outpostCapOf, postedOn } from './TerritorySystem';
+import { getAssignedWorkers } from './ResourceSystem';
 import { capFood, getFoodLimit } from './FoodLimit';
 import type { LootResource } from './ExpeditionSystem';
 
@@ -122,9 +123,15 @@ export function applyForay(s: GameState, foray: Foray, o: ForayOutcome): GameSta
   r.workers = Math.max(0, r.workers - o.lost);
   const tiles = [...s.mapTiles];
   const t = tiles[foray.target];
-  // Survivors go back to their outpost while the colony still holds it; else they come home free.
-  if (t && t.claimed) tiles[foray.target] = { ...t, posted: postedOn(t) + foray.party - o.lost };
-  return { ...s, resources: r, mapTiles: tiles, forays: { ...s.forays, out: null }, foodLostAtLimit: s.foodLostAtLimit + lostAtLimit };
+  // Survivors go back to their outpost while the colony still holds it, never past its cap or past the workers
+  // there are (losses elsewhere during the trip); the rest come home free.
+  const cleared = { ...s, resources: r, forays: { ...s.forays, out: null } };
+  if (t && t.claimed) {
+    const room = Math.max(0, outpostCapOf(s, t.type) - postedOn(t));
+    const spare = Math.max(0, r.workers - getAssignedWorkers(cleared));
+    tiles[foray.target] = { ...t, posted: postedOn(t) + Math.min(foray.party - o.lost, room, spare) };
+  }
+  return { ...cleared, mapTiles: tiles, foodLostAtLimit: s.foodLostAtLimit + lostAtLimit };
 }
 
 /** Resolve the foray out: its outcome, applied. */

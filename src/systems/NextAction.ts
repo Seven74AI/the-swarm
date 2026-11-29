@@ -552,7 +552,8 @@ export function getNextAction(state: GameState): NextAction {
   if (path) return suggestItem(state, path, 'critical_path');
   const any = listItems().find((ref) => useful(ref) && isItemAffordable(state, ref) && !spendsGoal(ref));
   if (any) return suggestItem(state, any, 'affordable');
-  const next = nextAffordable(state, full ? useful : undefined);
+  // Story 10.2: never name an item the rule refuses for being too dear (it would read as affordable in ~1 s).
+  const next = nextAffordable(state, targets.size > 0 ? (ref) => useful(ref) && !tooDear(ref) : full ? useful : undefined);
   return { kind: 'none', key: next ? `none:${next.key}:${next.inSec}` : 'none', nextAffordable: next };
 }
 
