@@ -4,7 +4,6 @@ import type { GameState } from '../state/GameState';
 import type { Phase } from '../phases/phases';
 import type { BattleResult } from '../systems/BattleSystem';
 import type { DecisionId, IgnorePolicy } from '../data/content/decisions';
-import type { SpaceshipType } from '../systems/SpaceshipSystem';
 
 /** Payload of an event that carries no data. */
 export type NoPayload = Record<string, never>;
@@ -109,20 +108,16 @@ export interface SwarmEvents {
     voidCrystals: number;
     antimatter: number;
     darkMatter: number;
+    /** Food the exploration brought (Story 7.2). */
+    food?: number;
   };
-  /** Listened for by the event log; no emitter yet. */
   probe_launch: { destination: string };
+  /** An exploration was launched (Story 7.2, `actions.explore`). */
+  exploration_launch: { destination: string };
   spaceship_build: { level: number };
   spaceship_upgrade: { level: number };
-  spaceship_return: {
-    shipId: string;
-    destination: string;
-    shipType: SpaceshipType;
-    shipLevel: number;
-    voidCrystals: number;
-    antimatter: number;
-    darkMatter: number;
-  };
+  /** A probe came back (Story 7.2): its scouts are home and the planet is discovered. */
+  probe_return: { destination: string; scouts: number };
   planet_clicked: {
     name: string;
     type: string;

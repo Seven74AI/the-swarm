@@ -1,11 +1,15 @@
 import type { GameState, SpaceExploration, SpaceProbe } from '../state/GameState';
 import { PLANETS, type PlanetDef } from '../data/planets';
+import { spaceBalance, type SpaceCost } from '../data/balance/space';
+import { MS_PER_SEC, TICK_MS } from '../data/constants';
 import { STREAM_KEYS, hashString, intBetween, keyedStream, pick, type RngStream } from '../utils/rng';
 
 /** Key the keyed streams of explorations and probe launches apart (Story 3.1). */
 const EXPLORATION_KEY = STREAM_KEYS.exploration;
 const PROBE_TICK_KEY = STREAM_KEYS.probeTick;
 const PROBE_PLANET_KEY = STREAM_KEYS.probePlanet;
+
+const B = spaceBalance;
 
 /**
  * The rolls of one exploration (Story 3.1): fixed by the game's seed, the run
@@ -16,78 +20,56 @@ export function explorationRolls(state: GameState, exploration: SpaceExploration
   return keyedStream(state.seed, state.prestige.count, EXPLORATION_KEY, hashString(exploration.id));
 }
 
-export const MAX_ACTIVE_EXPLORATIONS = 3;
+export const MAX_ACTIVE_EXPLORATIONS: number = B.explorationSlots;
 
 /** Probes the player can have out at once. */
-export const MAX_PROBES = 3;
-
-/** Game-time length of one simulation tick; distances below are counted in ticks. */
-const TICK_MS = 50;
-
-/** Survey data scaling: each point gives 5% speed boost to exploration distance. */
-export const SURVEY_DATA_SPEED_MULTIPLIER = 0.05;
+export const MAX_PROBES: number = B.probeSlots;
 
 /** Survey data threshold to activate probe swarm auto-launching. */
-export const PROBE_SWARM_THRESHOLD = 10;
+export const PROBE_SWARM_THRESHOLD: number = B.swarm.threshold;
 
 /** Survey data gained per successful exploration completion. */
-export const SURVEY_DATA_PER_EXPLORATION = 1;
+export const SURVEY_DATA_PER_EXPLORATION: number = B.surveyPerReturn;
 
-
-function getPlanetType(destination: string): PlanetDef['type'] | null {
-  const planet = PLANETS.find((p) => p.name === destination);
-  return planet?.type ?? null;
+export function planetOf(destination: string): PlanetDef | null {
+  return PLANETS.find((p) => p.name === destination) ?? null;
 }
 
-function calculateRisk(destination: string): number {
-  const type = getPlanetType(destination);
-  switch (type) {
-    case 'rocky':
-      return 0.3;
-    case 'gas':
-      return 0.4;
-    case 'ice':
-      return 0.5;
-    case 'habitable':
-      return 0.6;
-    default:
-      return 0.4;
-  }
-}
-
-function calculateDistance(destination: string): number {
-  // Simulate interstellar distance: 40-120 ticks
-  const hash = destination.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return 40 + (hash % 81); // 40 to 120
+function riskOf(destination: string): number {
+  const type = planetOf(destination)?.type;
+  return type ? B.risk[type] : B.risk.gas;
 }
 
 /**
- * Apply survey data speed multiplier to reduce exploration distance.
- * More surveyData → shorter distances → faster exploration completion loop.
- * This is the "recursive" scaling: exploring makes you explore faster.
+ * How long a trip to `destination` takes (Story 7.2, decision #89): hours by
+ * the planet's distance, shorter on a better ship and with more survey data,
+ * never below `trip.minMs`. Explorations and probes take the same time.
  */
-export function getScaledDistance(destination: string, surveyData: number): number {
-  const baseDistance = calculateDistance(destination);
-  const multiplier = 1 + surveyData * SURVEY_DATA_SPEED_MULTIPLIER;
-  return Math.max(10, Math.floor(baseDistance / multiplier));
+export function explorationLengthMs(state: GameState, destination: string): number {
+  const t = B.trip;
+  const distance = B.distance[destination] ?? B.defaultDistance;
+  const level = Math.max(1, state.spaceship.level);
+  const ship = Math.pow(t.perShipLevel, level - 1);
+  const survey = 1 + state.resources.surveyData * t.surveySpeedUp;
+  return Math.max(t.minMs, Math.floor(((t.baseMs + distance * t.perDistanceMs) * ship) / survey));
 }
 
 /** Pure factory: a new running exploration with the next sequential id. */
 export function createExploration(state: GameState, destination: string): SpaceExploration {
-  const durationMs = getScaledDistance(destination, state.resources.surveyData) * TICK_MS;
+  const durationMs = explorationLengthMs(state, destination);
   return {
     id: `spc_${state.nextIds.exploration}`,
     status: 'running',
     destination,
     remainingMs: durationMs,
     durationMs,
-    risk: calculateRisk(destination),
+    risk: riskOf(destination),
   };
 }
 
 /** Pure factory: a new running probe with the next sequential id. */
 export function createProbe(state: GameState, destination: string, scouts: number): SpaceProbe {
-  const durationMs = getScaledDistance(destination, state.resources.surveyData) * TICK_MS;
+  const durationMs = explorationLengthMs(state, destination);
   return {
     id: `probe_${state.nextIds.probe}`,
     status: 'running',
@@ -103,7 +85,7 @@ export function createProbe(state: GameState, destination: string, scouts: numbe
  * same state when it can't launch.
  */
 export function launchProbe(state: GameState, destination: string): GameState {
-  const scouts = 1;
+  const scouts = B.probeScouts;
   if (state.spaceship.level <= 0) return state;
   if (state.soldiers.scouts < scouts) return state;
   if (state.spaceProbes.length >= MAX_PROBES) return state;
@@ -116,15 +98,18 @@ export function launchProbe(state: GameState, destination: string): GameState {
   };
 }
 
-export function launchExploration(
-  state: GameState,
-  destination: string,
-): GameState {
-  // Max explorations check
+/** Why EXPLORE would refuse `destination` now, or null (Story 7.2). */
+export function exploreRefusal(state: GameState, destination: string): 'locked' | 'unknown_id' | 'slots_full' | null {
+  if (state.spaceship.level <= 0) return 'locked';
+  if (!planetOf(destination)) return 'unknown_id';
+  if (state.spaceExplorations.length >= MAX_ACTIVE_EXPLORATIONS) return 'slots_full';
+  return null;
+}
+
+export function launchExploration(state: GameState, destination: string): GameState {
   if (state.spaceExplorations.length >= MAX_ACTIVE_EXPLORATIONS) return state;
 
   const exploration = createExploration(state, destination);
-
   const discoveredPlanets = state.discoveredPlanets.includes(destination)
     ? state.discoveredPlanets
     : [...state.discoveredPlanets, destination];
@@ -140,15 +125,34 @@ export function launchExploration(
 /** Count every running exploration down by the tick's game time. */
 export function tickExplorations(state: GameState, dtSec: number): GameState {
   if (state.spaceExplorations.length === 0) return state;
-  const dtMs = Math.round(dtSec * 1000);
-
+  const dtMs = Math.round(dtSec * MS_PER_SEC);
   return {
     ...state,
-    spaceExplorations: state.spaceExplorations.map((exp) => ({
-      ...exp,
-      remainingMs: exp.remainingMs - dtMs,
-    })),
+    spaceExplorations: state.spaceExplorations.map((exp) => ({ ...exp, remainingMs: exp.remainingMs - dtMs })),
   };
+}
+
+/** What an exploration's return roll means (Story 7.2): the result sheet's headline. */
+export type ExplorationResult = 'success' | 'partial' | 'failure';
+
+/** The result of a roll against an exploration's risk. */
+export function explorationResult(roll: number, risk: number): ExplorationResult {
+  if (roll < risk) return 'failure';
+  if (roll < risk + B.partialBand) return 'partial';
+  return 'success';
+}
+
+/** A return's whole loot (Story 7.2): the planet type's loot, times the ship's level and the result's share, floored. */
+export function explorationLoot(state: GameState, destination: string, result: ExplorationResult): Partial<SpaceCost> {
+  if (result === 'failure') return {};
+  const type = planetOf(destination)?.type ?? 'rocky';
+  const share = (result === 'partial' ? B.partialShare : 1) * Math.max(1, state.spaceship.level);
+  const out: Partial<Record<keyof SpaceCost, number>> = {};
+  for (const [k, n] of Object.entries(B.loot[type]) as [keyof SpaceCost, number][]) {
+    const got = Math.floor(n * share);
+    if (got > 0) out[k] = got;
+  }
+  return out;
 }
 
 export function resolveExploration(
@@ -156,103 +160,45 @@ export function resolveExploration(
   exploration: SpaceExploration,
   rng: RngStream = explorationRolls(state, exploration),
 ): GameState {
-  const idx = state.spaceExplorations.findIndex((e) => e.id === exploration.id);
-  if (idx === -1) return state;
+  if (!state.spaceExplorations.some((e) => e.id === exploration.id)) return state;
 
-  const roll = rng.float();
-  const risk = exploration.risk;
-
-  let result: GameState = { ...state };
-
-  if (roll < risk) {
-    // Failure: no rewards
-    result = { ...result };
-  } else if (roll < risk + 0.2) {
-    // Partial success: reduced rewards, half surveyData
-    result = addSpaceLoot(result, exploration.destination, 0.5);
-    result = addSurveyData(result, 0.5);
-  } else {
-    // Full success: full rewards + full surveyData
-    result = addSpaceLoot(result, exploration.destination, 1.0);
-    result = addSurveyData(result, 1.0);
-  }
-
-  // Space anomaly check (5% chance after any non-failure result)
-  if (roll >= risk) {
-    const anomalyRoll = rng.float();
-    if (anomalyRoll < 0.05) {
-      // Anomaly: bonus voidCrystals
-      result = {
-        ...result,
-        resources: {
-          ...result.resources,
-          voidCrystals: result.resources.voidCrystals + intBetween(rng, 1, 5),
-        },
-      };
-    }
-  }
-
-  // Remove the resolved exploration
-  result = {
-    ...result,
-    spaceExplorations: result.spaceExplorations.filter((e) => e.id !== exploration.id),
-  };
-
-  return result;
-}
-
-function addSurveyData(state: GameState, multiplier: number): GameState {
-  const gain = Math.floor(SURVEY_DATA_PER_EXPLORATION * multiplier);
-  if (gain <= 0) return state;
-
-  return {
-    ...state,
-    resources: {
-      ...state.resources,
-      surveyData: state.resources.surveyData + gain,
-    },
-  };
-}
-
-function addSpaceLoot(
-  state: GameState,
-  destination: string,
-  multiplier: number,
-): GameState {
-  const type = getPlanetType(destination);
-  let voidCrystals = 0;
-  let antimatter = 0;
-  let darkMatter = 0;
-  let food = 0;
-
-  // Base food from any space expedition
-  food = Math.floor(5 * multiplier);
-
-  switch (type) {
-    case 'rocky':
-      antimatter = Math.floor(3 * multiplier);
-      break;
-    case 'gas':
-      darkMatter = Math.floor(3 * multiplier);
-      break;
-    case 'ice':
-      voidCrystals = Math.floor(3 * multiplier);
-      break;
-    case 'habitable':
-      food = Math.floor(15 * multiplier);
-      voidCrystals = Math.floor(2 * multiplier);
-      break;
+  const result = explorationResult(rng.float(), exploration.risk);
+  const loot = explorationLoot(state, exploration.destination, result);
+  const r = { ...state.resources };
+  for (const [k, n] of Object.entries(loot) as [keyof SpaceCost, number][]) r[k] = r[k] + n;
+  if (result !== 'failure') {
+    r.surveyData = r.surveyData + Math.floor(B.surveyPerReturn * (result === 'partial' ? B.partialShare : 1));
+    // A space anomaly: a few more void crystals.
+    if (rng.float() < B.anomalyChance) r.voidCrystals = r.voidCrystals + intBetween(rng, B.anomalyCrystals.min, B.anomalyCrystals.max);
   }
 
   return {
     ...state,
-    resources: {
-      ...state.resources,
-      food: state.resources.food + food,
-      voidCrystals: state.resources.voidCrystals + voidCrystals,
-      antimatter: state.resources.antimatter + antimatter,
-      darkMatter: state.resources.darkMatter + darkMatter,
-    },
+    resources: r,
+    spaceExplorations: state.spaceExplorations.filter((e) => e.id !== exploration.id),
+  };
+}
+
+/** Count every probe down by the tick's game time (Story 7.2: before it, nothing did). */
+export function tickProbes(state: GameState, dtSec: number): GameState {
+  if (state.spaceProbes.length === 0) return state;
+  const dtMs = Math.round(dtSec * MS_PER_SEC);
+  return { ...state, spaceProbes: state.spaceProbes.map((p) => ({ ...p, remainingMs: p.remainingMs - dtMs })) };
+}
+
+/**
+ * A probe back home (Story 7.2): its scouts return, the planet is discovered
+ * and the survey data rises. No roll: a probe always comes back.
+ */
+export function resolveProbe(state: GameState, probe: SpaceProbe): GameState {
+  if (!state.spaceProbes.some((p) => p.id === probe.id)) return state;
+  const discoveredPlanets = state.discoveredPlanets.includes(probe.destination) ? state.discoveredPlanets : [...state.discoveredPlanets, probe.destination];
+  return {
+    ...state,
+    soldiers: { ...state.soldiers, scouts: state.soldiers.scouts + probe.scouts },
+    resources: { ...state.resources, surveyData: state.resources.surveyData + B.surveyPerProbe },
+    discoveredPlanets,
+    spaceProbes: state.spaceProbes.filter((p) => p.id !== probe.id),
   };
 }
 
@@ -269,21 +215,18 @@ function addSpaceLoot(
  * Returns the updated state, or the same state if no auto-launch occurred.
  */
 export function tickProbeSwarm(state: GameState, dtSec: number): GameState {
-  const ticks = Math.round(Math.round(dtSec * 1000) / TICK_MS);
+  const ticks = Math.round(Math.round(dtSec * MS_PER_SEC) / TICK_MS);
   const firstTick = Math.round(state.stats.playTimeMs / TICK_MS);
   let s = state;
   for (let i = 0; i < ticks; i++) {
     const surveyData = s.resources.surveyData;
     if (surveyData < PROBE_SWARM_THRESHOLD) return s;
-    // Already at max active explorations — nothing to do
     if (s.spaceExplorations.length >= MAX_ACTIVE_EXPLORATIONS) return s;
 
-    // Chance per tick when swarm is active: 5% + 0.5% per surveyData above threshold
-    const chance = Math.min(1, 0.05 + (surveyData - PROBE_SWARM_THRESHOLD) * 0.005);
+    const chance = Math.min(1, B.swarm.baseChance + (surveyData - PROBE_SWARM_THRESHOLD) * B.swarm.chancePerPoint);
     const roll = keyedStream(s.seed, s.prestige.count, PROBE_TICK_KEY, firstTick + i).float();
     if (roll >= chance) continue;
 
-    // Auto-launch to a random planet
     const id = `spc_${s.nextIds.exploration}`;
     const planet = pick(keyedStream(s.seed, s.prestige.count, PROBE_PLANET_KEY, hashString(id)), PLANETS);
     s = launchExploration(s, planet.name);

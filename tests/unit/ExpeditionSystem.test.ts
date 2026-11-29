@@ -229,6 +229,11 @@ describe('the simulated player explores (Story 6.5)', () => {
   });
 });
 
+/** Every exploration slot taken (Story 7.2). */
+function busy(): GameState['spaceExplorations'] {
+  return Array.from({ length: 3 }, (_, i) => ({ id: `spc_${i}`, status: 'running' as const, destination: 'MARS', remainingMs: 1e6, durationMs: 1e6, risk: 0.3 }));
+}
+
 describe('the simulated player probes the stars (Story 7.1)', () => {
   it('in Space with the ship built, sends a scout to a planet no probe is heading for while a probe slot is free', async () => {
     const { spaceMoves } = await import('../../src/sim/policy');
@@ -236,7 +241,8 @@ describe('the simulated player probes the stars (Story 7.1)', () => {
     const { PLANETS } = await import('../../src/data/planets');
     const { MAX_PROBES, launchProbe } = await import('../../src/systems/ExplorationSystem');
     const base = colony(5, 0);
-    const s: GameState = { ...base, phase: Phase.SPACE, spaceship: { ...base.spaceship, level: 1 } };
+    // Every exploration slot taken (Story 7.2: EXPLORE comes first), so the player probes.
+    const s: GameState = { ...base, phase: Phase.SPACE, spaceship: { ...base.spaceship, level: 1 }, spaceExplorations: busy() };
     const moves = spaceMoves(s);
     expect(moves).toHaveLength(1);
     const m = moves[0];
@@ -261,6 +267,7 @@ describe('the simulated player probes the stars (Story 7.1)', () => {
     const base = colony(0, 0);
     const s: GameState = {
       ...base,
+      spaceExplorations: busy(),
       phase: Phase.SPACE,
       spaceship: { ...base.spaceship, level: 1 },
       resources: { ...base.resources, workers: 10, food: 1e6 },

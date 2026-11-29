@@ -1,7 +1,7 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { MAX_SHIP_LEVEL, buildShip as build, canAffordShipCost, getShipCost, upgradeShip as upgrade } from '../systems/SpaceshipSystem';
-import { MAX_PROBES, launchProbe as launch } from '../systems/ExplorationSystem';
+import { MAX_PROBES, exploreRefusal, launchExploration, launchProbe as launch } from '../systems/ExplorationSystem';
 
 /** Build the colony ship. */
 export function buildShip(deps: ActionDeps): ActionResult {
@@ -32,5 +32,15 @@ export function launchProbe(deps: ActionDeps, destination: string): ActionResult
   if (s.soldiers.scouts < 1) return refuse('no_soldiers');
   const r = commit(deps, s, launch(s, destination));
   if (r.ok) deps.bus.emit('probe_launch', { destination });
+  return r;
+}
+
+/** EXPLORE a planet (Story 7.2): needs the ship, a planet that exists and a free slot; it comes back on its own. */
+export function explore(deps: ActionDeps, destination: string): ActionResult {
+  const s = current(deps);
+  const why = exploreRefusal(s, destination);
+  if (why) return refuse(why);
+  const r = commit(deps, s, launchExploration(s, destination));
+  if (r.ok) deps.bus.emit('exploration_launch', { destination });
   return r;
 }

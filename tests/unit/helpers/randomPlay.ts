@@ -169,10 +169,7 @@ export const arbState: fc.Arbitrary<GameState> = fc
     s.entropyDampener = { level: r.dampener };
     s.mutations = s.mutations.map((m) => ({ ...m, purchased: r.mutations.includes(m.id) }));
     if (r.ship !== null) {
-      s.spaceships = [{
-        id: 'ship-1', type: 'scout_ship', level: 1, fuel: 0, maxFuel: 100, status: 'exploring',
-        destinationName: 'Kepler', missionTicksRemaining: r.ship,
-      }];
+      s.spaceProbes = [{ id: 'probe_1', status: 'running', destination: 'MARS', scouts: 1, remainingMs: r.ship * TICK_MS, durationMs: r.ship * TICK_MS }];
     }
     s.spaceship = { ...s.spaceship, level: r.colonyShip };
     if (r.prestigeReady) {

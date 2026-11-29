@@ -180,7 +180,7 @@ describe('Save Version Compatibility', () => {
     const { gameState } = loadAndMigrate(5);
 
     it('preserves spaceships array', () => {
-      expect(Array.isArray(gameState.spaceships)).toBe(true);
+      expect(Array.isArray((gameState as unknown as { spaceships: unknown }).spaceships)).toBe(true);
     });
   });
 

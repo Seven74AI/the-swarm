@@ -221,7 +221,6 @@ export const selectMapTiles = slice('mapTiles');
 export const selectExpeditions = slice('expeditions');
 export const selectSpaceExplorations = slice('spaceExplorations');
 export const selectDiscoveredPlanets = slice('discoveredPlanets');
-export const selectSpaceships = slice('spaceships');
 export const selectStats = slice('stats');
 export const selectCombatSoldiers = slice('combatSoldiers');
 export const selectSoldierStats = slice('soldierStats');

@@ -58,6 +58,7 @@ import { bindPhaseReveal } from './ui/overlays/PhaseReveal';
 import { createWarSession } from './ui/war/warSession';
 import { openBattleSummary } from './ui/sheets/BattleSummarySheet';
 import { openExpeditionResult } from './ui/sheets/ExpeditionResultSheet';
+import { openExplorationResult } from './ui/sheets/ExplorationResultSheet';
 import { createLineJump } from './ui/log/jump';
 import { withFoodLedger } from './ui/sheets/foodLedger';
 import { createChronicle, type Chronicle } from './state/chronicle';
@@ -790,6 +791,8 @@ export function bootstrap(): {
   // Story 6.5: a party back during play shows its result (one back while away is counted in the return summary).
   bus.subscribe('expedition_return', (r) => void openExpeditionResult(sheets, r));
   bus.subscribe('exploration_return', actionSave);
+  // Story 7.2: a ship back during play shows its result, like an expedition's.
+  bus.subscribe('exploration_return', (r) => void openExplorationResult(sheets, r));
 
   // A save that couldn't be read (Story 2.2): the game waits behind the sheet, writing
   // nothing, until the player chooses. LOAD BACKUP makes the backup the save and boots

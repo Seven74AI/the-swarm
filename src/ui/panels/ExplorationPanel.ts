@@ -1,6 +1,7 @@
 import { effect, untracked } from '@preact/signals-core';
 import {
   selectSpaceProbes,
+  selectSpaceExplorations,
   selectSpaceship,
   selectSoldiers,
   selectResources,
@@ -9,7 +10,7 @@ import type { EventBus } from '../../engine/EventBus';
 import type { GameState } from '../../state/GameState';
 import { formatFull } from '../../utils/format';
 import { PLANETS } from '../../data/planets';
-import { MAX_PROBES, PROBE_SWARM_THRESHOLD } from '../../state/queries';
+import { MAX_ACTIVE_EXPLORATIONS, MAX_PROBES, PROBE_SWARM_THRESHOLD } from '../../state/queries';
 import type { Actions } from '../../actions';
 import { explain } from './refusal';
 
@@ -29,6 +30,7 @@ export class ExplorationPanel {
 
     effect(() => {
       void selectSpaceProbes.value;
+      void selectSpaceExplorations.value;
       void selectSpaceship.value;
       void selectSoldiers.value;
       void selectResources.value;
@@ -44,6 +46,7 @@ export class ExplorationPanel {
     const state = this.getState();
     const hasShip = state.spaceship.level > 0;
     const canLaunch = hasShip && state.soldiers.scouts > 0 && state.spaceProbes.length < MAX_PROBES;
+    const canExplore = hasShip && state.spaceExplorations.length < MAX_ACTIVE_EXPLORATIONS;
 
     // Header
     const header = document.createElement('div');
@@ -84,6 +87,14 @@ export class ExplorationPanel {
         explain(btn, this.actions.launchProbe(planet.name));
       });
       card.appendChild(btn);
+      // Story 7.2: EXPLORE sends the ship itself; it comes back on its own with the planet's loot.
+      const explore = document.createElement('button');
+      explore.className = 'btn btn-sm';
+      explore.textContent = 'Explore';
+      explore.dataset.explore = planet.name;
+      explore.disabled = !canExplore;
+      explore.addEventListener('click', () => explain(explore, this.actions.explore(planet.name)));
+      card.appendChild(explore);
       grid.appendChild(card);
     }
     this.container.appendChild(grid);

@@ -8,6 +8,8 @@ import { isRngState, rngFromSeed } from '../utils/rng';
 import { isEnemyType } from '../data/content/enemies';
 import { peekEnemy } from '../systems/EnemySystem';
 import { MapSystem, placeRivalNest } from '../systems/MapSystem';
+import { spaceBalance } from '../data/balance/space';
+import { MAX_SHIP_LEVEL } from '../systems/SpaceshipSystem';
 
 /**
  * Migration system for save data version upgrades.
@@ -1146,6 +1148,36 @@ function migrateV52toV53(data: SaveData): SaveData {
   return { ...data, version: 53, gameState: { ...gs, lifetime: { ...lifetime, endingSeen: gs.victoryAchieved === true } } as unknown as GameState };
 }
 
+/**
+ * v53 → v54 (Story 7.2, decision #89): one fleet. The legacy fleet
+ * (`spaceships`, which no UI drove) is removed; a mission still in flight
+ * comes home as whole loot (`spaceBalance.legacyRefund` per ship level), and
+ * the colony ship's level is brought down to the fleet's top level.
+ */
+function migrateV53toV54(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const { spaceships, ...rest } = gs;
+  const ships = Array.isArray(spaceships) ? (spaceships as { status?: unknown; level?: unknown }[]) : [];
+  const flying = ships.filter((s) => s && (s.status === 'exploring' || s.status === 'returning'));
+  const levels = flying.reduce((n, s) => n + Math.max(1, Math.floor(Number(s.level) || 1)), 0);
+  const res = (rest.resources !== null && typeof rest.resources === 'object' ? rest.resources : {}) as Record<string, number>;
+  const refund = spaceBalance.legacyRefund;
+  const resources = levels > 0
+    ? {
+        ...res,
+        voidCrystals: Math.floor((res.voidCrystals ?? 0) + refund.voidCrystals * levels),
+        antimatter: Math.floor((res.antimatter ?? 0) + refund.antimatter * levels),
+        darkMatter: Math.floor((res.darkMatter ?? 0) + refund.darkMatter * levels),
+      }
+    : rest.resources;
+  const ship = rest.spaceship as { level?: number } | undefined;
+  const spaceship = ship && typeof ship.level === 'number' && ship.level > MAX_SHIP_LEVEL ? { ...ship, level: MAX_SHIP_LEVEL } : rest.spaceship;
+  const next: Record<string, unknown> = { ...rest };
+  if (resources !== undefined) next.resources = resources;
+  if (spaceship !== undefined) next.spaceship = spaceship;
+  return { ...data, version: 54, gameState: next as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1199,6 +1231,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   50: migrateV50toV51,
   51: migrateV51toV52,
   52: migrateV52toV53,
+  53: migrateV53toV54,
 };
 
 /**
