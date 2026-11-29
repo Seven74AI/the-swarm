@@ -138,6 +138,7 @@ export class SimRunner {
     // Each check-in is a launch (Story 9.23): the intruder clock starts again.
     this.s = startIntruderSession(this.s);
     this.sessionMs = 0;
+    this.forayIdAtStart = this.s.nextIds.foray;
     const step = simBalance.activeStepMs;
     let left = Math.floor(c.activeMs);
     if (this.look(step).stop) return;
@@ -148,10 +149,25 @@ export class SimRunner {
       this.letIntruderIn(ms);
       const looked = this.look(ms);
       if (looked.stop) return;
-      if (c.untilIdle && !looked.landed) break;
+      if (c.untilIdle && !looked.landed && !this.awaitingForay()) break;
     }
     this.carryMs = left;
     this.probes.endCheckIn();
+  }
+
+  /** The first foray id sent in the current check-in (Story 10.2). */
+  private forayIdAtStart = 1;
+
+  /**
+   * Story 10.2 (decision #97): a foray sent this check-in is due back within
+   * `simBalance.waitForReturnMs`, so the player watches it come home instead
+   * of leaving. Nothing else is waited for.
+   */
+  private awaitingForay(): boolean {
+    const out = this.s.forays.out;
+    if (!out) return false;
+    const n = Number(out.id.slice(out.id.lastIndexOf('_') + 1));
+    return n >= this.forayIdAtStart && out.remainingMs <= simBalance.waitForReturnMs;
   }
 
   /** Foreground ms of the current check-in (its session clock, Story 9.23). */
@@ -262,6 +278,8 @@ export class SimRunner {
         return this.actions.startExpedition(move.scouts, move.warriors, { x: move.x, y: move.y });
       case 'postWorkers':
         return this.actions.postWorkers({ x: move.x, y: move.y }, move.delta);
+      case 'sendForay':
+        return this.actions.sendForay({ x: move.x, y: move.y }, move.party);
       case 'launchProbe':
         return this.actions.launchProbe(move.destination);
       case 'explore':

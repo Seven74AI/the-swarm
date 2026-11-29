@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, entropyAtStart: 0, explorationsOut: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, entropyAtStart: 0, explorationsOut: 0, forayPoolFull: false, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {

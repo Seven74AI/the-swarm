@@ -4,6 +4,7 @@ import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { getFoodLimit } from '../systems/FoodLimit';
 import { claimRefusal, frontier, getClaimCost, outpostCapOf, post, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { forayRefusal, forayResource, foraysOpen } from '../systems/Forays';
 import { territoryBalance } from '../data/balance/territory';
 import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
@@ -72,6 +73,8 @@ export type SimMove =
   | { readonly kind: 'startExpedition'; readonly scouts: number; readonly warriors: number; readonly x: number; readonly y: number }
   /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
   | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number }
+  /** Send a foray from a claimed tile's outpost (`actions.sendForay`, Story 10.2). */
+  | { readonly kind: 'sendForay'; readonly x: number; readonly y: number; readonly party: number }
   /** Send a probe with a scout to a planet (`actions.launchProbe`, Story 7.1). */
   | { readonly kind: 'launchProbe'; readonly destination: string }
   /** EXPLORE a planet (`actions.explore`, Story 7.2). */
@@ -412,6 +415,46 @@ export function spaceMoves(s: GameState): SimMove[] {
 }
 
 /**
+ * A foray (Story 10.2): with a charge and none out, from Expansion on, send
+ * `simBalance.forayParty` workers (or all there are) from the outpost whose
+ * resource the next claim lacks most (food or wood, by the share of its price
+ * held; every other resource ties last, in map order). Null when nothing can go.
+ */
+export function forayToSend(s: GameState): { readonly x: number; readonly y: number; readonly party: number } | null {
+  if (!foraysOpen(s) || s.forays.out || s.forays.charges < 1) return null;
+  const cost = getClaimCost(s);
+  const held = (r: string): number => (r === 'food' ? s.resources.food / Math.max(1, cost.food) : r === 'wood' ? s.resources.wood / Math.max(1, cost.wood) : Number.POSITIVE_INFINITY);
+  let best: { readonly i: number; readonly need: number } | null = null;
+  s.mapTiles.forEach((t, i) => {
+    if (forayRefusal(s, i, 1) !== null) return;
+    const need = held(forayResource(s, i) ?? '');
+    if (!best || need < best.need) best = { i, need };
+  });
+  if (!best) return null;
+  const i = (best as { readonly i: number }).i;
+  const party = Math.min(simBalance.forayParty, postedOn(s.mapTiles[i]));
+  return { x: i % 8, y: Math.floor(i / 8), party };
+}
+
+/**
+ * No outpost worked, so no foray can leave (Story 10.2): with a charge, take
+ * `simBalance.forayParty` workers (or as many as there are) off a role, food
+ * roles last, and post them to the outpost a foray would favour. Two moves; none otherwise.
+ */
+export function forayStaffMoves(s: GameState): SimMove[] {
+  if (!foraysOpen(s) || s.forays.out || s.forays.charges < 1) return [];
+  if (s.mapTiles.some((_, i) => forayRefusal(s, i, 1) === null)) return [];
+  // An outpost that could take workers once some are free (postRefusal would refuse for want of a free one).
+  const home = territoryBalance.home;
+  const tile = s.mapTiles.find((t) => t.claimed && !(t.x === home.x && t.y === home.y) && territoryBalance.yields[t.type] && outpostCapOf(s, t.type) > postedOn(t));
+  if (!tile) return [];
+  const from = DONORS.find((d) => roleCount(s, d) > 0);
+  if (!from) return [];
+  const n = Math.min(simBalance.forayParty, roleCount(s, from), outpostCapOf(s, tile.type) - postedOn(tile));
+  return n > 0 ? [{ kind: 'stepRole', role: from, delta: -n }, { kind: 'postWorkers', x: tile.x, y: tile.y, delta: n }] : [];
+}
+
+/**
  * Raids (Story 6.6): the first nest a raid could take whose matchup favours
  * the army (`assessMatchup`, as Combat reads the enemy card). Never a fight
  * the read calls even or dangerous.
@@ -465,6 +508,10 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   const realloc = getReallocation(s);
   if (realloc) moves.push({ kind: 'moveWorkers', from: realloc.from, to: realloc.to, count: realloc.count });
   moves.push(...goalRoleMoves(s));
+  // Forays (Story 10.2): a charge and none out sends one.
+  const foray = forayToSend(s);
+  if (foray) moves.push({ kind: 'sendForay', ...foray });
+  else moves.push(...forayStaffMoves(s));
   // Outposts last (Story 6.3): the workers no other move wanted go out to the land.
   const postAt = outpostToPost(s);
   if (postAt) moves.push({ kind: 'postWorkers', ...postAt });

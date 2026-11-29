@@ -102,6 +102,16 @@ export interface SwarmEvents {
     warriorsReturned: number;
     tilesDiscovered: number;
   };
+  /** Story 10.2: a foray sent from `target`. */
+  foray_launch: { target: number; party: number };
+  /** Story 10.2: a foray came home to `target`; `lost` of its `party` didn't. */
+  foray_return: {
+    target: number;
+    party: number;
+    lost: number;
+    result: 'success' | 'partial';
+    loot: Readonly<Partial<Record<'food' | 'wood' | 'stone' | 'voidCrystals' | 'antimatter' | 'darkMatter', number>>>;
+  };
   exploration_return: {
     destination: string;
     result: 'success' | 'partial' | 'failure';

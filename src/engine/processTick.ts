@@ -8,6 +8,7 @@ import type { SoldierSystem } from '../systems/SoldierSystem';
 import type { MapSystem } from '../systems/MapSystem';
 import type { TerritorySystem } from '../systems/TerritorySystem';
 import { tickExpeditions, expeditionOutcome, applyOutcome } from '../systems/ExpeditionSystem';
+import { tickForays } from '../systems/Forays';
 import { explorationResult, explorationRolls, resolveExploration, resolveProbe, tickExplorations, tickProbeSwarm, tickProbes } from '../systems/ExplorationSystem';
 import { tickResearch } from '../systems/ResearchSystem';
 import { tickConversions } from '../systems/ResourceConversionSystem';
@@ -114,6 +115,15 @@ export function processTick(
       });
       workingState = newState;
     }
+  }
+
+  // Forays (Story 10.2, ADR 0053): the pool refills, the one trip out counts down and comes home on its own keyed roll.
+  const foray = tickForays(newState, dtSec);
+  newState = foray.state;
+  if (foray.returned) {
+    const { target, party, outcome } = foray.returned;
+    events.emit('foray_return', { target, party, lost: outcome.lost, result: outcome.result, loot: outcome.loot });
+    workingState = newState;
   }
 
   // Space exploration system (Story 7.2): tick timers and resolve completed ones on their own keyed rolls.

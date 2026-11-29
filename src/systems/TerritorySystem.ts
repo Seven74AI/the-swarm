@@ -117,7 +117,8 @@ export const postedOn = (t: Tile): number => t.posted ?? 0;
 export function postedWorkers(s: GameState): number {
   let n = 0;
   for (const t of s.mapTiles) n += postedOn(t);
-  return n;
+  // Story 10.2: a foray's party is off its outpost but still spoken for until it is home.
+  return n + (s.forays?.out?.party ?? 0);
 }
 
 /** The outposts: workers posted, and the tiles that have any (WRKR's `OUTPOSTS <n> WORKERS ON <n> TILES`). */

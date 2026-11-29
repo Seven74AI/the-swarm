@@ -1,3 +1,4 @@
+import { forayBalance } from '../data/balance/forays';
 import type { StarveOrder } from '../data/content/starveOrders';
 import type { IntruderKind } from '../data/content/intruders';
 import type { FindKind } from '../data/content/finds';
@@ -346,12 +347,16 @@ export interface GameState {
   spaceProbes: SpaceProbe[];
   /** Cosmic discoveries log (SPACE phase). */
   discoveries: string[];
+  /** The foray pool (Story 10.2, ADR 0053): charges, the refill clock, and the one trip out. */
+  forays: ForayPool;
   /** Monotonic ID counters to avoid module-level collision. */
   nextIds: {
     expedition: number;
     exploration: number;
     spaceship: number;
     probe: number;
+    /** Story 10.2: forays sent, plus one (kept through prestige, like the other ids). */
+    foray: number;
   };
   /** Prestige system — Legacy Layer (Phase 5+). */
   prestige: {
@@ -454,6 +459,24 @@ export interface Expedition {
   remainingMs: number;
   durationMs: number;
   risk: number;
+}
+
+/** A foray out (Story 10.2): a party from a claimed tile's outpost on a short trip. */
+export interface Foray {
+  id: string;
+  /** The map index it left from (and comes back to). */
+  target: number;
+  /** Workers in the party. */
+  party: number;
+  remainingMs: number;
+  durationMs: number;
+}
+
+/** The foray pool (Story 10.2, ADR 0053): whole charges, the ms toward the next one, and the one foray out. */
+export interface ForayPool {
+  charges: number;
+  refillMs: number;
+  out: Foray | null;
 }
 
 /** A space exploration (Space). */
@@ -637,11 +660,13 @@ export function createInitialState(): GameState {
     },
     spaceProbes: [],
     discoveries: [],
+    forays: { charges: forayBalance.maxCharges, refillMs: 0, out: null },
     nextIds: {
       expedition: 1,
       exploration: 1,
       spaceship: 1,
       probe: 1,
+      foray: 1,
     },
     prestige: {
       count: 0,

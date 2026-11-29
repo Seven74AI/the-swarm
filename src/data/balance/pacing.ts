@@ -92,6 +92,12 @@ export interface PacingTargets {
     readonly entropyWarn: { readonly min: number; readonly maxSharePercent: number };
     readonly maxIdleExplorationStretchCheckIns: number;
   };
+  /**
+   * The foray pool (Story 10.2): the share of post-week check-ins that start
+   * with it full, between `min` and `max` %, so a pool never refilled (0 %)
+   * shows as a fail. The report also prints the median forays a check-in.
+   */
+  readonly forayPool: { readonly fullAtStartPercent: { readonly min: number; readonly max: number } };
   readonly gates: FirstWeekGates;
   /**
    * Starvation's bounds (Story 9.16): at most `session1MaxDeaths` deaths in
@@ -155,6 +161,8 @@ export const pacingTargets: PacingTargets = {
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },
   // Something turns up and something gets in every early day, but neither floods the lines.
   flavour: { fromDay: 1, toDay: 3, findsPerDay: { min: 1, max: 40 }, intrudersPerDay: { min: 1, max: 15 }, sinksByDay: 7 },
+  // Story 10.2: some post-week check-ins start with the pool full (it refills), not necessarily all.
+  forayPool: { fullAtStartPercent: { min: 1, max: 100 } },
   gates: {
     idleGap: { windowMs: 30 * MIN_MS, maxMs: 2 * MIN_MS },
     // "Phase 3 lasts to about day 7".
