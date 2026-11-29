@@ -9,8 +9,8 @@ import { territoryBalance } from '../data/balance/territory';
 import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
 import { PHASE_ORDER, Phase } from '../phases/phases';
-import { MAX_ACTIVE_EXPEDITIONS, distanceToLand } from '../systems/ExpeditionSystem';
-import { MAX_ACTIVE_EXPLORATIONS as MAX_ACTIVE_EXPLORATIONS_IN_SPACE, MAX_PROBES } from '../systems/ExplorationSystem';
+import { MAX_ACTIVE_EXPEDITIONS, distanceToLand, expeditionDurationMs } from '../systems/ExpeditionSystem';
+import { MAX_ACTIVE_EXPLORATIONS as MAX_ACTIVE_EXPLORATIONS_IN_SPACE, MAX_PROBES, explorationLengthMs } from '../systems/ExplorationSystem';
 import { spaceBalance } from '../data/balance/space';
 import { PLANETS } from '../data/planets';
 import { nestEnemy, raidableNests } from '../systems/Raids';
@@ -358,20 +358,31 @@ export function tilesToExplore(s: GameState): { readonly x: number; readonly y: 
 
 /**
  * Expeditions (Story 6.5): while a slot is free and a tile is still hidden,
- * send one scout and up to `simBalance.expeditionWarriors` warriors
+ * send one scout (to the nearest; to the farthest when the parties out would
+ * all be home within `simBalance.longTripMs`, #614) and up to `simBalance.expeditionWarriors` warriors
  * there; with no scout at home, recruit one when the barracks, a free worker
  * and twice its food are there.
  */
 export function expeditionMoves(s: GameState): SimMove[] {
   if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
   if (s.expeditions.length >= MAX_ACTIVE_EXPEDITIONS) return [];
-  const to = tilesToExplore(s)[0];
+  const open = tilesToExplore(s);
+  // #614: keep one party on a long trip: once parties are out and none lasts past a night, send this one farthest.
+  const longOut = s.expeditions.some((e) => e.remainingMs > simBalance.longTripMs);
+  const farthest = () => open.reduce((a, b) => (expeditionDurationMs(s, b.y * 8 + b.x) > expeditionDurationMs(s, a.y * 8 + a.x) ? b : a));
+  const to = open.length === 0 ? undefined : s.expeditions.length > 0 && !longOut ? farthest() : open[0];
   if (!to) return [];
   if (s.soldiers.scouts >= 1) {
     const warriors = Math.min(s.soldiers.warriors, simBalance.expeditionWarriors);
     return [{ kind: 'startExpedition', scouts: 1, warriors, x: to.x, y: to.y }];
   }
-  return canRecruitScout(s) ? [{ kind: 'recruitScout' }] : [];
+  if (canRecruitScout(s)) return [{ kind: 'recruitScout' }];
+  // #614: every worker has a job, so free one first (jobs that bring no food first); else the slots sit idle.
+  const from = DONORS.find((d) => roleCount(s, d) > 0);
+  if (from && freeWorkers(s) < 1 && canRecruitScout({ ...s, workersAssigned: { ...s.workersAssigned, [from]: roleCount(s, from) - 1 } })) {
+    return [{ kind: 'stepRole', role: from, delta: -1 }, { kind: 'recruitScout' }];
+  }
+  return [];
 }
 
 /** A scout recruit the barracks would take now (Story 6.5): expeditions and probes both send one. */
@@ -407,7 +418,11 @@ export function planetToExplore(s: GameState): string | null {
  */
 export function spaceMoves(s: GameState): SimMove[] {
   if (s.phase !== Phase.SPACE || s.spaceship.level <= 0) return [];
-  const explore = planetToExplore(s);
+  const goalPlanet = planetToExplore(s);
+  // #614: keep one exploration on a long trip: with some out and none lasting past a night, go where the trip is longest.
+  const longOut = s.spaceExplorations.some((e) => e.remainingMs > simBalance.longTripMs);
+  const longest = () => PLANETS.reduce((a, b) => (explorationLengthMs(s, b.name) > explorationLengthMs(s, a.name) ? b : a)).name;
+  const explore = goalPlanet && s.spaceExplorations.length > 0 && !longOut ? longest() : goalPlanet;
   if (explore && s.spaceExplorations.length < MAX_ACTIVE_EXPLORATIONS_IN_SPACE) return [{ kind: 'explore', destination: explore }];
   if (s.spaceProbes.length >= MAX_PROBES) return [];
   const heading = new Set(s.spaceProbes.map((p) => p.destination));

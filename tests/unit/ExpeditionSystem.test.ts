@@ -276,3 +276,46 @@ describe('the simulated player probes the stars (Story 7.1)', () => {
     expect(spaceMoves(s)).toEqual([{ kind: 'recruitScout' }]);
   });
 });
+
+describe('the simulated player keeps one party on a long trip (#614)', () => {
+  it('with parties out but none lasting past the long-trip mark, the next goes to the farthest hidden tile', async () => {
+    const { expeditionMoves, tilesToExplore } = await import('../../src/sim/policy');
+    const { simBalance } = await import('../../src/data/balance/sim');
+    const { Phase } = await import('../../src/phases/phases');
+    const { expeditionDurationMs } = await import('../../src/systems/ExpeditionSystem');
+    const c = colony(1, 5);
+    // Home and its ring seen; everything else hidden, so hidden tiles lie at several distances.
+    const s = { ...c, phase: Phase.EXPANSION, mapTiles: c.mapTiles.map((t) => ({ ...t, discovered: t.claimed })) };
+    const near = expeditionMoves(s)[0];
+    if (near.kind !== 'startExpedition') throw new Error('expected a send');
+    const one = launchExpedition(s, 1, 0, at(near.x, near.y));
+    expect(Math.max(...one.expeditions.map((e) => e.remainingMs))).toBeLessThan(simBalance.longTripMs);
+    const next = expeditionMoves({ ...one, soldiers: { ...one.soldiers, scouts: 1 } })[0];
+    if (next.kind !== 'startExpedition') throw new Error('expected a send');
+    const far = Math.max(...tilesToExplore(one).map((t) => expeditionDurationMs(one, at(t.x, t.y))));
+    expect(expeditionDurationMs(one, at(next.x, next.y))).toBe(far);
+    // Once a long trip is out, the next goes near again.
+    const two = launchExpedition({ ...one, soldiers: { ...one.soldiers, scouts: 1 } }, 1, 0, at(next.x, next.y));
+    const long = { ...two, expeditions: two.expeditions.map((e, i) => (i === 1 ? { ...e, remainingMs: simBalance.longTripMs + 1 } : e)), soldiers: { ...two.soldiers, scouts: 1 } };
+    const third = expeditionMoves(long)[0];
+    if (third.kind !== 'startExpedition') throw new Error('expected a send');
+    expect(third).toMatchObject(tilesToExplore(long)[0]);
+  });
+});
+
+describe('the simulated player frees a worker to recruit a scout (#614)', () => {
+  it('with no scout at home and no free worker, it takes one off a role, then recruits', async () => {
+    const { expeditionMoves } = await import('../../src/sim/policy');
+    const { Phase } = await import('../../src/phases/phases');
+    const c = colony(1, 5);
+    const s = { ...c, phase: Phase.EXPANSION, mapTiles: c.mapTiles.map((t) => ({ ...t, discovered: t.claimed })) };
+    const busy = {
+      ...s,
+      soldiers: { ...s.soldiers, scouts: 0 },
+      resources: { ...s.resources, workers: 10, food: 1e6 },
+      workersAssigned: { ...s.workersAssigned, gather: 10 },
+      buildings: { ...s.buildings, barracks: { ...s.buildings.barracks, level: 3 } },
+    };
+    expect(expeditionMoves(busy)).toEqual([{ kind: 'stepRole', role: 'gather', delta: -1 }, { kind: 'recruitScout' }]);
+  });
+});

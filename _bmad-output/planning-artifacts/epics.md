@@ -3704,10 +3704,12 @@ So that every post-week check-in lasts 90–120 s and then stops, and a second r
   - the Combat, starvation, flavour and endgame bounds (entropy above 75 % in 19–24 % of Space check-ins);
   - Expansion food-critical in 19–30 % of its check-ins;
   - 0 pacing defects.
-- **Still missed, closest result kept:** the longest stretch of check-ins starting with every expedition slot idle while a tile is hidden is 2 on every seed (target ≤ 1).
-  - It happens on days 7–8: parties lost or home within a day gap, then home again overnight.
-  - A longer trip base (1 h → 2 h) didn't move it and pushed Space to its edge, so it was reverted.
-  - Filed for triage with #561, since the map is still all seen by day 9–10.
+- **Was still missed after #615, fixed in #614's PR:** the longest stretch of check-ins that start with every expedition slot idle while a tile is hidden. It is now **1 on every seed, PASS** (target ≤ 1). The fix was in the simulated player, not the values:
+  - **One long trip out:** with parties out and none still due back after `simBalance.longTripMs` (about a night), the next party goes to the farthest hidden tile, so the slots aren't all empty after a night.
+  - **No idle slots for want of a free worker:** when every worker has a job, it takes one off a role to recruit a scout.
+  - **Explorations:** the same long-trip rule applies, so Space's idle-exploration stretch is 0 on every seed.
+
+After #614, on seeds 1–4: every gate, bound and phase window passes. Gate 3 is 1m 45s, the second run takes 34–36 %, Expansion ends on days 36–38 and Space on days 59–60.
 
 **Done when (Epic 10):** every Epic 10 story is closed, and the Story 10.6 sim run on seeds 1–4 passes:
 - gate 3 and both post-week phases' check-in medians and p90 bounds;
