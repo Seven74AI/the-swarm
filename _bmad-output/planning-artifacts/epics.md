@@ -269,7 +269,7 @@ FR48: Epic 6 - Territory on mobile (Stories 6.2–6.6)
 FR49: Epic 7 - Ships and planets on mobile (Stories 7.2, 7.3)
 FR50: Epic 7 - Entropy tuning (Story 7.4)
 FR51: Epic 6 - Expansion ending and victory (Stories 6.9–6.11); Epic 7 - Transcendence as a prestige loop (Stories 7.7–7.9)
-FR52: Epic 7 - Legacy balance for the second run (Story 7.10)
+FR52: Epic 7 - Legacy balance for the second run (Story 7.10); Epic 10 - Legacy nodes on the second run's limits (Story 10.5)
 FR53: Epic 6 - Phase 4 depth and units (Stories 6.1, 6.2, 6.7, 6.8, 6.13); Epic 7 - Phase 5 (Stories 7.1, 7.4–7.6, 7.12)
 FR54: Epic 9 - Session shape (sim schedule, Story 9.1; tuning, Story 9.9 and batch 2)
 FR55: Epic 9 - DIG (Story 9.2)
@@ -282,7 +282,7 @@ FR61: Epic 9 - Starvation (Story 9.16; hunger on the sheet, Story 9.17)
 FR62: Epic 9 - Food limit (Story 9.15; on the sheet, Story 9.17)
 FR63: Epic 9 - Room jobs (Story 9.14 Gallery, 9.15 Larder, 9.16 Pantry)
 FR64: Epic 9 - Rescaled goals (Phase 1–2 in Story 9.9, Phase 3+ in Story 9.18)
-FR65: Epic 9 - Sim gates (report in Story 9.1; gate 1 passes in Story 9.9, gates 2–3 in Story 9.18)
+FR65: Epic 9 - Sim gates (report in Story 9.1; gate 1 passes in Story 9.9, gates 2–3 in Story 9.18); Epic 10 - gate 3 after week 1 (Stories 10.1, 10.6)
 FR66: Epic 9 - Resource sheet verdict and food flow (Stories 9.10–9.12; hunger parts in Story 9.17)
 FR67: Epic 9 - Mandibles, rhythm, reinforced rooms (Stories 9.19–9.21)
 FR68: Epic 9 - Finds and intruders (Stories 9.22–9.23)
@@ -294,11 +294,15 @@ NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13
 
 ## Epic List
 
-**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
+**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7 → Epic 10. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
 
 **Owner decision (2026-11-21):** the full countable-ant nest scene (UX-DR34) is MVP, which changes the GDD's E8 assumption that it was post-MVP.
 
-### Epic 1: Play the game one-handed on a phone
+#### Epic 10: Every check-in lands, and the second run is faster
+From #570 and #596 (decision #94). Forays give every post-week check-in about 1.5–2 minutes of decisions that land and then stop, in Expansion, Space and Transcendence. Three Legacy nodes act on the second run's limits (food limit, claim-cost growth, Space loot). Stories 10.1–10.6, written by the run-all-stories session.
+**FRs covered:** FR48 (forays), FR49, FR52, FR53 (Phase 5), FR65 (gate 3)
+
+## Epic 1: Play the game one-handed on a phone
 Every Phase 1–3 action works in portrait on a 360×512 touch screen through at most five tabs, one primary action, and sheets that never stack. The phase changes only when the player taps CONTINUE. Brings in the foundations the shell needs: Preact, selectors, typed events, logging, boundary tests, error boundaries and debug tools.
 **FRs covered:** FR1, FR13 (lifecycle), FR15 (UI), FR17, FR18, FR35, FR41, FR45, FR46, FR47
 
@@ -3494,3 +3498,198 @@ So that the flavour adds to the first week without moving its walls.
 Values: no balance value changed in this story; the batch's stories set them (mandibles offered after 4 rooms by hand, `floor(150 × 2.5^level)` stone, +2 a level; DIG rhythm 4% a step to 5 steps; reinforcement `floor(400 × 2.4^level)`, +10% room space a level; finds 25% a room, +2% a room; intruders 5–10 min apart, 60 s at most). The sim gains paid room-job play: a new room becomes a Larder (its free first job) while the food store is full, and a Larder becomes a Gallery for stone once the nest is crowded and the store under half full, so a job change paid in stone happens every day. None of the three stone sinks is strictly dominant: each buys a different effect (bigger presses, room space, a room's job), so no profile covers another (the dominance tests of Stories 9.19 and 9.21 check it), and the sim spends on all three. Colony's single food-critical check-in (main stood exactly at the bound) does not come back: buying either stone sink in Colony removes it, and the one value that restored it (worker upkeep 0.5 → 0.6) broke Story 9.16's starvation bound, so it is left for Epic 6's first tuning story with #532. A perfect DIG rhythm held for the whole of session 1 still ends Colony inside it (Story 9.20's note), filed for Epic 6 too (#541).
 
 **Done when (batch 3):** every batch 3 story is closed, and the Story 9.28 sim run passes gates 1 and 2 and every critical-moment, starvation, intruder and find bound, with gate 3 no worse than before batch 3.
+
+## Epic 10: Every check-in lands, and the second run is faster
+
+After week 1, every check-in in Expansion, Space and Transcendence has about 1.5–2 minutes of play that lands and then stops. A run after a prestige reaches the first run's furthest phase in at most half the time (FR52). From #570 and #596, planned by the run-all-stories session (owner, 2026-11-29, decision #94). The design comes from the `bmad-party-mode` roundtable recorded in `sprint-change-proposal-2026-11-29-epic-10.md` §3, and its decisions are #95–#99 in the GDD decision log.
+
+**The binding rule:** the GDD *Difficulty Curve* timings. Every story keeps:
+- gates 1 and 2;
+- Story 9.18's Combat bounds and Story 9.16's starvation bounds;
+- batch 3's flavour bounds;
+- Expansion ending on days 29–49;
+- Transcendence reached on days 57–77;
+- Story 7.12's endgame bounds.
+
+Every story that changes balance asks for the `pnpm sim` verdicts before and after in its PR (default schedule and length, seeds 1–4). Order: measure (10.1), forays (10.2–10.4), Legacy nodes (10.5), tuning (10.6).
+
+### Story 10.1: The report shows how check-ins end and where a second run spends its days
+
+As the developer,
+I want `pnpm sim` to show whether a post-week check-in stops, and which phase holds a second run back,
+So that every Epic 10 story is measured against the two misses it must fix.
+
+**Acceptance Criteria:**
+
+**Given** `pacingTargets` (`src/data/balance/pacing.ts`)
+**When** the check-in target gains an upper bound
+**Then** each post-week `checkIns` target (Expansion and Space) also carries a p90 bound: at most 3 min. The report prints each phase's p90 beside its median and fails the phase when the p90 is over the bound. A median inside 90–120 s with a p90 over the bound still fails, so a wall can't pass as a long check-in. No number is restated in a test.
+
+**Given** the second run (Story 7.10)
+**When** the report runs to its default length
+**Then** the second-run line also prints the days each run spent in each phase it passed through (onboarding = Phases 1–3, Expansion, Space).
+**And** it prints the second run's Legacy Points left unspent when it reached the first run's furthest phase.
+
+**Given** the report today
+**When** this story lands
+**Then** its PR prints the current verdicts on seeds 1–4 as the epic's baseline. Nothing is tuned here.
+
+**Covers:** FR65 (gate 3), FR52 (measured) · #570, #596 (measured)
+
+### Story 10.2: Forays: short trips from the land
+
+As a player checking in during Expansion,
+I want to send small parties on short trips from my land, with my choice of where to send them,
+So that every check-in has a minute or two of decisions that land, and then a reason to close the app.
+
+**Acceptance Criteria:**
+
+**Given** the foray pool (a new primitive: recorded as an ADR in `docs/decisions/` before it is built)
+**When** time passes in any phase from Expansion on, through the one resume path
+**Then** the pool gains a foray charge for every `forayBalance.refillMs` elapsed, up to `forayBalance.maxCharges`.
+**And** its refill clock is in state, so any step length gives the same count.
+**And** charges are integers that never exceed the cap.
+**And** a step with the pool full adds nothing.
+
+**Given** a charge and no foray out
+**When** the player sends a foray from a claimed tile with a party of `n` workers (`actions.sendForay`), `n` within the tile's limits
+**Then** one charge is spent, and the party leaves its outpost for the trip. The trip lasts `forayBalance.tripMs`, a few seconds.
+**And** the trip comes back with loot of the tile's resource that grows with `n`, plus a chance of losing part of the party that also grows with `n`. A bigger party is a trade-off, never strictly better.
+**And** one spread-based state write per step.
+**And** the refusals are typed: no charge, one already out, not claimed, no worker to send.
+
+**Given** a save from before this story
+**When** it loads
+**Then** a numbered migration step adds the pool: full, none out.
+
+**Given** the simulated player
+**When** it has a charge and no foray out, from Expansion on
+**Then** it sends a foray to the claimed tile whose resource the next claim lacks most (`sendForay` through the actions).
+**And** a measured check-in does not end on a look that lands nothing while a foray it sent this check-in is due back within `simBalance.waitForReturnMs` (at most 30 s). Expedition and exploration trips (hours) are never waited for.
+**And** the report prints the forays sent per post-week check-in (median) and the share of check-ins that start with the pool full (target: at least 1 % and at most 100 %, so a pool never refilled or never spent shows).
+
+**Given** the GDD
+**When** this story lands
+**Then** *Primary Mechanics* describes forays.
+**And** the PR prints gate 3 and the Expansion check-in median and p90 before and after.
+**And** gates 1 and 2, Expansion's days 29–49 and Story 6.13's Expansion bounds (food-critical at least 1 and at most 80 %, idle-slot stretch at most 1) are no worse than the 10.1 baseline.
+
+**Covers:** FR48 (a new Expansion verb), FR65 (gate 3) · #570
+
+### Story 10.3: FORAY on FRONT → MAP, one-handed
+
+As a player holding my phone in one hand,
+I want to send a foray from a tile's peek and see it come back,
+So that the new verb fits the map I already use.
+
+**Acceptance Criteria:**
+
+**Given** FRONT → MAP (`src/ui/front/MapView.tsx`) on a 360×640 touch viewport
+**When** the player taps a claimed tile
+**Then** its peek offers FORAY through `TILE_ACTIONS` (`src/ui/front/tileActions.tsx`), never on the grid itself. FORAY shows the party size with a `[−] N [+]` stepper, the loot and risk it would bring, and the charges left. While it is disabled, its reason is shown (no charge, one already out, nothing to send).
+
+**Given** a foray out
+**When** the player looks at the map
+**Then** the tile shows the trip's progress, and its return writes one terse line to the event log with the loot and any losses.
+**And** the pool's charges are visible on MAP, with the time to the next charge.
+
+**Given** the Playwright suite
+**When** a seeded Expansion save opens MAP
+**Then** an E2E test sends a foray from a peek on 360×640 and sees the charge count fall and the return line appear, with time driven by `page.clock`.
+**And** the existing MAP specs still pass.
+
+**Covers:** FR48 (UI), UX-DR45 (one-handed) · #570
+
+### Story 10.4: Forays reach near space
+
+As a player in Space,
+I want the same foray pool to reach near space,
+So that a Space check-in has the same minute or two of decisions, gathering what the Space goal needs.
+
+**Acceptance Criteria:**
+
+**Given** the foray pool from Story 10.2
+**When** the colony is in Space or Transcendence and its ship is built
+**Then** a foray can also go to near space, chosen from STARS's planet peek (Story 7.3's peek actions). It spends the same pool, takes `forayBalance.spaceTripMs` and brings back loot in a space resource (void crystals, antimatter or dark matter, by the planet's type). The party-size trade-off is the same as on the surface.
+**And** there is still one foray out at a time across the surface and space (one pool, decision #96).
+
+**Given** the simulated player in Space
+**When** it has a charge and no foray out
+**Then** it sends the foray to the planet whose resource the Space goal lacks most (as `planetToExplore`).
+**And** the report's foray lines cover Space too.
+
+**Given** a 360×640 touch viewport
+**When** a seeded Space save opens STARS
+**Then** an E2E test sends a foray to near space from a planet's peek and sees its return line.
+
+**Given** the PR
+**When** it lands
+**Then** it prints Space's check-in median and p90 and gate 3 before and after.
+**And** Transcendence is still reached on days 57–77, and Story 7.12's endgame bounds (entropy above 75 % in at least 1 and at most 33 % of Space check-ins, idle-exploration stretch at most 1) still pass.
+
+**Covers:** FR49, FR53 (Phase 5), FR65 (gate 3) · #570
+
+### Story 10.5: Legacy nodes act on the limits of a second run
+
+As a player who has prestiged,
+I want the Legacy tree to loosen what held my last run back,
+So that the next run is clearly faster without skipping the main game.
+
+**Acceptance Criteria:**
+
+**Given** `data/prestigeTree.ts`
+**When** three one-off nodes are added
+**Then** the tree has:
+- **Deep Stores**, which raises the food limit (`getFoodLimit`) by a share;
+- **Old Borders**, which lowers the claim cost's growth (`getClaimCost`'s `growth`) in every run while it is owned;
+- **Star Charts**, which raises the loot of explorations and space forays.
+
+Each node acts on its one limit only, and none skips, claims or unlocks anything. They show in the Legacy panel like the other nodes, and their costs and effects are in `data/balance/`. Tests assert the direction of each effect, never its size.
+
+**Given** the simulated player's claim reserve (`tileToClaim`)
+**When** twice a claim's cost is more than the food limit can hold
+**Then** the reserve is capped at what the store can hold. A player claims once the store has the price and the reserve that fits, and never waits for a reserve it could never store.
+**And** the prestige player buys the three nodes as soon as it can (`LEGACY_ORDER`), and their prices let one first run's LP buy them on seeds 1–4.
+
+**Given** the PR
+**When** it lands
+**Then** it prints, before and after, on seeds 1–4: the second run's share of the first run's time and its per-phase days (Story 10.1), gates 1 and 2, and the first run's Expansion end day.
+**And** the first run's Expansion still ends on days 29–49. The reserve change moves it, so the claim values may be re-centred here.
+
+**Covers:** FR52 · #596
+
+### Story 10.6: Tune check-ins and the second run together
+
+As the developer,
+I want Epic 10's values tuned together against every gate,
+So that every post-week check-in lasts 90–120 s and then stops, and a second run takes at most half the first's time.
+
+**Acceptance Criteria:**
+
+**Given** the foray values (`forayBalance`: refill, cap, trip times, loot, risk), the Legacy nodes' costs and effects, and the values they interact with
+**When** the agent tunes them against `pnpm sim` (default schedule and length, seeds 1–4)
+**Then** each seed has:
+- a gate 3 median of 90–120 s;
+- Expansion's and Space's own check-in medians of 90–120 s, each p90 within its bound (at most 3 min), every check-in offering a decision and none idle;
+- a second run at most 50 % of the first run's time.
+
+**And** gates 1 and 2 pass, along with the first-week bounds (Combat 9.18, starvation 9.16, flavour 9.28), Expansion ending on days 29–49 and Transcendence reached on days 57–77. All are before and after verdicts in the PR and the story file.
+
+**Given** the critical moments
+**When** the report judges them
+**Then** each keeps a lower and an upper bound in `pacingTargets`:
+- Expansion food-critical in at least 1 and at most 80 % of its check-ins;
+- no stretch with every expedition slot idle while a tile is hidden longer than 1 check-in (#570);
+- entropy above 75 % in at least 1 and at most 33 % of Space check-ins;
+- the foray pool full at the start of at least 1 % and at most 100 % of post-week check-ins.
+
+**Given** a window that values can't meet
+**When** the agent tunes
+**Then** it prefers new decisions and purchasables over slower timers. If a window still can't be met, it keeps the closest result and files a `needs-triage` issue with the verdicts, never widening a window. The story file records the before and after report.
+
+**Covers:** FR52, FR65 · #570, #596 (both close with this story)
+
+**Done when (Epic 10):** every Epic 10 story is closed, and the Story 10.6 sim run on seeds 1–4 passes:
+- gate 3 and both post-week phases' check-in medians and p90 bounds;
+- a second run at most half the first run's time;
+- every gate, bound and phase window that held before Epic 10.

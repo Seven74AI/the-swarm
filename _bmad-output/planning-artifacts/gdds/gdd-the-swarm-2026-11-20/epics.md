@@ -4,7 +4,7 @@ Companion to `gdd.md`. High-level stories only. The implementable stories are in
 
 Every epic has the same shape: **Goal**, **Delivers** (the `gdd.md` sections it implements), stories, and **Done when** (testable as invariants). Each story ends with the pillar(s) it serves (P1–P4), or with *check-in loop* (the structural requirement "respect the check-in", which is not a pillar), *meta loop* or *technical*.
 
-**Sequence:** E1 → E2 → E3 ↔ E4 (iterate) → E5 → **MVP playtest** → E9 → E6 → E7. E8 runs in parallel from E1. E9 comes from the 2026-11-22 playtest (Correct Course, `../../sprint-change-proposal-2026-11-23.md`).
+**Sequence:** E1 → E2 → E3 ↔ E4 (iterate) → E5 → **MVP playtest** → E9 → E6 → E7 → E10. E8 runs in parallel from E1. E9 comes from the 2026-11-22 playtest (Correct Course, `../../sprint-change-proposal-2026-11-23.md`).
 
 ---
 
@@ -146,3 +146,14 @@ Every epic has the same shape: **Goal**, **Delivers** (the `gdd.md` sections it 
 *Batch 3, flavour (stories written by run-all-stories, Stories 9.19–9.28):* a nest close-up (full-screen nest view), intruders (seeded randomness), finds, rhythm bonus, milestone pull-out, first-time event lines as the tutorial, sharper mandibles, reinforced rooms, a starvation-order building. (P2, P3, P4)
 
 **Done when:** a player who never taps still gets rooms; the pacing report shows gate 1 passing after batch 1 and gates 2 and 3 passing after batch 2; starvation never kills the queen, eggs or larvae and never takes more than 20% of the eaters while away; crowding and starvation give the same result for any step length; and the reachability check passes for every guard.
+
+## E10: Every check-in lands, and the second run is faster (post-MVP)
+
+From #570 and #596 (owner, 2026-11-29, decision #94; stories written by run-all-stories, Stories 10.1–10.6). Design from the `bmad-party-mode` roundtable (`../../sprint-change-proposal-2026-11-29-epic-10.md` §3).
+
+- Forays: a pool of charges that refills while away (capped), spent on short trips from claimed land and, from Space on, to near space; where sets the loot, party size trades loot for risk, one out at a time. (P3, P4)
+- Three one-off Legacy nodes, one per limit that held the second run back: Deep Stores (food limit), Old Borders (claim-cost growth), Star Charts (Space loot). (P2)
+- The simulated player's claim reserve never exceeds what the store can hold. (measurement)
+
+**Done when:** after week 1, the median check-in is 90–120 s in Expansion and Space with a p90 of at most 3 min, every one with a decision; a second run reaches the first run's furthest phase in at most half the time; and every earlier gate and phase window still passes.
+
