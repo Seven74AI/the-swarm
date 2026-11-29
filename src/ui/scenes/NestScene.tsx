@@ -92,6 +92,8 @@ export interface NestSceneProps {
    */
   readonly intruder?: { readonly kind: IntruderKind; readonly target: IntruderTarget } | null;
   readonly onIntruder?: () => void;
+  /** Story 11.5: a tap on the intruder chases it; its label says so. */
+  readonly intruderChases?: boolean;
   /**
    * Milestone pull-backs (Story 9.26, `ui/nest/milestonePull.ts`): each new
    * value pulls the stage back, holds and returns (`[data-pull-back]` while it
@@ -285,7 +287,8 @@ function intruderSpot(layout: ReturnType<typeof nestLayout>, target: IntruderTar
 }
 
 /** The intruder (Story 9.23): a small code-drawn mark, its own button, kept inside the stage like a chamber label. */
-function IntruderTap({ intruder, at, onTap }: { intruder: { kind: IntruderKind }; at: { x: number; y: number }; onTap?: () => void }) {
+function IntruderTap({ intruder, at, onTap, chases = false }: { intruder: { kind: IntruderKind }; at: { x: number; y: number }; onTap?: () => void; chases?: boolean }) {
+  const what = `${INTRUDER_COPY[intruder.kind].name.toLowerCase()} ${INTRUDER_COPY[intruder.kind].where.toLowerCase()}`;
   const x = `${(at.x * 100).toFixed(1)}%`;
   const y = `${(at.y * 100).toFixed(1)}%`;
   return (
@@ -293,7 +296,8 @@ function IntruderTap({ intruder, at, onTap }: { intruder: { kind: IntruderKind }
       type="button"
       class="nest-intruder"
       data-intruder={intruder.kind}
-      aria-label={`${INTRUDER_COPY[intruder.kind].name.toLowerCase()} ${INTRUDER_COPY[intruder.kind].where.toLowerCase()}`}
+      data-intruder-chase=""
+      aria-label={chases ? `chase it out: ${what}` : what}
       style={{ left: x, top: y, transform: `translate(-${x}, -${y})` }}
       onClick={() => onTap?.()}
     >
@@ -328,7 +332,7 @@ function Queen({ t }: { t: Token }) {
   );
 }
 
-export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, pull = 0, defs = true, onStage }: NestSceneProps) {
+export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, intruderChases = false, pull = 0, defs = true, onStage }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
@@ -482,7 +486,7 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
           <ChamberButton key={c.id} chamber={c} anchor={c.label} view={view} onChamber={onChamber} feed={feed} />
         ))}
         {queen && <QueenTap at={{ x: layout.queen.x / layout.width, y: layout.queen.y / layout.height }}>{queen}</QueenTap>}
-        {intruder && <IntruderTap intruder={intruder} at={intruderSpot(layout, intruder.target)} onTap={onIntruder} />}
+        {intruder && <IntruderTap intruder={intruder} at={intruderSpot(layout, intruder.target)} onTap={onIntruder} chases={intruderChases} />}
       </div>
     </div>
   );

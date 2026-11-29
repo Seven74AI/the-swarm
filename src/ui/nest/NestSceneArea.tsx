@@ -48,6 +48,7 @@ export function NestSceneArea({
   feed,
   automation,
   roomJobs,
+  chase,
   sheets,
   overlays,
 }: {
@@ -57,6 +58,8 @@ export function NestSceneArea({
   automation?: AutomationRowActions;
   /** Room jobs (Story 9.14): `actions.setRoomJob`. From Colony on, NEST's room jobs line uses it. */
   roomJobs?: RoomJobActions;
+  /** Story 11.5: `actions.chaseIntruder`. With it, a tap on the intruder chases it; its facts stay on the close-up's INTRUDER part. */
+  chase?: () => { readonly ok: boolean };
   sheets: SheetController;
   /** The overlay layer: the nest close-up opens there (Story 9.27). Absent (tests), chambers keep their peeks. */
   overlays?: OverlayController;
@@ -72,7 +75,7 @@ export function NestSceneArea({
         onChamber={(id) => {
           if (id === 'brood' && feed && feedState) return feed();
           // The close-up takes over the workers chamber's peek (Story 9.27); the brood keeps its peek in Phase 1.
-          if (id === 'workers' && overlays && !phase1) return openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs });
+          if (id === 'workers' && overlays && !phase1) return openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs, chase });
           return openChamberPeek(sheets, id);
         }}
         crack={room ? crackStage(room.percent) : 0}
@@ -80,14 +83,22 @@ export function NestSceneArea({
         pulse={phase1 ? 0 : digPulse.value}
         find={selectNewestFind.value}
         pull={milestonePull.value}
-        onStage={overlays && !phase1 ? () => void openNestCloseUp(overlays, sheets, { part: 'rooms', roomJobs }) : undefined}
+        onStage={overlays && !phase1 ? () => void openNestCloseUp(overlays, sheets, { part: 'rooms', roomJobs, chase }) : undefined}
         intruder={phase1 ? null : selectIntruderMark.value}
-        onIntruder={() => (overlays ? openNestCloseUp(overlays, sheets, { part: 'intruder', roomJobs }) : openIntruderPeek(sheets))}
+        intruderChases={!!chase}
+        onIntruder={() => {
+          if (chase) return void chase();
+          return overlays ? openNestCloseUp(overlays, sheets, { part: 'intruder', roomJobs }) : openIntruderPeek(sheets);
+        }}
         queen={phase1 ? undefined : <LayEggButton variant="secondary" lay={lay} />}
       />
       {overlays && (
         <div class="nest-scene__view">
-          <Button verb="VIEW NEST" variant="secondary" data-action="view-nest" onPress={() => (openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs }) === null ? { ok: false } : { ok: true })} />
+          <Button verb="VIEW NEST" variant="secondary" data-action="view-nest" onPress={() => (openNestCloseUp(overlays, sheets, { part: 'workers', roomJobs, chase }) === null ? { ok: false } : { ok: true })} />
+          {/* Story 11.5: a tap on the intruder chases it, so its facts have their own control while it is in the nest. */}
+          {chase && !phase1 && selectIntruderMark.value && (
+            <Button verb="INTRUDER" variant="secondary" data-action="intruder-facts" onPress={() => (openNestCloseUp(overlays, sheets, { part: 'intruder', roomJobs, chase }) === null ? { ok: false } : { ok: true })} />
+          )}
         </div>
       )}
       <NextRoomStrip />

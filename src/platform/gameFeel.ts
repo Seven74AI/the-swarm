@@ -39,6 +39,8 @@ export const FEEL_TRIGGERS = [
   'probe-return',
   'entropy-warn',
   'transcend',
+  // Story 11.5: chasing an intruder out by hand.
+  'chase',
 ] as const;
 
 export type FeelTrigger = (typeof FEEL_TRIGGERS)[number];
@@ -185,6 +187,14 @@ export const GAME_FEEL: readonly FeelRow[] = Object.freeze([
     haptic: 'none',
     sound: ['transcend'],
     events: ['transcended'],
+  }),
+  // Story 11.5: each tap makes the intruder flinch and crunches; the tap that drives it out breaks through. No haptic, so a run of taps doesn't buzz.
+  row({
+    trigger: 'chase',
+    visual: { description: 'The intruder flinches under each press; driven out, it is gone from the scene', hooks: ['data-intruder-chase'] },
+    haptic: 'none',
+    sound: ['crunch', 'breakthrough'],
+    events: ['intruder_chased'],
   }),
 ]);
 

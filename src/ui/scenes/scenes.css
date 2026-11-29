@@ -317,6 +317,11 @@
   color: var(--color-warn);
   cursor: pointer;
 }
+/* Story 11.5: a tap chases it; it flinches under the press (no motion under reduced motion). */
+.nest-intruder[data-intruder-chase]:active .nest-intruder__mark { transform: translateX(2px) rotate(-8deg); }
+@media (prefers-reduced-motion: reduce) {
+  .nest-intruder[data-intruder-chase]:active .nest-intruder__mark { transform: none; }
+}
 .nest-intruder__mark {
   width: 18px;
   height: 18px;

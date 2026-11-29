@@ -1,5 +1,5 @@
 import { formatFull } from '../../utils/format';
-import { intruderArrivedLine, intruderLeftLine, type IntruderKind } from '../../data/content/intruders';
+import { intruderArrivedLine, intruderChasedLine, intruderLeftLine, type IntruderKind } from '../../data/content/intruders';
 import { findLine, type Find } from '../../data/content/finds';
 import { MAP_COPY, TERRAIN_NAMES } from '../../data/content/territory';
 import type { TileType } from '../../state/GameState';
@@ -214,6 +214,12 @@ export class EventLog {
     bus.subscribe('intruder_left', onIntruderOutCb);
     this.unsubscribeHandles.push(() => bus.unsubscribe('intruder_arrived', onIntruderInCb));
     this.unsubscribeHandles.push(() => bus.unsubscribe('intruder_left', onIntruderOutCb));
+    // Story 11.5: one driven out by hand gets its line, with its reward; a tap that only hurried it says nothing.
+    const onChasedCb = ({ kind, driven, reward, taken }: { kind: IntruderKind; driven: boolean; reward: number; taken: number }) => {
+      if (driven) this.addEntry(intruderChasedLine(kind, reward, taken));
+    };
+    bus.subscribe('intruder_chased', onChasedCb);
+    this.unsubscribeHandles.push(() => bus.unsubscribe('intruder_chased', onChasedCb));
 
     const onPhaseCb = ({ to }: { to: string }) => {
       this.onPhaseChanged(to);

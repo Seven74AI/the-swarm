@@ -4,6 +4,9 @@ import { intruderBalance } from '../data/balance/intruders';
 import { INTRUDER_KINDS, type IntruderKind } from '../data/content/intruders';
 import { MS_PER_SEC, PERCENT } from '../data/constants';
 import { Phase } from '../phases/phases';
+import type { RefusalReason } from '../actions/result';
+import { STREAM_KEYS, keyedStream } from '../utils/rng';
+import { getFoodLimit } from './FoodLimit';
 
 /**
  * Intruders (Story 9.23, FR68): one at a time, arriving only while the game is
@@ -73,9 +76,46 @@ export function advanceIntruder(s: GameState, dtMs: number, events: EventSink): 
   const harmed = take(s, i.kind, whole);
   const msLeft = i.msLeft - dtMs / f;
   const tally = { ...s.intrusions, taken: s.intrusions.taken + whole };
-  if (msLeft > 0) return { ...harmed, intruder: { ...i, msLeft, carry, taken }, intrusions: tally };
+  // Story 11.5: the chase cooldown runs in real time.
+  const chaseMs = Math.max(0, (i.chaseMs ?? 0) - dtMs);
+  if (msLeft > 0) return { ...harmed, intruder: { ...i, msLeft, carry, taken, chaseMs }, intrusions: tally };
   events.emit('intruder_left', { kind: i.kind, taken });
   return { ...harmed, intruder: null, intrusions: tally };
+}
+
+/** Why a chase tap can't count now (Story 11.5): no intruder, or the last tap's cooldown still runs. */
+export function chaseRefusal(s: GameState): Extract<RefusalReason, 'locked' | 'unavailable' | 'not_ready'> | null {
+  if (s.phase === Phase.EGG_LAYING) return 'locked';
+  if (!s.intruder) return 'unavailable';
+  if ((s.intruder.chaseMs ?? 0) > 0) return 'not_ready';
+  return null;
+}
+
+/**
+ * One chase tap (Story 11.5, #436): cuts the stay by `chaseCutMs` over the
+ * guard factor, then starts the cooldown. A tap that ends the stay drives it
+ * out: the colony gets a whole food reward from a keyed roll on the arrival
+ * count (the same save, the same reward), never past the food limit. One
+ * spread write; the state is unchanged when refused.
+ */
+export function chaseIntruder(s: GameState, events: EventSink): { readonly state: GameState } {
+  const i = s.intruder;
+  if (!i || chaseRefusal(s) !== null) return { state: s };
+  const B = intruderBalance;
+  // More guards, a stronger chase, but never so strong that one tap ends a fresh stay.
+  const cut = Math.min(Math.floor(B.chaseCutMs / guardFactor(s)), Math.floor(B.maxStayMs / B.chaseMinTaps));
+  const msLeft = i.msLeft - cut;
+  if (msLeft > 0) {
+    events.emit('intruder_chased', { kind: i.kind, driven: false, reward: 0, taken: i.taken });
+    return { state: { ...s, intruder: { ...i, msLeft, chaseMs: intruderBalance.chaseCooldownMs } } };
+  }
+  const R = intruderBalance.chaseReward;
+  const roll = keyedStream(s.seed, s.prestige.count, STREAM_KEYS.chase, s.intrusions.arrived).float();
+  const reward = R.min + Math.floor(roll * (R.max - R.min + 1));
+  const food = Math.max(s.resources.food, Math.min(s.resources.food + reward, getFoodLimit(s)));
+  const got = Math.floor(food - s.resources.food);
+  events.emit('intruder_chased', { kind: i.kind, driven: true, reward: got, taken: i.taken });
+  return { state: { ...s, intruder: null, resources: { ...s.resources, food: s.resources.food + got } } };
 }
 
 /** The input a spawn needs, as decision events take it. */
@@ -106,7 +146,7 @@ export function spawnIntruder(s: GameState, input: IntruderSpawnInput): GameStat
   input.events.emit('intruder_arrived', { kind });
   return {
     ...s,
-    intruder: { kind, msLeft: intruderBalance.maxStayMs, carry: 0, taken: 0 },
+    intruder: { kind, msLeft: intruderBalance.maxStayMs, carry: 0, taken: 0, chaseMs: 0 },
     nextIntruderSessionMs: null,
     intrusions: { ...s.intrusions, arrived: s.intrusions.arrived + 1 },
   };
