@@ -20,7 +20,7 @@ import type { ComponentChildren } from 'preact';
 
 /** `nest-closeup` (Story 9.27): the full-screen nest; the game runs on underneath it. */
 /** `ending` (Story 6.10): the main game's ending, once the surface is won. */
-export type OverlayKind = 'phase-reveal' | 'paused' | 'title-cinematic' | 'nest-closeup' | 'ending';
+export type OverlayKind = 'phase-reveal' | 'paused' | 'title-cinematic' | 'nest-closeup' | 'ending' | 'transcendence';
 
 export interface OverlayRequest {
   readonly kind: OverlayKind;
