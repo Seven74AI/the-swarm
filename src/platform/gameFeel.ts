@@ -135,7 +135,7 @@ export const GAME_FEEL: readonly FeelRow[] = Object.freeze([
   // Story 6.12: a claimed tile shows its claimed border on the map; a stake goes in.
   row({
     trigger: 'claim',
-    visual: { description: 'The tile turns claimed on the map (solid edge), its ring revealed', hooks: ['data-state'] },
+    visual: { description: 'The tile turns claimed on the map (solid edge), the shallow tiles of its ring revealed (Story 11.6)', hooks: ['data-state'] },
     haptic: 'none',
     sound: ['claim'],
     events: ['tile_claimed'],

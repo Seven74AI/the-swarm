@@ -524,13 +524,13 @@ function roomJobMoves(s: GameState): SimMove[] {
  * behaviour, not balance: every other suggestion goes through as it is.
  */
 export function keepsGoalReserve(s: GameState, intent: ActionIntent): boolean {
-  if (intent.action !== 'buyBuilding') return true;
+  if (intent.action !== 'buyBuilding' || s.phase !== Phase.SPACE) return true;
   const goal = goalFor(s.phase);
   const counted = new Set((goal?.conditions ?? []).map((c) => c.id).filter((id) => id in s.resources));
   if (counted.size === 0) return true;
   const price = itemPrice(s, { kind: 'building', id: intent.id as BuildingType });
   const held = s.resources as unknown as Record<string, number>;
-  return Object.entries(price).every(([k, v]) => !counted.has(k) || (held[k] ?? 0) >= 2 * (v ?? 0));
+  return Object.entries(price).every(([k, v]) => !counted.has(k) || (held[k] ?? 0) >= simBalance.spaceGoalReserveTimes * (v ?? 0));
 }
 
 /** Every move but Combat's: the same for each player below, so they differ only in how they fight. */
