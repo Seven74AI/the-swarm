@@ -15,14 +15,15 @@ import { makeState } from '../helpers/makeState';
 const LOTS = 1e12;
 const rich = (b: BuildingType, level: number): GameState =>
   makeState({
-    // Story 7.5: Space's buildings are sold from Space and paid in the space resources.
-    phase: BUILDING_UNLOCK_PHASE[b] === Phase.SPACE ? 'space' : 'combat',
+    // Each building is sold from its own phase (Space's are paid in the space resources, Story 7.5);
+    // the workshops open in Combat, the surface's buildings in Expansion (#590).
+    phase: BUILDING_UNLOCK_PHASE[b] === Phase.COLONY ? Phase.COMBAT : BUILDING_UNLOCK_PHASE[b],
     resources: { food: LOTS, wood: LOTS, stone: LOTS, nectar: LOTS, voidCrystals: LOTS, antimatter: LOTS, darkMatter: LOTS },
     combatResources: { chitin: LOTS, silk: LOTS, venom: LOTS },
     buildings: { [b]: { level } },
   });
 
-describe('workshops stop at the level that opens their equipment (Story 4.8)', () => {
+describe('capped buildings stop at their last level (Story 4.8, Story 7.5, #590)', () => {
   for (const [b, max] of Object.entries(BUILDING_MAX_LEVEL) as [BuildingType, number][]) {
     it(`${b} changes nothing past Lv.${max}, and is not sold there`, () => {
       expect(getEffects(b, max + 1)).toEqual(getEffects(b, max));
@@ -33,7 +34,26 @@ describe('workshops stop at the level that opens their equipment (Story 4.8)', (
     });
   }
 
-  it('covers both workshops, the one-level mess hall (Story 9.24) and the Space buildings whose cut tops out (Story 7.5)', () => {
-    expect(Object.keys(BUILDING_MAX_LEVEL).sort()).toEqual(['chitin_armory', 'mess_hall', 'observatory', 'shield_array', 'silk_weaving']);
+  it('covers both workshops, the one-level mess hall (Story 9.24) and the buildings whose cut tops out (Story 7.5, #590)', () => {
+    expect(Object.keys(BUILDING_MAX_LEVEL).sort()).toEqual([
+      'chitin_armory',
+      'mess_hall',
+      'observatory',
+      'shield_array',
+      'silk_weaving',
+      'trail_network',
+    ]);
+  });
+
+  it('a Trail Network level never makes expeditions slower (#590)', () => {
+    const cut = (lv: number): number => {
+      const value = getEffects('trail_network', lv).expeditionTimeCut;
+      expect(value).toBeDefined();
+      return value ?? 0;
+    };
+    const max = BUILDING_MAX_LEVEL.trail_network ?? 0;
+    for (let n = 0; n <= max * 3; n++) expect(cut(n + 1)).toBeGreaterThanOrEqual(cut(n));
+    // The last level sold still shortens expeditions, so the cap hides no useful level.
+    expect(cut(max)).toBeGreaterThan(cut(max - 1));
   });
 });

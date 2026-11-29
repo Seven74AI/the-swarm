@@ -36,7 +36,8 @@ export const BUILDING_UNLOCK_PHASE: Readonly<Record<BuildingType, Phase>> = {
 
 /**
  * The last level BUILD sells (Story 4.8): Silk Weaving and the Chitin Armory
- * only open their equipment, so a level past that would change nothing.
+ * only open their equipment, so a level past that would change nothing; a
+ * building whose cut tops out stops where it does (Story 7.5, #590).
  * Buildings not listed have no last level.
  */
 export const BUILDING_MAX_LEVEL: Readonly<Partial<Record<BuildingType, number>>> = {
@@ -46,4 +47,6 @@ export const BUILDING_MAX_LEVEL: Readonly<Partial<Record<BuildingType, number>>>
   // Story 7.5: the level that reaches each cut's maximum (`buildingBalance`); past it the soft cap would shrink the cut.
   observatory: 5,
   shield_array: 6,
+  // #590: Lv.6 reaches `trailTimeCutMax`; past it the soft cap would shrink the cut and slow expeditions.
+  trail_network: 6,
 };
