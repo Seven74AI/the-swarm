@@ -35,7 +35,9 @@ export function claimTile(deps: ActionDeps, x: number, y: number): ActionResult 
   const s = current(deps);
   const why = claimRefusal(s, x, y);
   if (why) return refuse(why);
-  return commit(deps, s, claim(s, x, y));
+  const r = commit(deps, s, claim(s, x, y));
+  if (r.ok) deps.bus.emit('tile_claimed', { x, y });
+  return r;
 }
 
 /**
@@ -69,5 +71,6 @@ export function raidNest(deps: ActionDeps, tile: { readonly x: number; readonly 
   deps.bus.emit('battle_engage', { enemyType: enemy.type });
   const { newState, result } = deps.battleSystem.resolveBattle(s, enemy.type, undefined, enemy.level);
   const r = commit(deps, s, result.victory ? takeNest(newState, index) : newState);
+  if (r.ok) deps.bus.emit('nest_raided', { x: tile.x, y: tile.y, victory: result.victory });
   return r.ok ? { ok: true, value: result } : r;
 }

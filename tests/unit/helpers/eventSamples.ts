@@ -54,6 +54,8 @@ export const EVENT_SAMPLES: { [K in keyof SwarmEvents]: SwarmEvents[K] } = {
     resourcesAfter: createInitialState().resources,
   },
   expedition_launch: { scouts: 1, warriors: 0, destination: 'sample' },
+  tile_claimed: { x: 1, y: 1 },
+  nest_raided: { x: 1, y: 1, victory: true },
   expedition_return: {
     destination: 'sample',
     result: 'success',

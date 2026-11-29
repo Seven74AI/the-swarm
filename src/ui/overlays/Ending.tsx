@@ -100,6 +100,7 @@ export function Ending({ reducedMotion, done }: { reducedMotion: boolean; done: 
       aria-label={ENDING_COPY.title}
       tabIndex={-1}
       data-overlay="ending"
+      data-palette="expansion"
       data-stage={stage}
       data-reduced={reducedMotion ? '' : undefined}
       onClick={(e) => e.stopPropagation()}

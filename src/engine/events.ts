@@ -82,6 +82,10 @@ export interface SwarmEvents {
 
   // ── Expansion and space ──
   expedition_launch: { scouts: number; warriors: number; destination: string; target?: number };
+  /** Story 6.12: a tile was claimed (its cue). */
+  tile_claimed: { x: number; y: number };
+  /** Story 6.12: a raid on an enemy nest ended (its cue); `victory` took the nest. */
+  nest_raided: { x: number; y: number; victory: boolean };
   /** Story 6.5: the outcome as it was rolled; `revealed` lists the map indices it revealed. */
   expedition_return: {
     destination: string;

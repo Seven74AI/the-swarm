@@ -12,6 +12,8 @@
  * is reachable before its phase is entered. `on-accent` is the phase `bg`.
  * `[data-palette="egg"]` pins Phase 1 on one surface whatever the phase: the
  * title cinematic is Phase 1 amber only (Story 8.10), a replay included.
+ * `[data-palette="expansion"]` pins the Expansion palette on the ending
+ * (Story 6.12): it plays as the colony steps into Space.
  */
 
 :root {
@@ -53,6 +55,7 @@
   --color-on-accent: #0f0807;
 }
 
+[data-palette="expansion"],
 :root[data-phase="expansion"] {
   --color-bg: #060d09;
   --color-raised: #102016;

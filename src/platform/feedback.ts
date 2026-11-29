@@ -100,7 +100,10 @@ export const SOUND_EVENTS: readonly SoundEvent[] = Object.freeze([
   { event: 'decision_spawned', cues: ['decision'], visual: 'data-decision' },
   // Chronicle lines.
   { event: 'prestige_triggered', cues: ['prestige'], visual: 'data-log-line' },
-  { event: 'expedition_return', cues: ['discovery'], visual: 'data-log-line' },
+  // Story 6.12: a party back has its own horn; a claim and a taken nest have theirs.
+  { event: 'expedition_return', cues: ['expedition'], visual: 'data-expedition-result' },
+  { event: 'tile_claimed', cues: ['claim'], visual: 'data-state' },
+  { event: 'nest_raided', cues: ['conquest'], visual: 'data-tile-raid', samples: [{ x: 1, y: 1, victory: true }] },
   { event: 'exploration_return', cues: ['discovery'], visual: 'data-log-line' },
 ]);
 
@@ -150,7 +153,12 @@ export function bindSoundFeedback(bus: EventBus, audio: Audio, start: HatchCount
   });
   on('decision_spawned', cue('decision'));
   on('prestige_triggered', cue('prestige'));
-  on('expedition_return', cue('discovery'));
+  on('expedition_return', cue('expedition'));
+  on('tile_claimed', cue('claim'));
+  // A raid's win or loss already sounds through battle_completed; a nest taken adds the drums.
+  on('nest_raided', (p) => {
+    if (p.victory) audio.play('conquest');
+  });
   on('exploration_return', cue('discovery'));
   return () => {
     for (const u of unbinds.splice(0)) u();
