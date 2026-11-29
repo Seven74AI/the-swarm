@@ -148,9 +148,10 @@ for (const [name, policy] of POLICIES) describe(`every MVP phase goal is reachab
   };
 
   for (const phase of [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION] as const) {
-    // Story 9.18 stretched Combat over the first week, and Expansion spans weeks (Story 6.8): playing each to its goal
-    // takes seconds, more on a slow CI runner.
-    it(`${phase}: the goal is met within ${CEILING_FACTOR}× the GDD target, without prestige or a stalled day`, { timeout: 120_000 }, () => {
+    // Story 9.18 stretched Combat over the first week, and Expansion spans weeks (Story 6.8): the early phases
+    // finish in seconds, but Expansion simulates weeks and the max-army player took ~140s on CI (235s locally)
+    // before reaching its goal, so a 120s timeout flakes. Give it headroom.
+    it(`${phase}: the goal is met within ${CEILING_FACTOR}× the GDD target, without prestige or a stalled day`, { timeout: 600_000 }, () => {
       const entry = entryOf(phase);
       expect(entry.phase).toBe(phase);
       const r = runOf(phase);
