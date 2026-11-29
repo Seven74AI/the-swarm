@@ -20,7 +20,8 @@ export function LifetimeStats() {
     ['prestiges', 'PRESTIGES', formatFull(prestige.count)],
     ['time', 'TIME PLAYED', formatTime(stats.playTimeMs).toUpperCase()],
   ];
-  if (selectVictoryAchieved.value) rows.push(['victory', 'VICTORY', 'TRANSCENDED']);
+  // Story 6.9: the victory is winning the surface.
+  if (selectVictoryAchieved.value) rows.push(['victory', 'VICTORY', 'THE SURFACE WON']);
   return (
     <section class="log-section" data-log-section="stats" aria-labelledby="log-stats-heading">
       <h2 class="log-heading" id="log-stats-heading">

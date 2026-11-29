@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
 import { tapContinue } from './helpers/phase';
-import { goalTarget } from './helpers/guards';
+import { goalTarget, surfaceWonMap } from './helpers/guards';
 
 /**
  * E2E: Space Phase UI — Neon Theme, Spaceship & Exploration Panels.
- * Seeds a colony in EXPANSION phase on the verge of SPACE (workers≥80, food≥5000),
+ * Seeds a colony in EXPANSION phase on the verge of SPACE (its goal met: the surface won, Story 6.9),
  * waits for transition, and verifies the neon theme + new space panels.
  */
 
@@ -17,7 +17,7 @@ function makeSaveData(overrides?: Record<string, unknown>) {
     gameState: {
       phase: 'expansion',
       resources: {
-        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: goalTarget('expansion', 'food'),
+        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: 5000,
         nestCapacity: 100, wood: 500, stone: 500, nectar: 300,
         voidCrystals: 500, antimatter: 99, darkMatter: 49,
       },
@@ -30,7 +30,8 @@ function makeSaveData(overrides?: Record<string, unknown>) {
         walls: { level: 2 },
         warehouse: { level: 2 },
       },
-      territory: { ownedTiles: 10, bonuses: {} },
+      // Story 6.9: Expansion's goal holds the land and the rival queen's nest.
+      ...surfaceWonMap(),
       expeditions: [],
       upgrades: {},
       stats: { totalEggsLaid: 500, totalClicks: 800, playTimeMs: 0 },
@@ -207,7 +208,7 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
     await seedAndWaitForSpace(page, {
       spaceship: { level: 1, fuel: 80, maxFuel: 100 },
       resources: {
-        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: goalTarget('expansion', 'food'),
+        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: 5000,
         nestCapacity: 100, wood: 500, stone: 500, nectar: 300,
         voidCrystals: 200, antimatter: 50, darkMatter: 10,
       },
@@ -232,7 +233,7 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
   test('spaceship build button disabled without resources', async ({ page }) => {
     await seedAndWaitForSpace(page, {
       resources: {
-        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: goalTarget('expansion', 'food'),
+        eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: 5000,
         nestCapacity: 100, wood: 0, stone: 0, nectar: 0,
         voidCrystals: 0, antimatter: 0, darkMatter: 0,
       },

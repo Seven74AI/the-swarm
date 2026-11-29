@@ -51,9 +51,12 @@ const LEGACY: ReadonlyArray<[Transition, LegacyGuard]> = [
   ],
   [
     EXPANSION_TO_SPACE,
+    // Story 6.9: the surface won: tiles held, the workers, and the rival queen's nest taken.
     (s) =>
+      s.mapTiles.filter((t) => t.claimed).length >= targetOf(EXPANSION_TO_SPACE, 'tiles') &&
       s.resources.workers >= targetOf(EXPANSION_TO_SPACE, 'workers') &&
-      s.resources.food >= targetOf(EXPANSION_TO_SPACE, 'food'),
+      s.rivalNest !== null &&
+      s.mapTiles[s.rivalNest].claimed,
   ],
   [
     SPACE_TO_TRANSCENDENCE,
@@ -90,10 +93,15 @@ function stateFor(t: Transition): fc.Arbitrary<GameState> {
       voidCrystals: pick('voidCrystals', any),
       antimatter: pick('antimatter', any),
       darkMatter: pick('darkMatter', any),
+      // Story 6.9: tiles held (all but the corner), and whether the rival's corner is taken.
+      tiles: pick('tiles', any).map((n) => Math.min(n, BASE.mapTiles.length - 1)),
+      rival: fc.boolean(),
     })
     .map((r) => ({
       ...BASE,
       phase: t.from,
+      rivalNest: BASE.mapTiles.length - 1,
+      mapTiles: BASE.mapTiles.map((tile, i) => ({ ...tile, claimed: i === BASE.mapTiles.length - 1 ? r.rival : i < r.tiles })),
       battlesWon: r.battlesWon,
       workersAssigned: { ...BASE.workersAssigned, guard: r.guard },
       resources: {

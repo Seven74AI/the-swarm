@@ -95,24 +95,34 @@ export const COMBAT_TO_EXPANSION: Transition = transition({
   },
 });
 
+/** Tiles the colony holds: the claimed count (`territory.ownedTiles` is kept equal to it, Story 6.2). */
+const tilesHeld = (s: GameState): number => s.mapTiles.filter((t) => t.claimed).length;
+
+/** 1 once the rival queen's nest (Story 6.6) is taken, else 0. */
+const rivalTaken = (s: GameState): number => (s.rivalNest !== null && s.mapTiles[s.rivalNest]?.claimed ? 1 : 0);
+
 /**
- * EXPANSION → SPACE transition.
- * Fires when workers >= 5,000 AND food >= 5000 (Story 9.18; the food fits
- * under the limit, Story 9.15). The colony has grown large enough to reach
- * for the stars.
+ * EXPANSION → SPACE transition: winning the surface (Story 6.9, decision #65).
+ * Fires when the colony holds 24 of the map's 64 tiles, has 5,000 workers, and
+ * has taken the rival queen's nest (Story 6.6). Committing it is the victory:
+ * `victoryAchieved` is recorded and `victory` raised here (the ending plays,
+ * Story 6.10), and the colony goes on to Space.
  */
 export const EXPANSION_TO_SPACE: Transition = transition({
   from: Phase.EXPANSION,
   to: Phase.SPACE,
   conditions: [
+    { id: 'tiles', label: 'tiles held', one: 'tile held', current: tilesHeld, target: () => 24 },
     workers(5_000),
-    { id: 'food', label: 'food', current: (s) => s.resources.food, target: () => 5000 },
+    { id: 'rivalNest', label: "rival queen's nest taken", current: rivalTaken, target: () => 1 },
   ],
   onEnter: (state, eventBus) => {
+    const newState = { ...state, victoryAchieved: true };
+    eventBus.emit('victory', {});
     eventBus.emit('narrative', {
       message: colonyLine('enter_space'),
     });
-    return state;
+    return newState;
   },
 });
 
@@ -121,7 +131,7 @@ export const EXPANSION_TO_SPACE: Transition = transition({
  * Fires when voidCrystals >= 2000, antimatter >= 400, darkMatter >= 200.
  * Thresholds raised above capital ship build/upgrade costs so players
  * can build and upgrade ships before triggering victory.
- * The colony achieves cosmic transcendence — victory condition.
+ * The victory is recorded at Expansion's goal (Story 6.9), not here.
  */
 export const SPACE_TO_TRANSCENDENCE: Transition = transition({
   from: Phase.SPACE,
@@ -132,12 +142,10 @@ export const SPACE_TO_TRANSCENDENCE: Transition = transition({
     { id: 'darkMatter', label: 'dark matter', current: (s) => s.resources.darkMatter, target: () => 200 },
   ],
   onEnter: (state, eventBus) => {
-    const newState = { ...state, victoryAchieved: true };
-    eventBus.emit('victory', {});
     eventBus.emit('narrative', {
       message: colonyLine('enter_transcendence'),
     });
-    return newState;
+    return state;
   },
 });
 

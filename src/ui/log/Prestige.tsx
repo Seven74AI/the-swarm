@@ -1,4 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals-core';
+import type { ComponentChildren } from 'preact';
+import { Abbr } from '../primitives/Deco';
 import type { Actions } from '../../actions';
 import { PRESTIGE_UPGRADES, type PrestigeUpgrade } from '../../data/prestigeTree';
 import { HOUR_MS, PERCENT } from '../../data/constants';
@@ -32,7 +34,7 @@ import { HoldToConfirm, type ConfirmSettings } from '../primitives/HoldToConfirm
 const PER_LP_PERCENT = Math.round(progressionBalance.productionPerLegacyPoint * PERCENT);
 const PRESTIGE_TIP = `Legacy Prestige: Reset your colony to earn Legacy Points. Each Legacy Point ever earned gives +${PER_LP_PERCENT}% production, spent or not. Buildings, phases, and food produced determine your legacy.`;
 
-function Stat({ label, value, class: className }: { label: string; value: string; class?: string }) {
+function Stat({ label, value, class: className }: { label: string; value: ComponentChildren; class?: string }) {
   return (
     <div class={className ? `stat-row ${className}` : 'stat-row'}>
       <span class="stat-label">{label}</span>
@@ -147,7 +149,10 @@ function UpgradeCard({ upgrade, actions }: { upgrade: PrestigeUpgrade; actions: 
           <span class="prestige-tree-purchased-badge">Owned</span>
         ) : (
           <>
-            <span class="prestige-tree-card-cost">{`${upgrade.cost} LP`}</span>
+            {/* LP is read in full (UX-DR42); since Story 6.9 the tree shows in Space, after the victory. */}
+            <span class="prestige-tree-card-cost">
+              {upgrade.cost} <Abbr shown="LP" full="legacy points" />
+            </span>
             <button
               type="button"
               class="btn btn-sm btn-tree-purchase"

@@ -6,8 +6,9 @@ import { arbCommand, arbState, describeCmd, harness } from './helpers/randomPlay
 /**
  * Story 5.5 (FR31): the victory record changes nothing. Two colonies that
  * differ only in `victoryAchieved` stay identical (but for the record) through
- * any sequence of live ticks, actions and offline catch-ups. Reaching
- * Transcendence records the victory in both, after which they are equal.
+ * any sequence of live ticks, actions and offline catch-ups. Winning the
+ * surface (Expansion's goal, Story 6.9) records the victory in both, after
+ * which they are equal.
  */
 
 beforeEach(() => {

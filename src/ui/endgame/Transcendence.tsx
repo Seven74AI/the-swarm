@@ -1,14 +1,17 @@
-import { selectPrestige, selectVictoryAchieved } from '../../state/selectors';
+import { selectPhase, selectPrestige } from '../../state/selectors';
+import { Phase } from '../../phases/phases';
 import { formatFull } from '../../utils/format';
 
 /**
  * The Transcendence status on NEST (Phase 6; Preact since Story 1.36,
  * replacing the legacy TranscendencePanel): whether the swarm has
- * transcended, and the legacy stats. Epic 7 builds the real ending. The
+ * transcended (it has once it reaches Transcendence: the victory is won at
+ * Expansion's goal since Story 6.9), and the legacy stats. Epic 7 builds the
+ * real ending. The
  * `transcendence_panel` panel (`#transcendence-panel`) holds it.
  */
 export function Transcendence() {
-  const victory = selectVictoryAchieved.value;
+  const victory = selectPhase.value === Phase.TRANSCENDENCE;
   const { count, legacyPoints, totalFoodProduced } = selectPrestige.value;
   const stats: ReadonlyArray<readonly [string, string]> = [
     ['Prestige Count', String(count)],

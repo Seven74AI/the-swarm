@@ -1,4 +1,5 @@
 // @ts-nocheck — fast-check type inference weak with noImplicitAny
+import { surfaceWon } from './helpers/surface';
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { EventBus } from '../../src/engine/EventBus';
@@ -260,13 +261,15 @@ describe('Phase transitions — property-based (no dead ends)', () => {
   it('every transition guard is satisfiable — there exists a state that passes it', () => {
     for (const t of TRANSITIONS) {
       // For each transition, construct a state that satisfies the guard
-      const state = createInitialState();
+      // Story 6.9: Expansion's goal reads the map (tiles held, the rival queen's nest); start from a won surface.
+      const state = t.from === Phase.EXPANSION ? surfaceWon(createInitialState()) : createInitialState();
 
       // Each condition at its own target, read from transitions.ts (Story 9.9 retuned them).
       for (const c of t.conditions) {
         const target = c.target(state);
         if (c.id in state.resources) (state.resources as Record<string, number>)[c.id] = target;
         else if (c.id === 'guard') state.workersAssigned.guard = target;
+        else if (c.id === 'tiles' || c.id === 'rivalNest') continue;
         else (state as unknown as Record<string, number>)[c.id] = target;
       }
 
