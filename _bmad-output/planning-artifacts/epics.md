@@ -2468,18 +2468,19 @@ So that Space and Transcendence pace right and every check-in is worth opening.
 
 **Tuning record (Story 7.12, `pnpm sim` default schedule and length, seeds 1–4):**
 - **Values:**
-  - `SPACE_TO_TRANSCENDENCE` 2,000 / 400 / 200 → 3,200 / 640 / 320 (void crystals / antimatter / dark matter).
-  - Entropy's rise 0.00002 → 0.00000004 a dark matter a second.
+  - `SPACE_TO_TRANSCENDENCE` 2,000 / 400 / 200 → 4,000 / 800 / 400 (void crystals / antimatter / dark matter).
+  - Entropy's rise 0.00002 → 0.0000001 a dark matter a second.
   - Exploration trips: 1 h + 1 h a step → 3 h + 2 h a step.
-- **Space ends** before → after: days 61 / 56 / 57 / 52 → **72 / 67 / 72 / 66**. The window is days 57–77, target day 70; the before seeds 2 and 4 were FAST.
+  - Near the goal (the near-goal beat's 80 %), the next-action rule no longer suggests a critical-path item that spends a stock the goal counts. The last stretch is a save, so the reachability run never stalls a day.
+- **Space ends** before → after: days 61 / 56 / 57 / 52 → **66 / 61 / 66 / 61**. The window is days 57–77; the before seeds 2 and 4 were FAST.
 - **Endgame moments**, before → after:
-  - entropy above 75 % in 81 / 78 / 61 / 58 of the Space check-ins → **19 / 21 / 18 / 11** (target at least 1 and at most 33 %);
+  - entropy above 75 % in 81 / 78 / 61 / 58 of the Space check-ins → **23 / 20 / 18 / 14** (target at least 1 and at most 33 %);
   - longest stretch with no exploration out 1 / 1 / 1 / 2 → **1 / 1 / 1 / 1** (target ≤ 1);
   - the bounds now PASS on every seed.
-- **Held:** gates 1 and 2 PASS (1m 40s, day 7), and Expansion still ends on days 44 / 40 / 44 / 39.
+- **Held:** gates 1 and 2 PASS (1m 40s, day 7), Expansion still ends on days 44 / 40 / 44 / 39, and there are 0 pacing defects.
 - **Still missed, closest result kept:**
-  - The post-week check-in median: gate 3 is 32 / 40 / 25 / 45 s, and Space's own median is 1m / 50s / 1m / 55s (#570).
-  - The second run is at 61–90 % of the first (#596, FR52).
+  - The post-week check-in median: gate 3 is 30 / 35 / 20 / 45 s, and Space's own median is 55 / 50 / 55 / 50 s (#570).
+  - The second run is at 60–69 % of the first (#596, FR52).
 
 **Done when (Epic 7):** every Epic 7 story is closed; Phase 5 passes the depth-bar checklist; every STARS action works on a 360×640 touch viewport; reaching Transcendence plays its ending and offers prestige with its reward, never the victory again; a second run reaches the first's furthest phase in at most half the time; and the Story 7.12 sim run reaches Transcendence in weeks 9–11 (target week 10).
 

@@ -9,7 +9,7 @@
  */
 export const entropyBalance = {
   max: 100,
-  risePerDarkMatterPerSec: 0.00000004,
+  risePerDarkMatterPerSec: 0.0000001,
   /**
    * Each threshold reached cuts every production rate by its share (the
    * highest reached applies, live and offline alike, through

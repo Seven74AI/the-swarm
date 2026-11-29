@@ -12,6 +12,7 @@ import { applyChoice, canChoose, isEligible } from '../../src/systems/DecisionSy
 import { MVP_PHASES, NARRATIVE_BEATS, beatsFor } from '../../src/data/content/narrative';
 import { REVEAL_LINES } from '../../src/data/content/phaseReveal';
 import { getNextAction } from '../../src/systems/NextAction';
+import { SPACE_TO_TRANSCENDENCE } from '../../src/phases/transitions';
 
 const SPACE_EVENTS: readonly DecisionId[] = ['solar_flare', 'derelict_signal', 'rival_colony_ship'];
 const SPACE_KEYS = ['voidCrystals', 'antimatter', 'darkMatter'] as const;
@@ -106,7 +107,9 @@ describe('Space’s story (Story 7.6)', () => {
 describe('the next-action rule saves what Space’s goal counts (Story 7.6)', () => {
   it('off the critical path it never suggests an item that spends a space resource', () => {
     // Every building up to where the path is done, and plenty of each space resource.
-    const s = inSpace({ resources: { ...createInitialState().resources, voidCrystals: 1e5, antimatter: 1e5, darkMatter: 1e5 } });
+    // Half of each goal stock: enough to buy the path's buildings, short of the near-goal mark where the path saves (Story 7.12).
+    const half = Object.fromEntries(SPACE_TO_TRANSCENDENCE.conditions.map((c) => [c.id, Math.floor(c.target(createInitialState()) / 2)]));
+    const s = inSpace({ resources: { ...createInitialState().resources, ...half } });
     // The Cryo Vault, the one Space building off the path, is never what the rule suggests.
     let st = s;
     let suggested = 0;
@@ -120,5 +123,15 @@ describe('the next-action rule saves what Space’s goal counts (Story 7.6)', ()
       else break;
     }
     expect(suggested).toBeGreaterThan(0);
+  });
+});
+
+describe('near Space’s goal the critical path saves too (Story 7.12)', () => {
+  it('past the near-goal mark the rule suggests nothing that spends a space resource', () => {
+    const near = Object.fromEntries(SPACE_TO_TRANSCENDENCE.conditions.map((c) => [c.id, Math.floor(c.target(createInitialState()) * 0.9)]));
+    const s = inSpace({ resources: { ...createInitialState().resources, ...near } });
+    const n = getNextAction(s);
+    const spends = n.kind === 'act' && n.intent.action === 'buyBuilding';
+    expect(spends).toBe(false);
   });
 });

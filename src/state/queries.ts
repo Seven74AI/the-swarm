@@ -100,4 +100,4 @@ export { getReinforceCost } from '../systems/Reinforce';
 // BUILD's cards match the highlighted item by its key (Story 1.24).
 export { itemKey, itemPanel } from '../systems/NextAction';
 /** The phase goals (Story 1.18), read-only: the simulated player reads its goal here (Story 3.7). */
-export { conditionMet, goalFor, type GoalCondition } from '../phases/transitions';
+export { conditionMet, goalFor, goalPercent, type GoalCondition } from '../phases/transitions';
