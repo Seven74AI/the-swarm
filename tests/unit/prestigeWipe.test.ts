@@ -184,6 +184,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
           count: s.prestige.count + 1,
           legacyPoints: s.prestige.legacyPoints + award,
           lifetimeLpEarned: s.prestige.lifetimeLpEarned + award,
+          // Story 7.9: a prestige from Transcendence counts in the loop.
+          transcendences: (s.prestige.transcendences ?? 0) + (s.phase === 'transcendence' ? 1 : 0),
         });
         for (const k of KEPT.filter((k) => k !== 'prestige')) expect(out[k], String(k)).toEqual(s[k]);
       }),
