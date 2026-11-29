@@ -266,11 +266,11 @@ FR45: Epic 1 - Tab bar ≤ 5, primary action, hold-repeat, steppers
 FR46: Epic 1 - Decision sheet with paused timer
 FR47: Epic 1 - Desktop columns and keyboard shortcuts
 FR48: Epic 6 - Territory on mobile (Stories 6.2–6.6)
-FR49: Epic 7 - Ships and planets on mobile
-FR50: Epic 7 - Entropy tuning
-FR51: Epic 6 - Expansion ending and victory (Stories 6.9–6.11); Epic 7 - Transcendence as a prestige loop
-FR52: Epic 7 - Legacy balance for the second run (post-MVP)
-FR53: Epic 6 - Phase 4 depth and units (Stories 6.1, 6.2, 6.7, 6.8, 6.13); Epic 7 - Phase 5
+FR49: Epic 7 - Ships and planets on mobile (Stories 7.2, 7.3)
+FR50: Epic 7 - Entropy tuning (Story 7.4)
+FR51: Epic 6 - Expansion ending and victory (Stories 6.9–6.11); Epic 7 - Transcendence as a prestige loop (Stories 7.7–7.9)
+FR52: Epic 7 - Legacy balance for the second run (Story 7.10)
+FR53: Epic 6 - Phase 4 depth and units (Stories 6.1, 6.2, 6.7, 6.8, 6.13); Epic 7 - Phase 5 (Stories 7.1, 7.4–7.6, 7.12)
 FR54: Epic 9 - Session shape (sim schedule, Story 9.1; tuning, Story 9.9 and batch 2)
 FR55: Epic 9 - DIG (Story 9.2)
 FR56: Epic 9 - NEXT ROOM progress (Story 9.3)
@@ -322,8 +322,8 @@ Prestige wipes the run except LP, Legacy upgrades, lifetime stats and the victor
 Expansion is the main game (weeks 2–6), playable one-handed, meets the depth bar and ends in the victory (GDD decisions #64–#65). Stories 6.1–6.13, written by the run-all-stories session (decision #67).
 **FRs covered:** FR33 (win), FR48, FR51 (the ending), FR53 (Phase 4)
 
-### Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
-About 4 optional weeks after the victory; Transcendence (about week 10) is a replayable prestige loop (decision #66). Stories are written by the run-all-stories session (decision #67).
+### Epic 7: Endgame: Space and Transcendence
+Optional weeks after the victory: Space fills weeks 7–9, Transcendence is reached in weeks 9–11 (target week 10) and is a replayable prestige loop (decisions #64–#66). Stories 7.1–7.12, written by the run-all-stories session (decision #67); Epic 8's Phase 5–6 icons, palettes and sounds are folded in (Story 7.11).
 **FRs covered:** FR49, FR50, FR51 (Transcendence as a prestige loop), FR52, FR53 (Phase 5)
 
 ### Epic 8: Each phase looks and sounds like itself
@@ -2221,9 +2221,252 @@ Seed 3 never finished Expansion before: its land never reached the rival's corne
 
 **Done when (Epic 6):** every Epic 6 story is closed; Phase 4 passes the depth-bar checklist; every map action works on a 360×640 touch viewport; finishing Expansion always records the victory, plays the ending and offers prestige; and the Story 6.13 sim run ends Expansion in weeks 5–7 with every gate passing.
 
-## Epic 7: Endgame: Space and Transcendence (post-MVP, placeholder)
+## Epic 7: Endgame: Space and Transcendence
 
-Optional endgame for players who want more: about 4 weeks after the victory, with Transcendence (about week 10) as a replayable prestige loop (decision #66). Covers FR49, FR50, FR51, FR52, FR53 (Phase 5) and UX-DR45, UX-DR46. The run-all-stories session writes these stories once Epic 6's are filed (decision #67).
+Optional endgame for players who want more: Space fills weeks 7–9 after the victory, Transcendence is reached in weeks 9–11 (target week 10) and is a replayable prestige loop (decisions #64–#66). Epic 8's Phase 5–6 icons, palettes and sounds are folded in (Story 7.11). Covers FR49, FR50, FR51 (Transcendence as a prestige loop), FR52, FR53 (Phase 5), UX-DR45 (star map, entropy meter) and UX-DR46. Planned by the run-all-stories session (decision #67); its decisions are #88–#93 in the GDD decision log.
+
+### Story 7.1: The pacing report measures the endgame
+
+As the developer,
+I want `pnpm sim` to play Space and reach Transcendence, and to judge both against their weeks,
+So that every later Epic 7 story is measured.
+
+**Acceptance Criteria:**
+
+**Given** the simulated player in Space
+**When** it plays
+**Then** it launches explorations and probes through the same intents a player uses (a slot free and the ship built), runs the research chain and the converter through the next-action rule, and buys the ship's levels; the report prints explorations per day and the space resources by day
+
+**Given** `pacingTargets` (`src/data/balance/pacing.ts`, Story 6.1's Space row)
+**When** the report judges the endgame
+**Then** Space ends when Transcendence opens, on days 57–77 (target day 70, week 10: Space fills weeks 7–9 and Transcendence is reached in weeks 9–11, one moment, decision #88), with the post-week check-in target (median 90–120 s, a decision in every one); Transcendence keeps no finish window (it is a loop) and the report counts its prestiges; the targets are binding and never widened
+
+**Given** the report
+**When** it runs (seeds 1–4)
+**Then** it prints each endgame phase's verdict (ok, SLOW, FAST, or not reached) and its check-ins; gates 1 and 2 still pass (before and after verdicts in the PR)
+
+**Covers:** FR53 (Phase 5), FR65 · decision #88
+
+### Story 7.2: Ships and planets work as one fleet
+
+As a player in Space,
+I want ships, probes and explorations that go somewhere and come back,
+So that Space has its own loop of plans and results.
+
+**Acceptance Criteria:**
+
+**Given** the colony ship and the legacy fleet (`state.spaceships`, which no UI drives)
+**When** they are made one model (decision #89)
+**Then** the colony ship's levels are the fleet: scout ship, cruiser, capital ship are its levels' names, costs and capacities in `data/balance/space.ts` (moved out of `SpaceshipSystem.ts`), the legacy fleet's state and missions are removed by a numbered save migration (in-flight missions refunded as their loot), and no code ticks a fleet no UI shows
+
+**Given** an exploration to a planet
+**When** it is launched (`actions.explore(planet)`, `Result`; at most 3 out)
+**Then** it takes real time by the planet's distance and the ship's level (hours, `data/balance/space.ts`), resolves on its own keyed rolls for any step length, returns whole loot of the planet's resource, and shows a result sheet like an expedition's (UX-DR45); a probe (`actions.launchProbe`) ticks and resolves too and returns its scout (today nothing resolves a probe: fixed here)
+
+**Given** the first ship
+**When** a player reaches Space
+**Then** it is affordable from what Expansion produced (void crystals from the 10% expedition drops and the converter, FR49's bootstrap), checked by the no-catch-22 test
+
+**Covers:** FR49 · UX-DR45 · Pillar 2
+
+### Story 7.3: FRONT → STARS works one-handed
+
+As a player on a phone,
+I want the star map to be planets I tap to look at, with the actions in a sheet,
+So that Space plays like the map does.
+
+**Acceptance Criteria:**
+
+**Given** FRONT → STARS in Space
+**When** it renders
+**Then** it is a Preact view (ADR 0004) reading only `select*` selectors, replacing the vanilla `SpaceshipPanel`, `ExplorationPanel`, `CosmicPanel` and `StarmapPanel` (the arch test's `LEGACY_PANELS` list shrinks to empty, `refusal.ts` moves with them); each planet is a button named by its name, type and state (unknown, discovered, explored), drawn with code-drawn glyphs
+
+**Given** a tap on a planet
+**When** it lands
+**Then** it selects the planet and opens a peek sheet with its type, yields, risk and the actions available for it, listed from a table like MAP's `TILE_ACTIONS` (EXPLORE and PROBE, Story 7.2's actions), each with its price or reason; a tap never commits; the ship and its next level are one card above the map
+
+**Given** a 360×640 touch viewport and 320 px
+**When** the view is checked
+**Then** no horizontal page scroll, 44 px targets, every planet reachable, axe and the spoken-tree check pass
+
+**Covers:** FR49 · UX-DR45 (star map, planet peek sheets) · ADR 0004
+
+### Story 7.4: Entropy is a real trade-off
+
+As a player holding dark matter,
+I want entropy to cost me something I can see and act on,
+So that dark matter is a choice, not a free stock.
+
+**Acceptance Criteria:**
+
+**Given** entropy (0–100, raised by the dark matter held)
+**When** it rises
+**Then** its unit is per second (FR53: `data/balance/entropy.ts`), and its thresholds erode production through the same rates live and offline (today they are descriptions only): each threshold's cut is data, applied in `computeResourceRates`, never below a floor
+
+**Given** the dampener
+**When** BUILD shows it in Space
+**Then** it is a card with its price and its effect (`actions.buildDampener`, `Result`), each level slowing entropy's rise
+
+**Given** NEST and the strip in Space
+**When** entropy is above 0
+**Then** an entropy meter shows it (`selectEntropyMeter`), in `warn` above 75% (UX-DR45), with its effect on the resource sheet's lines; the prestige bonus (entropy at 100) is kept and named on the prestige card
+
+**Covers:** FR50, FR53 (units) · UX-DR45 (entropy meter) · Pillar 4
+
+### Story 7.5: Space has its own buildings
+
+As a player in Space,
+I want purchasables that spend the space resources,
+So that every Space check-in has a choice worth making.
+
+**Acceptance Criteria:**
+
+**Given** BUILD in Space
+**When** it renders
+**Then** at least four Space purchasables compete for void crystals, antimatter and dark matter (data in `data/balance/` and `data/content/`): an **Observatory** (shortens explorations), a **Refinery** (raises the converter's runs), a **Shield Array** (cuts exploration risk), a **Cryo Vault** (keeps more of the space resources across prestige, within FR30's carry rule); none strictly dominant
+
+**Given** the depth bar
+**When** it judges Space
+**Then** Space's own currencies are void crystals, antimatter and dark matter (decision #90: the space drops first appear in Expansion, so the first-produced rule would count none), counted over the purchasables that open in Space; every price is payable from what Space produces before its guard (no-catch-22)
+
+**Given** the critical path and the simulated player
+**When** Space's row is rewritten
+**Then** the next-action rule suggests them in an order that serves the goal, and the sim buys them through the same intent (verdicts before and after)
+
+**Covers:** FR53 (Phase 5 depth), FR7 · Pillar 4
+
+### Story 7.6: Space has its own decisions and its story
+
+As a player in the endgame,
+I want events and beats of Space's own,
+So that the stars tell a story too.
+
+**Acceptance Criteria:**
+
+**Given** decision events
+**When** Space is open
+**Then** at least three new events fire only in Space (a **solar flare** over an exploration, a **derelict signal**, a **rival colony ship**), each with a cost on every choice and the same timer and offline rules as every event; Scout Report stays the Expansion and Space event
+
+**Given** the beat phases (`MVP_PHASES`, the depth bar's and reachability's lists)
+**When** they widen to Space
+**Then** Space has an entry and a near-goal beat, the phase reveal reads its entry beat, the depth bar passes for Space (3 unique events, 4 purchasables from Story 7.5, both beats, the goal readout) and the reachability test reaches Transcendence from Space without prestige or a stalled day
+
+**Covers:** FR53 (Phase 5 depth), FR19 · Pillar 2
+
+### Story 7.7: Transcendence's goal is on NEST
+
+As a player in Space,
+I want to see what Transcendence needs and press for it,
+So that the endgame has a clear finish too.
+
+**Acceptance Criteria:**
+
+**Given** `SPACE_TO_TRANSCENDENCE` (`transitions.ts`, the only guard source)
+**When** its values are revisited
+**Then** its conditions stay the space resources (void crystals, antimatter, dark matter) with values set by Story 7.12, a test asserts the guard is unmet with any one missing, and it records no victory (Story 6.9)
+
+**Given** NEST in Space
+**When** the goal is near
+**Then** the goal meter is the final goal meter (UX-DR46): one row per condition, and once met the primary reads `> TRANSCEND` (the CONTINUE of this phase), taking the player into Transcendence
+
+**Covers:** FR51 · UX-DR46
+
+### Story 7.8: The Transcendence ending
+
+As a player who reaches Transcendence,
+I want a short ending of its own,
+So that the endgame closes as the main game did.
+
+**Acceptance Criteria:**
+
+**Given** the commit into Transcendence
+**When** it lands
+**Then** an overlay of its own kind plays (the overlay layer, ADR 0014): the colony breaks into characters and scatters, then `THE SWARM IS EVERYWHERE NOW.`; it is skippable after its first line, a still frame under reduced motion, holds every sheet and decision, and passes axe and the spoken-tree check; it never replays the Expansion victory and never sets `victoryAchieved`
+
+**Given** the overlay closes
+**When** it ends
+**Then** LOG → LEGACY opens with prestige offered (decision #66); after a prestige from Transcendence the new run opens on `A QUEEN, AGAIN.` with no cinematic
+
+**Covers:** FR51 · UX-DR46
+
+### Story 7.9: Transcendence is a prestige loop
+
+As a player who keeps coming back,
+I want every Transcendence to give the next run something,
+So that the endgame is worth replaying.
+
+**Acceptance Criteria:**
+
+**Given** a prestige from Transcendence
+**When** it happens
+**Then** it gives an endgame reward on top of the LP (decision #91: a `transcendences` count in the prestige record, each adding a share to the LP of every later prestige), shown on the prestige card before the press; a numbered save migration adds the count at 0
+
+**Given** the reward
+**When** it applies
+**Then** it skips, unlocks or shortcuts nothing (the GDD's prestige rule), it never reads the victory record, and a property test shows the LP awarded never falls as the count rises
+
+**Covers:** FR51 (Transcendence as a prestige loop), FR28 · decision #91
+
+### Story 7.10: The second run is faster
+
+As a player starting again,
+I want the Legacy tree to make the next run quicker,
+So that prestige feels like progress.
+
+**Acceptance Criteria:**
+
+**Given** the simulated player
+**When** it prestiges at the end of a run and spends its LP on the Legacy tree (a prestige policy, through the same intents)
+**Then** `pnpm sim` reports each run's time to the first run's furthest phase
+
+**Given** FR52
+**When** the Legacy tree's values are balanced (`data/prestigeTree.ts`, costs and effects)
+**Then** a second run reaches the first run's furthest phase in at most 50% of the first run's time on seeds 1–4, and gates 1 and 2 for a first run still pass (before and after verdicts in the PR)
+
+**Covers:** FR52 · Pillar 1
+
+### Story 7.11: Space and Transcendence look and sound like themselves
+
+As a player arriving in the stars,
+I want their icons, palettes and sounds to feel new,
+So that the reveal is a reward (Pillar 2).
+
+**Acceptance Criteria:**
+
+**Given** Epic 8's Phase 5–6 assets
+**When** they are added
+**Then** every Space building, ship level and planet type has a line glyph (ADR 0042, code-drawn), STARS, its peeks, the entropy meter and the Transcendence ending use their phase palettes (ADR 0043), and the glyph count test covers them
+
+**Given** the sounds (ADR 0044)
+**When** the endgame's moments happen
+**Then** an exploration's return, a probe's return, entropy crossing 75% and the transcendence each have a synthesized cue in the game-feel table, within the rate limits and the mute rules
+
+**Covers:** FR43 (Phases 5–6), FR42 · Epic 8 (Phases 5–6)
+
+### Story 7.12: Tune the endgame to weeks 7–11
+
+As the developer,
+I want the endgame's values tuned together against its weeks,
+So that Space and Transcendence pace right and every check-in is worth opening.
+
+**Acceptance Criteria:**
+
+**Given** the Space values in `data/balance/` (ship costs, exploration times, converter rates, entropy, building costs, event rates) and `SPACE_TO_TRANSCENDENCE`'s targets
+**When** the agent tunes them against `pnpm sim` (default schedule and length, seeds 1–4)
+**Then** Space ends and Transcendence is reached on days 57–77 (target day 70), every check-in in both offers a decision and none is idle, and the median check-in after day 7 is 90–120 s
+**And** gates 1 and 2, the first-week bounds and Expansion's days 29–49 still pass
+
+**Given** the endgame's critical moments
+**When** the report judges them
+**Then** each has a lower and an upper bound in `pacingTargets`: entropy above 75% in at least one Space check-in and at most a share, and no stretch with every exploration slot idle longer than one check-in
+
+**Given** a window that can't be met by values alone
+**When** the agent tunes
+**Then** it may add Space purchasables or recurring decision events (decision #31), each listed in the PR with its pillar; if a window still can't be met, it keeps the closest result and files a `needs-triage` issue with the verdicts (never widening a window); the story file records the before and after report
+
+**Covers:** FR53, FR65 · #570 (measured)
+
+**Done when (Epic 7):** every Epic 7 story is closed; Phase 5 passes the depth-bar checklist; every STARS action works on a 360×640 touch viewport; reaching Transcendence plays its ending and offers prestige with its reward, never the victory again; a second run reaches the first's furthest phase in at most half the time; and the Story 7.12 sim run reaches Transcendence in weeks 9–11 (target week 10).
 
 ## Epic 8: Each phase looks and sounds like itself
 
