@@ -56,7 +56,8 @@ export function textScale(): number {
   return Number.isFinite(px) && px > 0 ? px / 16 : 1;
 }
 
-function useLargeText(): boolean {
+/** True while the text is large enough that the strip narrows (also read by the entropy line, Story 7.4). */
+export function useLargeText(): boolean {
   const [large, setLarge] = useState(() => textScale() > LARGE_TEXT_SCALE);
   useEffect(() => {
     const check = () => setLarge(textScale() > LARGE_TEXT_SCALE);

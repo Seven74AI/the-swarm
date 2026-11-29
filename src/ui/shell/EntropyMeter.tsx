@@ -2,16 +2,29 @@ import { selectEntropyView } from '../../state/selectors';
 import { Meter } from '../primitives/Meter';
 import { Sep } from '../primitives/Deco';
 import './entropy.css';
+import { gridClass, useGridCols } from '../primitives/charGrid';
+import { useLargeText } from './ResourceStrip';
 
 /**
  * The entropy meter (Story 7.4, UX-DR45): shown from Space on once entropy is
- * above 0, on NEST and under the strip. It reads `warn` above 75 % and says
- * how much production entropy cuts. Hooks: `[data-entropy-meter][data-warn]`,
+ * above 0: the meter on NEST, saying how much production entropy cuts, and
+ * one short line under the strip. Both read `warn` above 75 %. Hooks: `[data-entropy-meter][data-warn]`,
  * `[data-entropy-cut]`.
  */
 export function EntropyMeter({ where }: { where: 'strip' | 'nest' }) {
   const e = selectEntropyView.value;
+  const large = useLargeText();
+  const narrow = gridClass(useGridCols()) === 'narrow';
   if (!e.shown) return null;
+  // The strip has room for one short line, and none when it narrows (large text or a narrow grid, as the strip's own cells
+  // do): the percent and the warn. NEST has the meter, and the resource sheet the line, in every layout.
+  if (where === 'strip' && (large || narrow)) return null;
+  if (where === 'strip')
+    return (
+      <p class="entropy-meter entropy-meter--strip" data-entropy-meter="strip" data-warn={e.warn ? '' : undefined}>
+        <span class="entropy-meter__label">ENTROPY {e.percent}%</span>
+      </p>
+    );
   return (
     <div class="entropy-meter" data-entropy-meter={where} data-warn={e.warn ? '' : undefined}>
       <span class="entropy-meter__label">ENTROPY</span>

@@ -17,3 +17,7 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.entropy-meter--strip {
+  margin: 0;
+}

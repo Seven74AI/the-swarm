@@ -35,7 +35,7 @@ describe('the entropy meter', () => {
 
   it('shows the percent as a named progressbar, warns only above 75 % and names the cut', () => {
     gameState.value = at(entropyBalance.warnAbove);
-    let c = render(<EntropyMeter where="strip" />).container;
+    let c = render(<EntropyMeter where="nest" />).container;
     const bar = c.querySelector('[role="progressbar"]')!;
     expect(bar.getAttribute('aria-label')).toBe('Entropy');
     expect(bar.getAttribute('aria-valuenow')).toBe(String(entropyBalance.warnAbove));
@@ -43,8 +43,17 @@ describe('the entropy meter', () => {
     expect(c.querySelector('[data-entropy-cut]')!.textContent).toMatch(/PRODUCTION −\d+%/);
     cleanup();
     gameState.value = at(entropyBalance.warnAbove + 1);
-    c = render(<EntropyMeter where="strip" />).container;
+    c = render(<EntropyMeter where="nest" />).container;
     expect(c.querySelector('[data-entropy-meter]')!.hasAttribute('data-warn')).toBe(true);
+  });
+
+  it('under the strip it is one short line with the percent and the warn', () => {
+    gameState.value = at(entropyBalance.warnAbove + 1);
+    const c = render(<EntropyMeter where="strip" />).container;
+    const line = c.querySelector('[data-entropy-meter="strip"]')!;
+    expect(line.textContent).toBe(`ENTROPY ${entropyBalance.warnAbove + 1}%`);
+    expect(line.hasAttribute('data-warn')).toBe(true);
+    expect(line.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it('the resource sheet line says what it does to every production rate', () => {
