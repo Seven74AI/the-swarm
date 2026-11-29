@@ -51,7 +51,10 @@ export function distanceToLand(s: GameState, index: number): number {
 export function expeditionDurationMs(s: GameState, index: number): number {
   // The Trail Network (Story 6.7) cuts every trip's time by a share.
   const cut = getEffects('trail_network', s.buildings.trail_network?.level ?? 0).expeditionTimeCut ?? 0;
-  return Math.floor((E.baseMs + E.perTileMs * distanceToLand(s, index)) * (1 - cut));
+  // Story 11.6: deep hidden ground takes longer, by its ring's depth (never the rival trail's).
+  const t = s.mapTiles[index];
+  const deep = t && !t.discovered ? territoryBalance.survey.perDepthMs * (shownDepth(s, index) - 1) : 0;
+  return Math.floor((E.baseMs + E.perTileMs * distanceToLand(s, index) + deep) * (1 - cut));
 }
 
 /** The chance the party is lost: the terrain's (hidden: its own), cut by warriors and Walls, within the floor and the ceiling. */

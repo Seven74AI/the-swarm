@@ -17,7 +17,8 @@ import { nestEnemy, raidableNests } from '../systems/Raids';
 import { recruitmentBalance } from '../data/balance/recruitment';
 import { simBalance } from '../data/balance/sim';
 import { conditionMet, goalFor } from '../state/queries';
-import { getNextAction, isCapacityCritical, isFoodCritical, type ActionIntent } from '../systems/NextAction';
+import type { BuildingType } from '../systems/BuildingSystem';
+import { getNextAction, isCapacityCritical, isFoodCritical, itemPrice, type ActionIntent } from '../systems/NextAction';
 import { freeWorkers, getReallocation, moveWorkers, netFoodPerSec, roleCount, type MoveSource } from '../systems/Workforce';
 import { getEnemyDef, scaleEnemy, type EnemyDef } from '../systems/EnemySystem';
 import { assessMatchup } from '../systems/CombatRounds';
@@ -516,6 +517,22 @@ function roomJobMoves(s: GameState): SimMove[] {
   return [{ kind: 'setRoomJob', from: 'plain', to: 'gallery' }];
 }
 
+/**
+ * Story 11.6: a building paid in a stock the phase goal counts (Space's space
+ * resources) waits until the player holds twice its price, so one check-in
+ * never sinks the goal it is saving for (as the claim reserve, #98). Player
+ * behaviour, not balance: every other suggestion goes through as it is.
+ */
+export function keepsGoalReserve(s: GameState, intent: ActionIntent): boolean {
+  if (intent.action !== 'buyBuilding' || s.phase !== Phase.SPACE) return true;
+  const goal = goalFor(s.phase);
+  const counted = new Set((goal?.conditions ?? []).map((c) => c.id).filter((id) => id in s.resources));
+  if (counted.size === 0) return true;
+  const price = itemPrice(s, { kind: 'building', id: intent.id as BuildingType });
+  const held = s.resources as unknown as Record<string, number>;
+  return Object.entries(price).every(([k, v]) => !counted.has(k) || (held[k] ?? 0) >= simBalance.spaceGoalReserveTimes * (v ?? 0));
+}
+
 /** Every move but Combat's: the same for each player below, so they differ only in how they fight. */
 function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   const moves: SimMove[] = [...layAutomation(s), ...roomJobMoves(s)];
@@ -537,7 +554,7 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   else if (turn.taps > 0 && needsRoom(s) && !s.dig.auto) moves.push({ kind: 'dig', presses: turn.taps });
   else if (turn.taps > 0 && needsWorkers(s)) moves.push({ kind: 'layEgg', taps: turn.taps });
   const next = getNextAction(s);
-  if (next.kind === 'act') moves.push({ kind: 'intent', intent: next.intent });
+  if (next.kind === 'act' && keepsGoalReserve(s, next.intent)) moves.push({ kind: 'intent', intent: next.intent });
   const realloc = getReallocation(s);
   if (realloc) moves.push({ kind: 'moveWorkers', from: realloc.from, to: realloc.to, count: realloc.count });
   moves.push(...goalRoleMoves(s));

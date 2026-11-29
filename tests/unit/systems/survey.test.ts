@@ -128,11 +128,10 @@ describe('a trip to hidden ground (Story 11.2)', () => {
     expect(lost.mapTiles[FAR].discovered).toBe(false);
   });
 
-  it('a near tile (depth 1) is revealed by one good trip', () => {
-    const s = colony();
-    const near = [...Array(64).keys()].find((i) => !s.mapTiles[i].discovered && surveyDepth(s, i) === 1)!;
-    expect(near).toBeDefined();
-    expect(trip(s, near, SUCCESS).mapTiles[near].discovered).toBe(true);
+  it('a tile one point short of its depth is revealed by the next good trip', () => {
+    const base = colony();
+    const s = { ...base, mapTiles: base.mapTiles.map((t, i) => (i === FAR ? { ...t, surveyed: surveyDepth(base, FAR) - 1 } : t)) };
+    expect(trip(s, FAR, SUCCESS).mapTiles[FAR].discovered).toBe(true);
   });
 
   it('a tile already seen needs nothing more: no point, nothing revealed', () => {

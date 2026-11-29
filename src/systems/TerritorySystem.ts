@@ -1,3 +1,4 @@
+import { surveyDepth } from './ExpeditionSystem';
 import { hasPurchased } from './PrestigeBonusSystem';
 import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 import { TileType, type GameState, type Tile } from '../state/GameState';
@@ -37,11 +38,25 @@ function neighbours(x: number, y: number): number[] {
   return out;
 }
 
-/** The map with `index` claimed and its neighbours revealed. */
-export function claimAt(tiles: readonly Tile[], index: number): Tile[] {
+/**
+ * The map with `index` claimed and its neighbours revealed. With `depthOf`
+ * (a tile's survey depth, Story 11.6), a neighbour deeper than
+ * `survey.claimRevealsUpTo` gains one survey point instead, and comes out of
+ * the fog only once its points reach its depth. Home's first ring (`settleHome`)
+ * passes none, so it is all revealed.
+ */
+export function claimAt(tiles: readonly Tile[], index: number, depthOf?: (i: number) => number): Tile[] {
   const next = [...tiles];
   next[index] = { ...next[index], claimed: true, discovered: true };
-  for (const n of neighbours(next[index].x, next[index].y)) if (!next[n].discovered) next[n] = { ...next[n], discovered: true };
+  for (const n of neighbours(next[index].x, next[index].y)) {
+    if (next[n].discovered) continue;
+    const depth = depthOf ? depthOf(n) : 0;
+    if (!depthOf || depth <= territoryBalance.survey.claimRevealsUpTo) next[n] = { ...next[n], discovered: true };
+    else {
+      const points = Math.min(depth, (next[n].surveyed ?? 0) + 1);
+      next[n] = points >= depth ? { ...next[n], surveyed: points, discovered: true } : { ...next[n], surveyed: points };
+    }
+  }
   return next;
 }
 
@@ -90,7 +105,7 @@ export function claimRefusal(s: GameState, x: number, y: number): ClaimRefusal |
 export function claim(s: GameState, x: number, y: number): GameState {
   if (claimRefusal(s, x, y) !== null) return s;
   const cost = getClaimCost(s);
-  const tiles = claimAt(s.mapTiles, y * GRID + x);
+  const tiles = claimAt(s.mapTiles, y * GRID + x, (i) => surveyDepth(s, i));
   return {
     ...s,
     mapTiles: tiles,
