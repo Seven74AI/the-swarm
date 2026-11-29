@@ -1,4 +1,5 @@
-import { goalFor } from '../state/queries';
+import { goalFor, goalPercent } from '../state/queries';
+import { narrativeBalance } from '../data/balance/narrative';
 import type { GameState, ResearchProjectId } from '../state/GameState';
 import { Phase, PHASE_ORDER } from '../phases/phases';
 import { CRITICAL_PATH, type ItemRef } from '../data/content/criticalPath';
@@ -536,12 +537,15 @@ export function getNextAction(state: GameState): NextAction {
   // With the nest full, eggs and larvae have nowhere to go: skip what only adds them (#495).
   const full = isCapacityCritical(state);
   const useful = (ref: ItemRef) => !full || !isBroodOnly(state, ref);
-  const path = (CRITICAL_PATH[state.phase as Phase] ?? []).find((ref) => useful(ref) && isItemAffordable(state, ref));
-  if (path) return suggestItem(state, path, 'critical_path');
   // Story 7.6: off the critical path, never spend a stock the phase goal counts (Space's goal is the space
-  // resources held): the fallback would otherwise eat the goal it is meant to serve.
+  // resources held): the fallback would otherwise eat the goal it is meant to serve. Story 7.12: once the goal is
+  // near (the near-goal beat's mark), the path saves too, so the last stretch is a save, not a spend.
   const saved = goalStocks(state);
   const spendsGoal = (ref: ItemRef) => Object.keys(itemPrice(state, ref)).some((k) => saved.has(k));
+  const goal = goalFor(state.phase);
+  const saving = goal !== null && saved.size > 0 && goalPercent(goal, state) >= narrativeBalance.nearGoalPercent;
+  const path = (CRITICAL_PATH[state.phase as Phase] ?? []).find((ref) => useful(ref) && isItemAffordable(state, ref) && !(saving && spendsGoal(ref)));
+  if (path) return suggestItem(state, path, 'critical_path');
   const any = listItems().find((ref) => useful(ref) && isItemAffordable(state, ref) && !spendsGoal(ref));
   if (any) return suggestItem(state, any, 'affordable');
   const next = nextAffordable(state, full ? useful : undefined);

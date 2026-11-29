@@ -77,7 +77,7 @@ describe('maxArmyPolicy (Story 4.4)', () => {
 
 describe('foodCriticalInCombat', () => {
   const rec = (index: number, foodCritical: boolean, phase: string = Phase.COMBAT): CheckInRecord => ({
-    index, startMs: 0, activeMs: 0, phase, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical, capacityCritical: false, starving: false, starvedTotal: 0, startCrowded: false, startAtFloor: false, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0,
+    index, startMs: 0, activeMs: 0, phase, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical, capacityCritical: false, starving: false, starvedTotal: 0, startCrowded: false, startAtFloor: false, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, entropyAtStart: 0, explorationsOut: 0,
   });
 
   it('counts the Combat check-ins a run arrived at food-critical, and no other phase', () => {

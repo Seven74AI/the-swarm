@@ -137,9 +137,9 @@ export const SPACE_TO_TRANSCENDENCE: Transition = transition({
   from: Phase.SPACE,
   to: Phase.TRANSCENDENCE,
   conditions: [
-    { id: 'voidCrystals', label: 'void crystals', current: (s) => s.resources.voidCrystals, target: () => 2000 },
-    { id: 'antimatter', label: 'antimatter', current: (s) => s.resources.antimatter, target: () => 400 },
-    { id: 'darkMatter', label: 'dark matter', current: (s) => s.resources.darkMatter, target: () => 200 },
+    { id: 'voidCrystals', label: 'void crystals', current: (s) => s.resources.voidCrystals, target: () => 4000 },
+    { id: 'antimatter', label: 'antimatter', current: (s) => s.resources.antimatter, target: () => 800 },
+    { id: 'darkMatter', label: 'dark matter', current: (s) => s.resources.darkMatter, target: () => 400 },
   ],
   onEnter: (state, eventBus) => {
     eventBus.emit('narrative', {

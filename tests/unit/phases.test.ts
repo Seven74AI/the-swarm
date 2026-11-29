@@ -266,37 +266,24 @@ describe('Transition SPACE → TRANSCENDENCE', () => {
     expect(SPACE_TO_TRANSCENDENCE.to).toBe(Phase.TRANSCENDENCE);
   });
 
-  it('guard returns true when voidCrystals >= 2000, antimatter >= 400, darkMatter >= 200', () => {
+  // Story 7.12 tunes the values, so the guard is checked against its own targets, never restated here.
+  const atTargets = (short?: string) => {
     const state = createInitialState();
-    state.resources.voidCrystals = 2000;
-    state.resources.antimatter = 400;
-    state.resources.darkMatter = 200;
-    expect(SPACE_TO_TRANSCENDENCE.guard(state)).toBe(true);
+    for (const c of SPACE_TO_TRANSCENDENCE.conditions) {
+      state.resources[c.id as 'voidCrystals' | 'antimatter' | 'darkMatter'] = c.target(state) - (c.id === short ? 1 : 0);
+    }
+    return state;
+  };
+
+  it('guard returns true with every space resource at its target', () => {
+    expect(SPACE_TO_TRANSCENDENCE.guard(atTargets())).toBe(true);
   });
 
-  it('guard returns false when voidCrystals < 2000', () => {
-    const state = createInitialState();
-    state.resources.voidCrystals = 1999;
-    state.resources.antimatter = 400;
-    state.resources.darkMatter = 200;
-    expect(SPACE_TO_TRANSCENDENCE.guard(state)).toBe(false);
-  });
-
-  it('guard returns false when antimatter < 400', () => {
-    const state = createInitialState();
-    state.resources.voidCrystals = 2000;
-    state.resources.antimatter = 399;
-    state.resources.darkMatter = 200;
-    expect(SPACE_TO_TRANSCENDENCE.guard(state)).toBe(false);
-  });
-
-  it('guard returns false when darkMatter < 200', () => {
-    const state = createInitialState();
-    state.resources.voidCrystals = 2000;
-    state.resources.antimatter = 400;
-    state.resources.darkMatter = 199;
-    expect(SPACE_TO_TRANSCENDENCE.guard(state)).toBe(false);
-  });
+  for (const short of ['voidCrystals', 'antimatter', 'darkMatter']) {
+    it(`guard returns false with ${short} one short`, () => {
+      expect(SPACE_TO_TRANSCENDENCE.guard(atTargets(short))).toBe(false);
+    });
+  }
 
   it('guard returns false when all resources insufficient', () => {
     const state = createInitialState();

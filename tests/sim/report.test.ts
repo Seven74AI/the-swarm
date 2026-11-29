@@ -47,7 +47,7 @@ afterEach(() => {
 const MIN = 60_000;
 
 function checkIn(index: number, over: Partial<CheckInRecord> = {}): CheckInRecord {
-  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, ...over };
+  return { index, startMs: index * HOUR_MS, activeMs: 5 * MIN, phase: Phase.COLONY, decisionsAvailable: 0, waitMs: 0, actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {}, foodCritical: false, capacityCritical: false, startCrowded: false, startAtFloor: false, starving: false, starvedTotal: 0, foodLostAtLimit: 0, finds: 0, intruders: 0, intruderHarm: 0, tilesOwned: 0, tilesSeen: 0, expeditionsOut: 0, hiddenAtStart: 0, explorationsStarted: 0, probesStarted: 0, space: { voidCrystals: 0, antimatter: 0, darkMatter: 0 }, prestiges: 0, entropyAtStart: 0, explorationsOut: 0, ...over };
 }
 
 function egg(activeMs: number, phase: Phase, laid: number, tapped: number): EggSample {
@@ -763,5 +763,25 @@ describe('the endgame lines (Story 7.1)', () => {
       expect(c.explorationsStarted).toBeGreaterThanOrEqual(0);
       expect(c.probesStarted).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe('endgameMoments (Story 7.12)', () => {
+  it('counts the Space check-ins that started with entropy above 75 %, and the longest run with every exploration slot idle', async () => {
+    const { endgameMoments } = await import('../../src/sim/report');
+    const b = pacingTargets.endgameMoments;
+    const sp = (i: number, over: Partial<CheckInRecord>) => checkIn(i, { phase: Phase.SPACE, ...over });
+    const run = [
+      sp(0, { entropyAtStart: 80, explorationsOut: 0 }),
+      sp(1, { entropyAtStart: 10, explorationsOut: 0 }),
+      sp(2, { entropyAtStart: 76, explorationsOut: 2 }),
+      sp(3, { entropyAtStart: 20, explorationsOut: 0 }),
+      checkIn(4, { entropyAtStart: 99, explorationsOut: 0 }),
+    ];
+    const m = endgameMoments(run, b);
+    expect(m.entropyWarn).toBe(2);
+    expect(m.checkIns).toBe(4);
+    expect(m.longestIdleStretch).toBe(2);
+    expect(['pass', 'fail']).toContain(m.verdict);
   });
 });

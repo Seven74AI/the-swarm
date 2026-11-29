@@ -9,6 +9,7 @@ import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, prestigePolicy, type PlayerPolicy, type SimRhythm } from './policy';
 import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
+import { entropyBalance } from '../data/balance/entropy';
 import { isPrestigeAvailable, prestige } from '../systems/PrestigeSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
 import { BUILDING_UNLOCK_PHASE } from '../data/content/buildings';
@@ -540,6 +541,8 @@ export interface PacingReport {
   readonly tiles: readonly { readonly day: number; readonly tiles: number }[];
   /** Expeditions sent and tiles seen, per day (Story 6.5). */
   readonly expeditions: readonly { readonly day: number; readonly sent: number; readonly seen: number }[];
+  /** Space's critical moments (Story 7.12). */
+  readonly endgame: EndgameMoments;
   /** Explorations and probes launched per day (Story 7.1). */
   readonly launches: readonly { readonly day: number; readonly explorations: number; readonly probes: number }[];
   /** The space resources held at the end of each day from Space on (Story 7.1). */
@@ -712,6 +715,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     intruders: intrudersPerDay(probes.checkIns),
     tiles: tilesPerDay(probes.checkIns),
     expeditions: expeditionsPerDay(probes.checkIns),
+    endgame: endgameMoments(probes.checkIns, targets.endgameMoments),
     launches: launchesPerDay(probes.checkIns),
     spaceStock: spaceResourcesPerDay(probes.checkIns),
     transcendencePrestiges: transcendencePrestiges(probes.checkIns),
@@ -775,6 +779,29 @@ export function judgeRuns(furthest: string, firstMs: number, secondMs: number | 
 export function formatSecondRun(r: SecondRun, maxSharePercent: number): string {
   const second = r.secondMs === null ? 'never got back there' : `got back there ${span(r.secondMs)} after its prestige (${r.sharePercent}%)`;
   return `Second run (Story 7.10): the first run reached ${r.furthest} after ${span(r.firstMs)}; the second ${second} (target ≤ ${maxSharePercent}%)  ${GATE[r.verdict]}`;
+}
+
+/** The endgame's critical moments against their bounds (Story 7.12). */
+export interface EndgameMoments {
+  readonly checkIns: number;
+  readonly entropyWarn: number;
+  readonly longestIdleStretch: number;
+  readonly verdict: GateVerdict;
+}
+
+/** Count Space's critical moments (Story 7.12): entropy above the warn mark on arrival, and the longest run of check-ins with no exploration out. Pure. */
+export function endgameMoments(checkIns: readonly CheckInRecord[], bounds: PacingTargets['endgameMoments']): EndgameMoments {
+  const inPhase = checkIns.filter((c) => c.phase === bounds.phase);
+  const entropyWarn = inPhase.filter((c) => c.entropyAtStart > entropyBalance.warnAbove).length;
+  let run = 0;
+  let longestIdleStretch = 0;
+  for (const c of inPhase) {
+    run = c.explorationsOut === 0 ? run + 1 : 0;
+    longestIdleStretch = Math.max(longestIdleStretch, run);
+  }
+  const share = inPhase.length === 0 ? 0 : (entropyWarn / inPhase.length) * PERCENT;
+  const ok = inPhase.length > 0 && entropyWarn >= bounds.entropyWarn.min && share <= bounds.entropyWarn.maxSharePercent && longestIdleStretch <= bounds.maxIdleExplorationStretchCheckIns;
+  return { checkIns: inPhase.length, entropyWarn, longestIdleStretch, verdict: inPhase.length === 0 ? 'open' : ok ? 'pass' : 'fail' };
 }
 
 /** Real time as `2d 3h 4m` from a day on, else `formatTime`. */
@@ -933,6 +960,7 @@ export function formatPacingReport(r: PacingReport): string {
     ...(laterPhases(r).length > 0 ? ['Phases with no finish target (Transcendence is a loop):', ...laterPhases(r), `  Prestiges from Transcendence (Story 7.1): ${r.transcendencePrestiges}`] : []),
     `Check-ins with nothing affordable within ${formatTime(t.idleCheckInMaxMs)} (pacing defects): ${r.idle.length}`,
     ...r.idle.map((c) => `  - check-in ${c.index + 1} (day ${Math.floor(c.startMs / DAY_MS) + 1}, ${c.phase}): ${c.waitMs === null ? 'nothing ever affordable at current rates' : `next in ${span(c.waitMs)}`}`),
+    `Endgame critical moments (Story 7.12): entropy above ${entropyBalance.warnAbove}% in ${r.endgame.entropyWarn} of ${r.endgame.checkIns} Space check-ins (target ≥ ${t.endgameMoments.entropyWarn.min}, ≤ ${t.endgameMoments.entropyWarn.maxSharePercent}%); longest stretch with no exploration out ${r.endgame.longestIdleStretch} (target ≤ ${t.endgameMoments.maxIdleExplorationStretchCheckIns})  ${GATE[r.endgame.verdict]}`,
     ...(r.secondRun ? [formatSecondRun(r.secondRun, t.secondRun.maxSharePercent)] : []),
     ...(r.army ? ['', ...formatArmyComparison(r.army)] : []),
   ];

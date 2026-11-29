@@ -81,6 +81,9 @@ export interface CheckInRecord {
   readonly space: SpaceStock;
   /** Prestiges made so far, when the check-in ended (Story 7.1: Transcendence is a loop). */
   readonly prestiges: number;
+  /** Entropy, and the explorations out, when the check-in started (Story 7.12's endgame moments). */
+  readonly entropyAtStart: number;
+  readonly explorationsOut: number;
 }
 
 /** The three space resources held at one moment (Story 7.1). */
@@ -205,6 +208,8 @@ interface OpenCheckIn {
   probesStarted: number;
   space: SpaceStock;
   prestiges: number;
+  entropyAtStart: number;
+  explorationsOut: number;
 }
 
 /**
@@ -249,6 +254,7 @@ export class Probes {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
       foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s), tilesSeen: s.mapTiles.filter((t) => t.discovered).length, expeditionsOut: s.expeditions.length, hiddenAtStart: s.mapTiles.filter((t) => !t.discovered).length,
       explorationsStarted: s.nextIds.exploration - 1, probesStarted: s.nextIds.probe - 1, space: spaceStock(s), prestiges: s.prestige.count,
+      entropyAtStart: s.entropy, explorationsOut: s.spaceExplorations.length,
     };
     this.critical(s);
   }
