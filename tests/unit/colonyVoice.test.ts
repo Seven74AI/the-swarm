@@ -28,14 +28,19 @@ const VARIANTS: { [K in keyof SwarmEvents]?: SwarmEvents[K][] } = {
     { scouts: 2, warriors: 1, destination: 'meadow' },
     { scouts: 1, warriors: 0, destination: 'forest' },
   ],
-  expedition_return: (['success', 'partial', 'failure'] as const).map((result) => ({
-    ...EVENT_SAMPLES.expedition_return,
-    result,
-    food: 12,
-    stone: 3,
-    scoutsReturned: 2,
-    warriorsReturned: 1,
-  })),
+  expedition_return: [
+    ...(['success', 'partial', 'failure'] as const).map((result) => ({
+      ...EVENT_SAMPLES.expedition_return,
+      result,
+      food: 12,
+      stone: 3,
+      scoutsReturned: 2,
+      warriorsReturned: 1,
+    })),
+    // Story 11.3: how far the survey got, or what it found.
+    { ...EVENT_SAMPLES.expedition_return, result: 'success', survey: { points: 1, of: 3 } },
+    { ...EVENT_SAMPLES.expedition_return, result: 'partial', found: 'forest' },
+  ],
   exploration_return: [
     { destination: 'kepler', result: 'success', voidCrystals: 5, antimatter: 2, darkMatter: 1 },
     { destination: 'kepler', result: 'failure', voidCrystals: 0, antimatter: 0, darkMatter: 0 },

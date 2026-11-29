@@ -17,7 +17,7 @@ import { getBuildAction, getNextAction, type NextAction } from '../systems/NextA
 import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
 import { nestEnemy, raidRefusal } from '../systems/Raids';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../data/content/enemies';
-import { expeditionDurationMs, expeditionRefusal, expeditionRisk } from '../systems/ExpeditionSystem';
+import { expeditionDurationMs, expeditionRefusal, expeditionRisk, shownDepth } from '../systems/ExpeditionSystem';
 import { TerritorySystem, busiestOutpost, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
@@ -506,6 +506,8 @@ export interface TilePeek {
     readonly soldiers: number;
     readonly refusal: string | null;
   } | null;
+  /** Story 11.3: a hidden tile's survey so far (`SURVEYED n OF m`), `of` its ring's depth; null with no points or once seen. */
+  readonly survey: { readonly points: number; readonly of: number } | null;
   /** The outpost, for a claimed tile: its workers, the cap and why one more (or one fewer) can't move. */
   readonly outpost: { readonly posted: number; readonly cap: number; readonly addRefusal: string | null; readonly removeRefusal: string | null } | null;
 }
@@ -546,6 +548,7 @@ export function selectTilePeek(index: number): ReadonlySignal<TilePeek> {
       // A nest is taken by a raid, never claimed (Story 6.6).
       claim: t.claimed || (!hidden && t.type === TileType.ENEMY_NEST) ? null : { food: cost.food, wood: cost.wood, refusal: claimRefusal(s, t.x, t.y) },
       raid: hidden || t.claimed || t.type !== TileType.ENEMY_NEST ? null : raidView(s, index),
+      survey: hidden && (t.surveyed ?? 0) > 0 ? { points: Math.min(t.surveyed ?? 0, shownDepth(s, index)), of: shownDepth(s, index) } : null,
       outpost:
         t.claimed && !isHome(t.x, t.y) && y
           ? { posted: postedOn(t), cap: outpostCapOf(s, t.type), addRefusal: postRefusal(s, t.x, t.y, 1), removeRefusal: postRefusal(s, t.x, t.y, -1) }

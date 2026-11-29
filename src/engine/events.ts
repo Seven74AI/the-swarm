@@ -101,6 +101,10 @@ export interface SwarmEvents {
     scoutsReturned: number;
     warriorsReturned: number;
     tilesDiscovered: number;
+    /** Story 11.3: a good trip that left its target hidden: its survey points after the trip, of the shown depth. */
+    survey?: { points: number; of: number };
+    /** Story 11.3: the terrain of the target this trip brought out of the fog (a `TileType` id). */
+    found?: string;
   };
   /** Story 10.2: a foray sent from `target`. */
   foray_launch: { target: number; party: number; planet?: string };

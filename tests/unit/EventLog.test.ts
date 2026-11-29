@@ -97,6 +97,32 @@ describe('EventLog', () => {
       const entries = getEntries();
       expect(entries.some((e) => e.includes('ENEMY NEST DOES NOT RETURN'))).toBe(true);
     });
+
+    it('says how far the survey of a hidden target got, in the peek\'s words (Story 11.3)', async () => {
+      const { MAP_COPY } = await import('../../src/data/content/territory');
+      bus.emit('expedition_return', {
+        destination: 'UNKNOWN 8,8', result: 'success', food: 0, stone: 0, nectar: 0, wood: 0,
+        scoutsReturned: 1, warriorsReturned: 1, tilesDiscovered: 0, survey: { points: 1, of: 3 },
+      });
+      expect(getEntries().some((e) => e.includes('UNKNOWN 8,8') && e.includes(MAP_COPY.surveyed(1, 3)))).toBe(true);
+    });
+
+    it('names the terrain a trip brought out of the fog, and says nothing of a survey for a lost party (Story 11.3)', async () => {
+      const { MAP_COPY, TERRAIN_NAMES } = await import('../../src/data/content/territory');
+      bus.emit('expedition_return', {
+        destination: 'UNKNOWN 8,8', result: 'partial', food: 0, stone: 0, nectar: 0, wood: 40,
+        scoutsReturned: 1, warriorsReturned: 0, tilesDiscovered: 1, found: 'forest',
+      });
+      expect(getEntries().some((e) => e.includes(MAP_COPY.found(TERRAIN_NAMES.forest)))).toBe(true);
+      const before = getEntries().length;
+      bus.emit('expedition_return', {
+        destination: 'UNKNOWN 1,1', result: 'failure', food: 0, stone: 0, nectar: 0, wood: 0,
+        scoutsReturned: 0, warriorsReturned: 0, tilesDiscovered: 0, survey: { points: 1, of: 3 },
+      });
+      const added = getEntries().slice(0, getEntries().length - before);
+      expect(getEntries().length - before).toBe(1);
+      expect(added.concat(getEntries()).some((e) => e.includes('UNKNOWN 1,1') && e.includes('SURVEYED'))).toBe(false);
+    });
   });
 
   // ── Soldier recruitment removed (was spam) ──
