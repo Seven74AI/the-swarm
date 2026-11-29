@@ -352,7 +352,8 @@ export function tilesToExplore(s: GameState): { readonly x: number; readonly y: 
   return s.mapTiles
     .map((t, i) => ({ t, i }))
     .filter(({ t, i }) => !t.discovered && !out.has(i))
-    .sort((a, b) => distanceToLand(s, a.i) - distanceToLand(s, b.i) || a.i - b.i)
+    // Story 11.2: among the nearest, finish a survey already started rather than spread points thin.
+    .sort((a, b) => distanceToLand(s, a.i) - distanceToLand(s, b.i) || (b.t.surveyed ?? 0) - (a.t.surveyed ?? 0) || a.i - b.i)
     .map(({ t }) => ({ x: t.x, y: t.y }));
 }
 

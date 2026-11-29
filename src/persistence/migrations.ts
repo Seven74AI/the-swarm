@@ -1218,6 +1218,14 @@ function migrateV57toV58(data: SaveData): SaveData {
   };
 }
 
+/** v58 → v59 (Story 11.2, decision #104): every tile's survey points, none for an old save; the fog stays where it was. */
+function migrateV58toV59(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  if (!Array.isArray(gs.mapTiles)) return { ...data, version: 59 };
+  const mapTiles = (gs.mapTiles as Record<string, unknown>[]).map((t) => ({ ...t, surveyed: 0 }));
+  return { ...data, version: 59, gameState: { ...gs, mapTiles } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1276,6 +1284,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   55: migrateV55toV56,
   56: migrateV56toV57,
   57: migrateV57toV58,
+  58: migrateV58toV59,
 };
 
 /**

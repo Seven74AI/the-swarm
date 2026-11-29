@@ -100,24 +100,26 @@ describe('an expedition comes back (Story 6.5)', () => {
     return { next, exp, o: expeditionOutcome(next, exp, fixedRng(roll)) };
   };
 
-  it('a success brings everyone back, the terrain resource in whole amounts, and reveals the target and its ring', () => {
+  it('a success brings everyone back, the terrain resource in whole amounts, and surveys the target only (Story 11.2)', () => {
     const { next, exp, o } = out(colony(), 0.999);
     expect(o.result).toBe('success');
     expect(o.scoutsLost + o.warriorsLost).toBe(0);
     expect(o.loot.wood).toBeGreaterThan(0);
     expect(o.loot.food ?? 0).toBe(0);
     for (const v of Object.values(o.loot)) expect(Number.isInteger(v)).toBe(true);
-    expect(o.revealed).toContain(FAR);
-    expect(o.revealed.length).toBeGreaterThan(1);
+    // Story 11.2: never the ring; the target itself only once its survey reaches its depth.
+    expect(o.revealed.every((i) => i === FAR)).toBe(true);
+    expect(o.survey).not.toBeNull();
     const after = applyOutcome(next, exp, o);
-    expect(after.mapTiles[FAR].discovered).toBe(true);
+    expect(after.mapTiles[FAR].surveyed).toBe(o.survey!.points);
+    expect(after.mapTiles[FAR].discovered).toBe(o.survey!.points >= o.survey!.depth);
     expect(after.mapTiles[FAR].claimed).toBe(false);
     expect(after.territory.ownedTiles).toBe(next.territory.ownedTiles);
     expect(after.soldiers.scouts).toBe(next.soldiers.scouts + exp.scouts);
     expect(after.expeditions).toHaveLength(0);
   });
 
-  it('a partial return loses some, brings less, and reveals only the target', () => {
+  it('a partial return loses some, brings less, and surveys only the target', () => {
     const s = colony();
     const { exp, o } = out(s, 0);
     const partial = expeditionOutcome(launchExpedition(s, 3, 2, FAR), exp, fixedRng(exp.risk + E.partialBand / 2));
@@ -127,12 +129,13 @@ describe('an expedition comes back (Story 6.5)', () => {
     expect(partial.scoutsLost + partial.warriorsLost).toBeGreaterThan(0);
     expect(partial.scoutsLost + partial.warriorsLost).toBeLessThan(exp.scouts + exp.warriors);
     expect(partial.loot.wood ?? 0).toBeLessThan(full.loot.wood ?? 0);
-    expect(partial.revealed).toEqual([FAR]);
+    expect(partial.revealed.every((i) => i === FAR)).toBe(true);
+    expect(partial.survey).not.toBeNull();
   });
 
   it('a failure loses the party, brings nothing and reveals nothing', () => {
     const { next, exp, o } = out(colony(), 0);
-    expect(o).toEqual({ result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [] });
+    expect(o).toEqual({ result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [], survey: null });
     const after = applyOutcome(next, exp, o);
     expect(after.soldiers.scouts).toBe(next.soldiers.scouts);
     expect(after.soldiers.totalKilled).toBe(next.soldiers.totalKilled + exp.scouts + exp.warriors);
