@@ -3927,7 +3927,7 @@ So that the last tile falls in Expansion's later weeks and nothing else moves.
 - gates 1–3 (gate 3 at 90–120 s);
 - Expansion's days 29–49;
 - the second run ≤ 50 %.
-**And** trip timers are not changed.
+**And** trip timers are not changed. Amended while tuning (decision #108): the base timers (`baseMs`, `perTileMs`) are unchanged, but deep hidden ground adds `survey.perDepthMs` per depth step. Without it, every trip was home before morning once the land had grown, and the every-slot-idle stretch reached 3–14.
 
 **Given** the critical moments
 **When** the report judges them
@@ -3941,6 +3941,28 @@ So that the last tile falls in Expansion's later weeks and nothing else moves.
 **Then** it keeps the closest result and files a `needs-triage` issue with the verdicts. It never widens a window.
 
 **Covers:** FR48, FR65 · #561 (closes with this story)
+
+**Tuning record (Story 11.6, `pnpm sim` default schedule and length, seeds 1–4, before = main 7ddabc8):**
+- **What the measurements found:** claims, not expeditions, cleared the fog. A claim revealed its whole ring: on seed 2, 15 claims on day 7 showed 43 tiles at once. Deeper survey tables alone left seeds 2 and 3 at days 18–21. Once the land had grown, every trip was also home before morning.
+- **Values (decision #108), in `territoryBalance.survey`:**
+  - `depthByRing`: [1, 1, 1, 2, 3] → **[1, 1, 2, 3, 5]**;
+  - `rivalTrail` stays 1;
+  - new **`claimRevealsUpTo: 3`**: a claim reveals ring tiles up to depth 3 and adds a survey point to deeper ones;
+  - new **`perDepthMs: 150 min`**: deep hidden ground takes longer, by its ring's depth.
+
+  The base trip timers and the risk are unchanged.
+- **The simulated player (decision #109, behaviour):** a building paid in a goal stock (Space's space resources) waits until twice its price is held. Without it the reachability suite stalled a day in Space whichever deep-trip time was tried.
+- **Last reveal:** day 10 / 8 / 9 / 10 → **day 32 / 26 / 26 / 31, PASS.** Each is within Expansion, which ends on days 37 / 37 / 36 / 36.
+- **Held on every seed:**
+  - gate 1 at 1m 40s, gate 2 on day 7, gate 3 at 1m 45s;
+  - Expansion food-critical in 18–31 % of its check-ins;
+  - the every-slot-idle stretch at **1**;
+  - Space ending on days 60 / 60 / 58 / 59;
+  - the post-week medians and p90s (Expansion 1m 50s, Space 1m 50s–1m 55s);
+  - entropy above 75 % in 19–24 % of Space check-ins;
+  - the second run at 33–36 %;
+  - 0 pacing defects;
+  - **0 FAIL lines and no FAST or SLOW phase.**
 
 **Done when (Epic 11):** every Epic 11 story is closed, #436 and #437's leftovers are built (Stories 11.4–11.5), and the Story 11.6 sim run on seeds 1–4 passes:
 - the last-reveal gate (days 22–42, within Expansion);

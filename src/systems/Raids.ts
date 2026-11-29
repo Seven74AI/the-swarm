@@ -1,3 +1,4 @@
+import { surveyDepth } from './ExpeditionSystem';
 import { TileType, type GameState } from '../state/GameState';
 import { territoryBalance } from '../data/balance/territory';
 import { ENEMY_TYPES, type EnemyType } from '../data/content/enemies';
@@ -73,7 +74,7 @@ export function raidRefusal(s: GameState, index: number): RaidRefusal | null {
 export function takeNest(s: GameState, index: number): GameState {
   const t = s.mapTiles[index];
   if (!t || t.claimed || t.type !== TileType.ENEMY_NEST) return s;
-  const tiles = claimAt(s.mapTiles, index);
+  const tiles = claimAt(s.mapTiles, index, (i) => surveyDepth(s, i));
   return {
     ...s,
     mapTiles: tiles,

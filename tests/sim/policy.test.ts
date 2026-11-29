@@ -258,3 +258,24 @@ describe('a Larder no longer needed (Story 9.28)', () => {
     expect(wantsGalleryFromLarder(s, { taps: 0 })).toBe(false);
   });
 });
+
+describe('the simulated player keeps a goal reserve in Space (Story 11.6, decision #109)', () => {
+  it('a building paid in a goal stock waits until twice its price is held; other buys go through', async () => {
+    const { keepsGoalReserve } = await import('../../src/sim/policy');
+    const { itemPrice } = await import('../../src/systems/NextAction');
+    const base = { ...createInitialState(), phase: Phase.SPACE };
+    const price = itemPrice(base, { kind: 'building', id: 'observatory' });
+    const goalIds = (goalFor(Phase.SPACE)?.conditions ?? []).map((c) => c.id);
+    const paidInGoal = Object.keys(price).filter((k) => goalIds.includes(k));
+    expect(paidInGoal.length).toBeGreaterThan(0);
+    const holding = (times: number): GameState => ({
+      ...base,
+      resources: { ...base.resources, ...Object.fromEntries(Object.entries(price).map(([k, v]) => [k, Math.ceil((v ?? 0) * times)])) },
+    });
+    expect(keepsGoalReserve(holding(1.5), { action: 'buyBuilding', id: 'observatory' })).toBe(false);
+    expect(keepsGoalReserve(holding(2), { action: 'buyBuilding', id: 'observatory' })).toBe(true);
+    // Not a building, or no goal stock in Expansion: as the rule says.
+    expect(keepsGoalReserve(holding(0), { action: 'continuePhase' })).toBe(true);
+    expect(keepsGoalReserve({ ...holding(0), phase: Phase.EXPANSION }, { action: 'buyBuilding', id: 'trail_network' })).toBe(true);
+  });
+});
