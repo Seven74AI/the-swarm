@@ -265,7 +265,7 @@ Phase 1–2 guards are rescaled with the DIG core (batch 1). Phase 3 and later n
 
 ### Difficulty Curve
 
-Phase duration targets in real time, for the *Session Shape* above. **Expansion is the main game and the first victory comes at its end, at about week 6 (owner, 2026-11-28, decisions #64–#66; was Transcendence at about 4 weeks).** Phases 1–3 fill the first week (onboarding); Expansion fills weeks 2–6; Space and Transcendence are optional endgame of about 4 more weeks. These timings are the binding rule for the post-MVP build (#67), and for Epic 10, which the run-all-stories session plans for #570 and #596 (owner, 2026-11-29, decision #94).
+Phase duration targets in real time, for the *Session Shape* above. **Expansion is the main game and the first victory comes at its end, at about week 6 (owner, 2026-11-28, decisions #64–#66; was Transcendence at about 4 weeks).** Phases 1–3 fill the first week (onboarding); Expansion fills weeks 2–6; Space and Transcendence are optional endgame of about 4 more weeks. These timings are the binding rule for the post-MVP build (#67), for Epic 10, which the run-all-stories session plans for #570 and #596 (owner, 2026-11-29, decision #94), and for Epic 11, which it plans for #561 so that scouting lasts into Expansion's later weeks (owner, 2026-11-29, decision #103).
 
 | Phase | Active-play target | Real-time target |
 |---|---|---|
