@@ -280,8 +280,17 @@ export function tileToClaim(s: GameState): { readonly x: number; readonly y: num
   const cost = getClaimCost(s);
   if (s.resources.food < 2 * cost.food || s.resources.wood < 2 * cost.wood) return null;
   const open = frontier(s).filter((t) => claimRefusal(s, t.x, t.y) === null);
+  // Story 6.13: the land grows toward the rival queen's nest (Expansion's goal takes it): nearest it first
+  // within each terrain, and straight at it once the rest of the goal's tiles are held.
+  const rival = s.rivalNest === null ? null : s.mapTiles[s.rivalNest];
+  const toRival = (t: { x: number; y: number }) => (rival ? Math.max(Math.abs(t.x - rival.x), Math.abs(t.y - rival.y)) : 0);
+  const byRival = [...open].sort((a, b) => toRival(a) - toRival(b));
+  const goal = goalFor(s.phase)?.conditions.find((c) => c.id === 'tiles');
+  if (rival && !rival.claimed && goal && goal.current(s) >= goal.target(s) - simBalance.beelineTiles && byRival[0]) {
+    return { x: byRival[0].x, y: byRival[0].y };
+  }
   for (const type of CLAIM_ORDER) {
-    const t = open.find((x) => x.type === type);
+    const t = byRival.find((x) => x.type === type);
     if (t) return { x: t.x, y: t.y };
   }
   return null;
@@ -355,11 +364,14 @@ export function expeditionMoves(s: GameState): SimMove[] {
  */
 export function raidMoves(s: GameState): SimMove[] {
   if (PHASE_ORDER.indexOf(s.phase as Phase) < PHASE_ORDER.indexOf(Phase.EXPANSION)) return [];
-  for (const i of raidableNests(s)) {
+  const nests = raidableNests(s);
+  for (const i of nests) {
     const e = nestEnemy(s, i);
     if (assessMatchup(s, scaleEnemy(getEnemyDef(e.type), e.level)) === 'favoured') return [{ kind: 'raidNest', x: i % 8, y: Math.floor(i / 8) }];
   }
-  return [];
+  // Story 6.13: a nest to take but no winning army: train toward one (a soldier a look, as Combat does).
+  const canTrain = freeWorkers(s) > 0 && s.resources.food >= soldierBalance.costFood && !isFoodCritical(s);
+  return nests.length > 0 && canTrain ? trainOne(s) : [];
 }
 
 /**
