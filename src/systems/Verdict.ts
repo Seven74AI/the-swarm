@@ -6,10 +6,12 @@ import { freeWorkers, moveWorkers, netFoodPerSec, roleCount, type MoveSource } f
 import { nextActionBalance } from '../data/balance/nextAction';
 import { getFoodLimit } from './FoodLimit';
 import { ROOM_JOB_IDS, roomJobRefusal, type RoomJobId } from './RoomJobs';
-import { freeRooms } from './Brood';
+import { freeRooms, waitingLarvae } from './Brood';
 import { deathIntervalMs, getSettlesAt, isStarvingNow } from './Starvation';
 import { formatFull, formatTime } from '../utils/format';
 import { MS_PER_SEC } from '../data/constants';
+import { verdictBalance } from '../data/balance/verdict';
+import { larvaMatureK } from './ResourceSystem';
 
 /**
  * The resource sheet's first line (Story 9.11, FR66, UX-DR50): the worst
@@ -25,6 +27,7 @@ export type Verdict =
   | { readonly kind: 'food'; readonly runwayMs: number; readonly fix: VerdictFix; readonly warn: true }
   | { readonly kind: 'limit'; readonly fix: VerdictFix | null; readonly warn: true }
   | { readonly kind: 'nest'; readonly larvae: number; readonly warn: true }
+  | { readonly kind: 'nestSoon'; readonly inMs: number; readonly warn: false }
   | { readonly kind: 'growing'; readonly warn: false };
 
 const SOURCES: readonly MoveSource[] = ['free', 'tend', 'forage', 'dig', 'guard'];
@@ -65,6 +68,19 @@ function check(s: GameState, kind: VerdictKind): Verdict | null {
       const larvae = Math.floor(s.resources.larvae);
       return freeRooms(s) <= 0 && larvae > 0 ? { kind, larvae, warn: true } : null;
     }
+    case 'nestSoon': {
+      // Story 11.4: only the larvae already waiting count, so it never promises what the brood can't fill.
+      const rooms = freeRooms(s);
+      const waiting = waitingLarvae(s);
+      const k = larvaMatureK(s);
+      if (rooms <= 0 || waiting < rooms || k <= 0) return null;
+      // The pipeline moves `count × k` a second and its count only drops as each larva matures, so the i-th takes
+      // 1 / ((waiting − i) × k): the rooms are full after the sum of the first `rooms` of those.
+      let sec = 0;
+      for (let i = 0; i < rooms; i++) sec += 1 / ((waiting - i) * k);
+      // A forecast, not trouble yet: shown dim (warn is for what bites now).
+      return { kind, inMs: Math.max(1, Math.ceil(sec * MS_PER_SEC)), warn: false };
+    }
     case 'growing':
       return { kind, warn: false };
   }
@@ -83,12 +99,17 @@ export function verdictText(v: Verdict): string {
   switch (v.kind) {
     case 'starving':
       return VERDICT_COPY.starving(formatTime(v.deathEveryMs).toUpperCase());
-    case 'food':
-      return v.runwayMs > 0 ? VERDICT_COPY.foodLasts(formatTime(v.runwayMs).toUpperCase()) : VERDICT_COPY.foodGone;
+    case 'food': {
+      if (v.runwayMs <= 0) return VERDICT_COPY.foodGone;
+      const t = formatTime(v.runwayMs).toUpperCase();
+      return v.runwayMs > verdictBalance.runsOutWithinMs ? VERDICT_COPY.foodFalling(t) : VERDICT_COPY.foodRunsOut(t);
+    }
     case 'limit':
       return VERDICT_COPY.atLimit;
     case 'nest':
       return VERDICT_COPY.nestFull(formatFull(v.larvae));
+    case 'nestSoon':
+      return VERDICT_COPY.nestSoon(formatTime(v.inMs).toUpperCase());
     case 'growing':
       return VERDICT_COPY.growing;
   }

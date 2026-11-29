@@ -19,3 +19,6 @@
 .wrkr-role__bar { font-size: var(--type-meta); letter-spacing: 0; color: var(--color-accent); white-space: nowrap; }
 .wrkr-role__empty { color: var(--color-edge); }
 .wrkr-role__effect { font-size: var(--type-meta); color: var(--color-dim); }
+/* Story 11.4: the food one more worker here makes or costs; a cost reads in warn. */
+.wrkr-role__food { font-size: var(--type-meta); color: var(--color-dim); }
+.wrkr-role__food[data-warn] { color: var(--color-warn); }

@@ -148,7 +148,7 @@ const clock = (ms: number): string => {
 /**
  * The verdict line (Story 9.11, UX-DR50): the worst current state, a button
  * that opens the screen that fixes it, only on its own tap (FR27). Falling
- * reads in `warn`. Hook: `button[data-verdict=starving|food|limit|nest|growing][data-warn]`; under a
+ * reads in `warn`. Hook: `button[data-verdict=starving|food|limit|nest|nestSoon|growing][data-warn]`; under a
  * starving or falling verdict, `[data-settles]` says where the colony settles (Story 9.17).
  */
 function VerdictLine({ onVerdict, close }: { onVerdict?: (kind: VerdictKind, fix?: VerdictFix) => void; close: () => void }) {

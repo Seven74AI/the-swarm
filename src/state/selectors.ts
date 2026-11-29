@@ -1,4 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
+import { ROLES, type RoleId } from '../data/content/roles';
 import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource, spaceLootMultiplier } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
@@ -14,7 +15,7 @@ import { getEffects } from '../systems/BuildingSystem';
 import { armyUpkeepPerSec, computeResourceRates, foodParts, isStarving, type FoodParts } from '../systems/ResourceSystem';
 import { affordableKeys } from './affordances';
 import { getBuildAction, getNextAction, type NextAction } from '../systems/NextAction';
-import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
+import { assignedTotal, freeWorkers, getReallocation, moveWorkers, netFoodPerSec, workforceTotal, type Reallocation } from '../systems/Workforce';
 import { nestEnemy, raidRefusal } from '../systems/Raids';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../data/content/enemies';
 import { expeditionDurationMs, expeditionRefusal, expeditionRisk, shownDepth } from '../systems/ExpeditionSystem';
@@ -79,13 +80,13 @@ import { mandibleBalance } from '../data/balance/mandibles';
 import { reinforceBalance } from '../data/balance/reinforce';
 import { canBuyReinforcement, isReinforceOpen } from '../systems/Reinforce';
 import { digBalance } from '../data/balance/dig';
-import { feedRefusal } from '../systems/Brood';
+import { feedRefusal, freeRooms, waitingLarvae } from '../systems/Brood';
 import { resourceFlows, type ResourceFlows } from '../systems/ResourceFlows';
 import { getVerdict, settlesText, verdictText, type Verdict } from '../systems/Verdict';
 import type { ResearchProjectId, ResearchProjectStatus } from './GameState';
 import { getCrowding } from '../systems/Crowding';
 import { getFoodLimit } from '../systems/FoodLimit';
-import { formatFull, formatTime } from '../utils/format';
+import { formatFull, formatSheetRate, formatTime } from '../utils/format';
 import { MS_PER_SEC } from '../data/constants';
 import { plainRooms, roomJobCost, roomJobRefusal, ROOM_JOB_IDS, type RoomJobId, type RoomSlot } from '../systems/RoomJobs';
 import type { RoomJobRefusal } from '../data/content/roomJobs';
@@ -1350,3 +1351,48 @@ export const selectStarsOut = computed<readonly StarsOut[]>(() => {
   lastOut = { key, out };
   return out;
 });
+
+/**
+ * Story 11.4 (#437): the price tags where the player changes who eats. For
+ * each role, the net food change (a second) of moving one free worker there,
+ * while one is free (none otherwise); and what the larvae waiting will eat
+ * as workers. Keeps its value while no tag changes (#186).
+ */
+export interface PriceTags {
+  readonly roles: Readonly<Partial<Record<RoleId, number>>>;
+  readonly larvaeEatPerSec: number;
+}
+let lastTags: { readonly key: string; readonly tags: PriceTags } | null = null;
+/** A delta this small is float noise from the rate sums, not a price. */
+const TAG_EPSILON = 1e-9;
+export const selectPriceTags = computed<PriceTags>(() => {
+  const s = gameState.value;
+  const roles: Partial<Record<RoleId, number>> = {};
+  if (freeWorkers(s) >= 1) {
+    const base = netFoodPerSec(s);
+    // Every role but GATHER and RESEARCH changes the food the same way (the worker stops bringing in idle food), so three moves cover them all.
+    const memo = new Map<string, number | null>();
+    for (const r of ROLES) {
+      const kind = r.id === 'gather' || r.id === 'research' ? r.id : 'other';
+      if (!memo.has(kind)) {
+        const moved = moveWorkers(s, 'free', r.id, 1);
+        // Only where the [+] can act: a move the rules refuse leaves the state as it was.
+        memo.set(kind, moved === s ? null : netFoodPerSec(moved) - base);
+      }
+      const d = memo.get(kind);
+      if (d !== null && d !== undefined && Math.abs(d) > TAG_EPSILON) roles[r.id] = d;
+    }
+  }
+  // Only the larvae the free rooms can take become eaters (a full nest adds none).
+  const maturing = Math.min(waitingLarvae(s), freeRooms(s));
+  const tags = { roles, larvaeEatPerSec: maturing > 0 ? maturing * foodParts(s).perWorkerEats : 0 };
+  const key = JSON.stringify([tagKey(roles), formatSheetRate(tags.larvaeEatPerSec)]);
+  if (lastTags && lastTags.key === key) return lastTags.tags;
+  lastTags = { key, tags };
+  return tags;
+});
+
+/** What the tags show (text and sign), so a change of raw value under the same text keeps the value but a sign change doesn't. */
+function tagKey(roles: Partial<Record<RoleId, number>>): string {
+  return Object.entries(roles).map(([k, v]) => `${k}:${formatSheetRate(v ?? 0)}:${Math.sign(v ?? 0)}`).join(',');
+}
