@@ -77,7 +77,7 @@ test.describe('Forays on MAP (Story 10.3)', () => {
     await expect(action).toBeVisible();
     await press(action.locator('[data-action="send-foray"]'));
     await expect(pool).toContainText(`FORAYS ${forayBalance.maxCharges - 1} OF ${forayBalance.maxCharges}`);
-    await expect(tile).toHaveAttribute('data-foray-out', /\d+/);
+    await expect(tile).toHaveAttribute('data-foray-out', '');
 
     await page.clock.runFor(forayBalance.tripMs + 2000);
     await expect(tile).not.toHaveAttribute('data-foray-out', /.*/);

@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { selectClaimedCount, selectForayPool, selectMapView, type MapTileView } from '../../state/selectors';
+import { selectClaimedCount, selectForayPool, selectForayProgress, selectForayTarget, selectMapView, type MapTileView } from '../../state/selectors';
 import { formatDuration } from '../../utils/format';
 import { MAP_COPY } from '../../data/content/territory';
 import type { SheetController } from '../shell/SheetController';
@@ -67,8 +67,7 @@ export function clearPeekRoom(view: HTMLElement | null): void {
 function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect: (i: number, el: HTMLElement) => void }) {
   const G = t.state === 'hidden' ? null : TERRAIN_GLYPHS[t.state === 'home' ? 'home' : (t.type ?? 'empty')];
   const selected = selectedTile.value === index;
-  const foray = selectForayPool.value.out;
-  const out = foray !== null && foray.target === index ? foray : null;
+  const out = selectForayTarget.value === index;
   return (
     <button
       type="button"
@@ -78,9 +77,9 @@ function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect:
       data-y={String(t.y)}
       data-state={t.state}
       data-terrain={t.type ?? 'hidden'}
-      data-foray-out={out ? String(out.progressPercent) : undefined}
+      data-foray-out={out ? '' : undefined}
       aria-pressed={selected}
-      aria-label={`${tileName(t.type, t.x, t.y)}, ${stateWords(t)}`}
+      aria-label={`${tileName(t.type, t.x, t.y)}, ${stateWords(t)}${out ? ', FORAY OUT' : ''}`}
       onClick={(e) => onSelect(index, e.currentTarget)}
     >
       {G ? <G class="map-tile__glyph" /> : <span class="map-tile__unknown" aria-hidden="true">?</span>}
@@ -89,9 +88,15 @@ function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect:
           {t.posted}
         </span>
       )}
-      {out && <span class="map-tile__foray" data-foray-progress="" aria-hidden="true" style={{ width: `${out.progressPercent}%` }} />}
+      {out && <ForayBar />}
     </button>
   );
+}
+
+/** The trip of the foray out, on the tile it left (Story 10.3): the only part of the grid that reads its progress. */
+function ForayBar() {
+  const pct = selectForayProgress.value ?? 0;
+  return <span class="map-tile__foray" data-foray-progress={String(pct)} aria-hidden="true" style={{ width: `${pct}%` }} />;
 }
 
 /** MAP's foray line (Story 10.3): the charges of the cap, when the next comes, and the trip out. */
@@ -100,7 +105,7 @@ function ForayPoolLine() {
   const next = pool.nextInMs === null ? 'FULL' : `NEXT IN ${formatDuration(pool.nextInMs).toUpperCase()}`;
   const out = pool.out ? ` · ONE OUT, BACK IN ${formatDuration(pool.out.remainingMs).toUpperCase()}` : '';
   return (
-    <p class="map-summary map-summary--forays" data-foray-pool="" aria-live="polite">
+    <p class="map-summary map-summary--forays" data-foray-pool="">
       FORAYS {formatFull(pool.charges)} OF {formatFull(pool.max)} · {next}
       {out}
     </p>

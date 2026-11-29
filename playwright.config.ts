@@ -38,7 +38,7 @@ export default defineConfig({
       // subset, so CI time stays near the desktop run: the touch specs, the map tile
       // claim, and the golden path.
       name: 'mobile',
-      testMatch: [/mobile-touch\.spec\.ts/, /map-territory\.spec\.ts/, /golden-path\.spec\.ts/],
+      testMatch: [/mobile-touch\.spec\.ts/, /map-territory\.spec\.ts/, /golden-path\.spec\.ts/, /forays\.spec\.ts/],
       use: {
         ...devices['Pixel 7'],
         launchOptions: { args: CHROMIUM_ARGS },

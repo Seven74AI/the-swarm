@@ -71,7 +71,15 @@ describe('FORAY in the peek (Story 10.3)', () => {
     open(MEADOW);
     const send = document.querySelector('[data-action="send-foray"]')!;
     expect(send.getAttribute('aria-disabled')).toBe('true');
-    expect(document.querySelector('[data-tile-action="foray"]')!.textContent!.toLowerCase()).toMatch(/not ready/);
+    const text = document.querySelector('[data-tile-action="foray"]')!.textContent!;
+    expect(text.toLowerCase()).toMatch(/no charge/);
+    // The plan stays in view while SEND says why.
+    expect(text).toMatch(/RISK \d+%/);
+    cleanup();
+    document.body.replaceChildren();
+    gameState.value = sendForay(colony(), MEADOW, 1);
+    open(MEADOW);
+    expect(document.querySelector('[data-tile-action="foray"]')!.textContent!.toLowerCase()).toMatch(/already running/);
   });
 
   it('home and unclaimed land offer no FORAY', () => {
@@ -85,7 +93,7 @@ describe('the pool and the trip on MAP (Story 10.3)', () => {
     gameState.value = { ...colony(12, 2), forays: { charges: 2, refillMs: Math.floor(forayBalance.refillMs / 2), out: null } };
     const c = render(<MapView actions={testActions()} sheets={sheets} />).container;
     const pool = c.querySelector('[data-foray-pool]')!;
-    expect(pool.textContent).toMatch(/2/);
+    expect(pool.textContent).toMatch(new RegExp(`FORAYS 2 OF ${forayBalance.maxCharges}`));
     expect(pool.textContent).toMatch(/NEXT IN/);
   });
 
@@ -95,6 +103,9 @@ describe('the pool and the trip on MAP (Story 10.3)', () => {
     const tile = c.querySelector(`[data-tile="${MEADOW}"]`)!;
     expect(tile.getAttribute('data-foray-out')).not.toBeNull();
     expect(tile.querySelector('[data-foray-progress]')).not.toBeNull();
+    expect(tile.getAttribute('aria-label')).toMatch(/FORAY OUT/);
+    // Only the tile it left shows it.
+    expect(c.querySelectorAll('[data-foray-out]')).toHaveLength(1);
   });
 });
 
@@ -104,9 +115,9 @@ describe('the return line (Story 10.3)', () => {
     const log = new EventLog(bus);
     bus.emit('foray_return', { target: MEADOW, destination: 'MEADOW 5,4', party: 5, lost: 2, result: 'partial', loot: { food: 300 } });
     const text = log.entries().map((e) => e.message).join('\n');
-    expect(text).toMatch(/FORAY/);
-    expect(text).toMatch(/300 FOOD/i);
-    expect(text).toMatch(/2/);
+    expect(text).toMatch(/THE FORAY COMES HOME TO MEADOW 5,4/);
+    expect(text).toMatch(/300 FOOD/);
+    expect(text).toMatch(/SHORT 2 WORKERS/);
     log.destroy();
   });
 });

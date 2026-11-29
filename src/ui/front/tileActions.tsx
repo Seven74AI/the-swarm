@@ -3,7 +3,7 @@ import type { ActionResult, RefusalReason } from '../../actions';
 import type { BattleResult } from '../../state/queries';
 import { MATCHUP_LINES } from '../../data/content/enemies';
 import type { TilePeek } from '../../state/selectors';
-import { selectExpeditionPlan, selectForayPlan, selectForayPool, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
+import { selectExpeditionPlan, selectForayCharges, selectForayPlan, selectForayPool, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
 import { useState } from 'preact/hooks';
 import { formatDuration } from '../../utils/format';
 import { formatFull } from '../../utils/format';
@@ -114,12 +114,16 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
  */
 function ForayAction({ p, actions }: { p: TilePeek; actions: TileActions }) {
   const posted = p.outpost?.posted ?? 0;
-  const [party, setParty] = useState(Math.min(1, posted));
-  const n = Math.max(0, Math.min(party, posted));
+  // Null until the player steps it: then one worker, as soon as the outpost has one.
+  const [party, setParty] = useState<number | null>(null);
+  const n = Math.max(0, Math.min(party ?? 1, posted));
   const index = p.y * 8 + p.x;
   const plan = selectForayPlan(index, n).value;
-  const pool = selectForayPool.value;
-  const charges = pool.charges === 1 ? '1 CHARGE' : `${formatFull(pool.charges)} CHARGES`;
+  const left = selectForayCharges.value;
+  const charges = left === 1 ? '1 CHARGE' : `${formatFull(left)} CHARGES`;
+  // No charge: say when the next one comes (the pool line has it too).
+  const reason = plan.refusal === 'not_ready' ? `no charge, next in ${formatDuration(selectForayPool.peek().nextInMs ?? 0)}` : why(plan.refusal);
+  const brings = `+${formatFull(plan.loot)} ${(plan.resource ?? '').toUpperCase()}`;
   return (
     <div class="tile-peek__foray" data-tile-foray="">
       <div class="tile-peek__party">
@@ -141,14 +145,22 @@ function ForayAction({ p, actions }: { p: TilePeek; actions: TileActions }) {
           data-party="foray"
         />
       </div>
+      {reason && (
+        // While SEND gives its reason (the button then hides its cost), the plan stays in view.
+        <p class="tile-peek__line" data-foray-plan="">
+          {brings}
+          <Sep />
+          RISK {plan.riskPercent}%
+        </p>
+      )}
       <Button
         verb="SEND"
         target="FORAY"
         onPress={() => actions.sendForay({ x: p.x, y: p.y }, n)}
-        disabled={why(plan.refusal)}
+        disabled={reason}
         cost={
           <>
-            +{formatFull(plan.loot)} {(plan.resource ?? '').toUpperCase()}
+            {brings}
             <Sep />
             RISK {plan.riskPercent}%
             <Sep />

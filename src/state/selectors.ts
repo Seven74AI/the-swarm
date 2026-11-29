@@ -621,6 +621,15 @@ export const selectForayPool = computed<ForayPoolView>(() => {
   return view;
 });
 
+/** The map index a foray is out from, or null (Story 10.3): changes only when a foray leaves or comes home, so the grid doesn't re-render each tick. */
+export const selectForayTarget = computed<number | null>(() => gameState.value.forays.out?.target ?? null);
+
+/** The foray out's trip, as a whole percent done, or null (Story 10.3): read only by the tile it left from. */
+export const selectForayProgress = computed<number | null>(() => selectForayPool.value.out?.progressPercent ?? null);
+
+/** The pool's charges (Story 10.3): changes only when one is spent or gained. */
+export const selectForayCharges = computed<number>(() => gameState.value.forays.charges);
+
 /** A foray from `index` with `party` workers (Story 10.3): what it would bring, its risk, and why it can't go now. */
 export interface ForayPlan {
   readonly resource: string | null;
