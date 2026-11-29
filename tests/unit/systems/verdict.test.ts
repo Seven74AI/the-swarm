@@ -23,8 +23,8 @@ const hungry = (food: number) => colony({ resources: { workers: 20, food, nestCa
 const full = () => colony({ resources: { workers: 30, nestCapacity: 30, food: 1_000, larvae: 7 }, larvaPipeline: { count: 7, progress: 0 }, workersAssigned: { gather: 30 } });
 
 describe('getVerdict', () => {
-  it('keeps its order in content: starving, food falling, food at the limit, the nest, then all is well (Story 9.17)', () => {
-    expect(VERDICT_ORDER).toEqual(['starving', 'food', 'limit', 'nest', 'growing']);
+  it('keeps its order in content: starving, food falling, food at the limit, the nest, its runway (Story 11.4), then all is well (Story 9.17)', () => {
+    expect(VERDICT_ORDER).toEqual(['starving', 'food', 'limit', 'nest', 'nestSoon', 'growing']);
   });
 
   it('escalates to STARVING · AN ANT DIES EVERY <t> once food is at zero and use outruns production (Story 9.16)', () => {
@@ -42,7 +42,8 @@ describe('getVerdict', () => {
     expect(netFoodPerSec(s)).toBeLessThan(0);
     const v = getVerdict(s);
     expect(v.kind).toBe('food');
-    expect(verdictText(v)).toMatch(/^FOOD LASTS /);
+    // Story 11.4: FALLING or RUNS OUT, by the runway.
+    expect(verdictText(v)).toMatch(/^FOOD (FALLING · LASTS|RUNS OUT IN) /);
     expect(v.warn).toBe(true);
   });
 
@@ -88,6 +89,8 @@ describe('Story 9.17: the verdict walks every state, and says where hunger leads
     food: () => hungry(500),
     limit: atLimit,
     nest: full,
+    // Story 11.4: free rooms the waiting larvae will fill.
+    nestSoon: () => colony({ resources: { workers: 30, nestCapacity: 40, food: 1_000, larvae: 25 }, larvaPipeline: { count: 25, progress: 0 }, workersAssigned: { gather: 30 } }),
     growing: () => colony({ resources: { workers: 5, nestCapacity: 50, food: 1_000 }, workersAssigned: { gather: 5 } }),
   };
 
@@ -108,7 +111,7 @@ describe('Story 9.17: the verdict walks every state, and says where hunger leads
       expect(settlesText(getVerdict(s), s)).toBe(VERDICT_COPY.settles(formatFull(getSettlesAt(s).workers)));
       expect(getSettlesAt(s).workers).toBeLessThan(s.resources.workers);
     }
-    for (const kind of ['limit', 'nest', 'growing'] as const) expect(settlesText(getVerdict(seeds[kind]()), seeds[kind]()), kind).toBeNull();
+    for (const kind of ['limit', 'nest', 'nestSoon', 'growing'] as const) expect(settlesText(getVerdict(seeds[kind]()), seeds[kind]()), kind).toBeNull();
   });
 
   it('names the screen that fixes it: Gather while more gatherers help, the room jobs for a full store or when only a Pantry helps', () => {

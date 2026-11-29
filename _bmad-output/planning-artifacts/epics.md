@@ -3859,7 +3859,11 @@ So that I can fix a problem while it is still a choice.
 
 **Given** the controls that add eaters
 **When** the player looks at a role's `[+]` on WRKR and at the maturing larvae (the brood line)
-**Then** each shows the food it will eat (`+x/M EATEN`, per minute under 1/s, through `formatSheetRate`), from the same `perWorkerEats` the sheet uses (`ResourceSystem.ts`). The soldier card's tag (Story 9.12) is unchanged.
+**Then** each shows its food price, per minute under 1/s, through `formatSheetRate`:
+- **The maturing larvae** show the food they will eat as workers (`+x/M EATEN`, from the same `perWorkerEats` the sheet uses, `ResourceSystem.ts`), counting only the larvae the free rooms can take.
+- **A role's `[+]`** moves a worker who already eats, so it shows the net food change of that move (`FOOD +x/M` for GATHER, `FOOD −x/M` in warn for a role that stops the worker bringing in idle food). Amended while building, decision #107: `+x/M EATEN` would claim an eater that isn't added.
+
+The soldier card's tag (Story 9.12) is unchanged.
 
 **Given** the sheet
 **When** these lines render at 360×640

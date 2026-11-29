@@ -167,6 +167,11 @@
   color: var(--color-dim);
   line-height: 1.2;
 }
+/* Story 11.4: what the larvae the free rooms can take will eat, as a price tag. */
+.brood-line__eats {
+  color: var(--color-dim);
+  line-height: 1.2;
+}
 
 /* The room jobs line (Story 9.14): under the brood line from the first room dug. */
 .room-jobs-line {

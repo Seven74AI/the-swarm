@@ -13,6 +13,7 @@ import {
   selectOutposts,
   selectOutpostsOpen,
   selectPhase,
+  selectPriceTags,
   selectReallocation,
   selectWorkers,
   selectWorkersAssigned,
@@ -21,7 +22,8 @@ import {
   type Reallocation,
 } from '../../state/selectors';
 import type { Phase } from '../../phases/phases';
-import { formatFull } from '../../utils/format';
+import { formatFull, formatSheetRate } from '../../utils/format';
+import { PRICE_TAG_COPY } from '../../data/content/verdicts';
 import { digBalance } from '../../data/balance/dig';
 import { HOUR_MS, MS_PER_SEC } from '../../data/constants';
 import { Button } from '../primitives/Button';
@@ -118,6 +120,8 @@ function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Mul
   const value = role.id === 'research' ? assigned.researchers : assigned[role.id];
   const free = selectFreeWorkers.value;
   const bar = roleBar(value, selectWorkforceTotal.value);
+  // Story 11.4: what one more here does to the food, while a free worker can move.
+  const tag = selectPriceTags.value.roles[role.id];
   return (
     <li
       class="wrkr-role worker-role-row"
@@ -131,6 +135,11 @@ function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Mul
           <span class="wrkr-role__empty">{'·'.repeat(bar.empty)}</span>
         </span>
         <span class="wrkr-role__effect worker-role-desc">{role.effect}</span>
+        {tag !== undefined && (
+          <span class="wrkr-role__food" data-role-food="" data-warn={tag < 0 ? '' : undefined}>
+            {PRICE_TAG_COPY.role(formatSheetRate(tag))}
+          </span>
+        )}
       </div>
       <span class="role-controls">
         <Stepper

@@ -171,7 +171,7 @@ describe('resource sheet: am I okay? (Story 9.11)', () => {
     act(() => void openResourceSheet(sheets, feed));
     const verdict = sheet().querySelector<HTMLElement>('[data-verdict]')!;
     expect(verdict.dataset.verdict).toBe('food');
-    expect(verdict.textContent).toMatch(/^FOOD LASTS /);
+    expect(verdict.textContent).toMatch(/^FOOD (FALLING · LASTS|RUNS OUT IN) /);
     expect(verdict.hasAttribute('data-warn')).toBe(true);
     // First in the sheet's body: before the list.
     expect(verdict.compareDocumentPosition(sheet().querySelector('[data-resource-list]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

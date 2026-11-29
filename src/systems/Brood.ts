@@ -15,6 +15,11 @@ export function freeRooms(s: GameState): number {
   return Math.max(0, Math.floor(effectiveCapacity(s) - s.resources.workers));
 }
 
+/** The larvae waiting to mature (Story 11.4): whole, in the larva pipeline. */
+export function waitingLarvae(s: GameState): number {
+  return Math.max(0, Math.floor(Math.min(s.resources.larvae, s.larvaPipeline.count)));
+}
+
 /** Why FEED can't run now (Egg Laying, a full nest, no larvae waiting), or null. */
 export function feedRefusal(s: GameState): Extract<RefusalReason, 'locked' | 'at_capacity' | 'unavailable'> | null {
   if (s.phase === Phase.EGG_LAYING) return 'locked';

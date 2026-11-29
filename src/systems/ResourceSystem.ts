@@ -38,6 +38,14 @@ export interface ResourceRates {
 }
 
 /**
+ * The larva pipeline's rate constant (per second): `count × k` larvae mature
+ * a second (Story 11.4 reads it for the nest's runway). Pure.
+ */
+export function larvaMatureK(state: GameState): number {
+  return (MS_PER_SEC / resourceBalance.matureMs) * getPrestigeBonuses(state).hatching;
+}
+
+/**
  * Soldiers alive (Story 4.4): trained and in training. Training never changes
  * the total (every soldier who leaves the pipeline joins the army), so the
  * army's upkeep stays the same across any step, and offline catch-up's
@@ -293,7 +301,7 @@ export class ResourceSystem {
     const hatchK = (MS_PER_SEC / resourceBalance.hatchMs) * (1 + tendCount * roleBalance.tendHatchBonusPerWorker)
       * prestigeBonuses.eggLaying * (1 + mutationEffects.hatchRate)
       * (1 + upgradeTotal(state, 'warm_brood', 'hatchPercent') / PERCENT);
-    const matureK = (MS_PER_SEC / resourceBalance.matureMs) * prestigeBonuses.hatching;
+    const matureK = larvaMatureK(state);
     const eggPipe = state.eggPipeline;
     const larvaPipe = state.larvaPipeline;
 

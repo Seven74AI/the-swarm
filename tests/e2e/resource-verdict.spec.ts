@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openTab } from './helpers/tabs';
+import { resourceBalance } from '../../src/data/balance/resources';
+import { PRICE_TAG_COPY } from '../../src/data/content/verdicts';
 
 /** Story 9.11 (FR66, UX-DR50, FR27): the resource sheet says whether I'm okay, and the tap goes to the fix. */
 const HUNGRY = {
@@ -22,7 +25,7 @@ test('the verdict says food is running out, and a tap opens WRKR on Gather; noth
   await page.locator('[data-resource-strip]').click();
   const verdict = page.locator('[data-resource-sheet] [data-verdict]');
   await expect(verdict).toHaveAttribute('data-verdict', 'food');
-  await expect(verdict).toHaveText(/^FOOD LASTS /);
+  await expect(verdict).toHaveText(/^FOOD (FALLING · LASTS|RUNS OUT IN) /);
   await expect(verdict).toHaveAttribute('data-warn', '');
   await expect(page.locator('[data-shell]')).toHaveAttribute('data-active-tab', 'nest');
   await verdict.click();
@@ -57,4 +60,23 @@ test('a full food store says so, and a tap opens NEST with its room jobs, where 
   await expect(page.locator('[data-resource-sheet]')).toHaveCount(0);
   await expect(page.locator('[data-shell]')).toHaveAttribute('data-active-tab', 'nest');
   await expect(page.locator('[data-room-jobs-sheet]')).toBeVisible();
+});
+
+test('food about to run out reads FOOD RUNS OUT IN, and WRKR tags a role with the food one more costs, at 360×640 (Story 11.4)', async ({ page }) => {
+  // About 3 minutes of food for 24 eaters (well inside the RUNS OUT bound, well above empty), and free workers to move.
+  const food = Math.ceil(24 * resourceBalance.upkeepFoodPerSec * 180);
+  await seed(page, {
+    phase: 'colony',
+    resources: { eggs: 0, larvae: 0, workers: 24, food, nestCapacity: 100, wood: 0, stone: 0, nectar: 0 },
+    workersAssigned: { gather: 0, forage: 0, tend: 20, dig: 0, guard: 0, researchers: 0 },
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.locator('[data-resource-strip]').click();
+  const verdict = page.locator('[data-resource-sheet] [data-verdict]');
+  await expect(verdict).toHaveText(/^FOOD RUNS OUT IN /);
+  await page.locator('[data-resource-sheet] [data-sheet-close]').click();
+  await openTab(page, 'wrkr');
+  const tag = page.locator('[data-role="gather"] [data-role-food]');
+  await expect(tag).toBeVisible();
+  await expect(tag).toHaveText(new RegExp(`^${PRICE_TAG_COPY.role('+')}`.replace('+', '\\+')));
 });
