@@ -219,6 +219,11 @@ interface OpenCheckIn {
   forayPoolFull: boolean;
 }
 
+/** The rival queen's nest is on the map and seen (Story 11.1). */
+function rivalSeen(s: GameState): boolean {
+  return s.rivalNest !== null && s.mapTiles[s.rivalNest]?.discovered === true;
+}
+
 /**
  * The run's probes (Story 3.7, AR15): when each phase was entered, per
  * check-in the actions taken, the decisions available and the wait until one
@@ -226,11 +231,6 @@ interface OpenCheckIn {
  * egg laid, tapped or not (Story 3.9). The runner feeds
  * them; they never change the game.
  */
-/** The rival queen's nest is on the map and seen (Story 11.1). */
-function rivalSeen(s: GameState): boolean {
-  return s.rivalNest !== null && s.mapTiles[s.rivalNest]?.discovered === true;
-}
-
 export class Probes {
   private readonly entries: PhaseEntry[] = [];
   private readonly records: CheckInRecord[] = [];

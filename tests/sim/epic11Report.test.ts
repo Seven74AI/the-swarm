@@ -99,6 +99,28 @@ describe('the last-reveal gate (Story 11.1)', () => {
     expect(neverEnds.reason).not.toBeNull();
   });
 
+  it('counts a check-in that ends with nothing hidden on its own day, so a gap never pushes the reveal later', () => {
+    const records = [
+      at(0, 7, Phase.EXPANSION, TILES - 9),
+      at(1, T.minDay - 1, Phase.EXPANSION, 2, { tilesSeen: TILES }),
+      at(2, T.minDay + 1, Phase.EXPANSION, 0),
+    ];
+    const r = fogReport(records, spans(T.maxDay), { atMs: (T.maxDay + 1) * DAY_MS }, T);
+    expect(r.revealDay).toBe(T.minDay - 1);
+    expect(r.verdict).toBe('fail');
+  });
+
+  it('still counts the last day of the window as inside it', () => {
+    const open = fogReport([at(0, 7, Phase.EXPANSION, 30), at(1, T.maxDay, Phase.EXPANSION, 2)], spans(null), { atMs: (T.maxDay - 1) * DAY_MS + 1 }, T);
+    expect(open.verdict).toBe('open');
+  });
+
+  it('fails at once when Expansion ended with tiles still hidden', () => {
+    const r = fogReport([at(0, 7, Phase.EXPANSION, 30), at(1, T.minDay, Phase.SPACE, 2)], spans(T.minDay - 1), { atMs: T.minDay * DAY_MS }, T);
+    expect(r.verdict).toBe('fail');
+    expect(r.reason).not.toBeNull();
+  });
+
   it('has no verdict for a run that never reaches Expansion, and stays open while the window has not passed', () => {
     const none = fogReport([at(0, 1, Phase.COLONY, TILES)], [], { atMs: DAY_MS }, T);
     expect(none.verdict).toBe('open');
@@ -109,9 +131,12 @@ describe('the last-reveal gate (Story 11.1)', () => {
   it('judges the first run only: a prestige draws a new map', () => {
     const first = run(T.minDay + 1, T.maxDay);
     const second = [at(9, T.maxDay + 1, Phase.EXPANSION, 0, { prestiges: 1 })];
-    const withoutFirstReveal = first.map((c) => (c.hiddenAtStart === 0 ? { ...c, hiddenAtStart: 1 } : c));
+    const withoutFirstReveal = first.map((c) => (c.hiddenAtStart === 0 ? { ...c, hiddenAtStart: 1, tilesSeen: TILES - 1 } : c));
     const r = fogReport([...withoutFirstReveal, ...second], spans(T.maxDay), { atMs: (T.maxDay + 1) * DAY_MS }, T);
     expect(r.revealDay).toBeNull();
+    // The week rows end with the first run: none for a week only the second run reached.
+    const lastFirstDay = Math.max(...first.map((c) => Math.floor(c.startMs / DAY_MS) + 1));
+    expect(r.hiddenByWeek.every((w) => w.week * 7 <= lastFirstDay)).toBe(true);
   });
 
   it('prints the day the rival nest was first seen, and the tiles hidden at the end of each week from week 2', () => {
@@ -133,6 +158,15 @@ describe('the last-reveal gate (Story 11.1)', () => {
     const line = formatFog(r, T);
     expect(line).toContain(`${T.minDay}`);
     expect(line).toContain(`${T.maxDay}`);
+    expect(line).toContain('day 15');
+    expect(line).toContain('week 2 38');
+    expect(line).toContain('n/a');
+    expect(formatFog({ ...r, verdict: 'fail', reason: 'Expansion never ended' }, T)).toContain('FAIL (Expansion never ended)');
+  });
+
+  it('shows a week before Expansion as all hidden', () => {
+    const r = fogReport([at(0, 3, Phase.COMBAT, TILES), at(1, 16, Phase.EXPANSION, 40, { tilesSeen: TILES - 40 })], spans(null), { atMs: 16 * DAY_MS }, T);
+    expect(r.hiddenByWeek.find((w) => w.week === 2)!.hidden).toBe(TILES);
   });
 });
 

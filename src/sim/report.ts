@@ -421,31 +421,44 @@ export interface FogReport {
 const dayOfMs = (ms: number): number => Math.floor(ms / DAY_MS) + 1;
 const WEEK_DAYS = 7;
 
-/** The first run's map from Expansion on (a prestige draws a new map): when its last tile fell, and the gate. Pure. */
+/**
+ * The first run's map from Expansion on (a prestige draws a new map): when its
+ * last tile fell, and the gate. The reveal day is the earliest of a check-in
+ * that started with nothing hidden and one that ended with nothing hidden, so
+ * a gap between check-ins never pushes it later than the sim can see. Pure.
+ */
 export function fogReport(checkIns: readonly CheckInRecord[], spans: readonly PhaseSpan[], run: { readonly atMs: number }, target: PacingTargets['lastReveal']): FogReport {
   const firstRun = checkIns.filter((c) => c.prestiges === (checkIns[0]?.prestiges ?? 0));
   const from = PHASE_ORDER.indexOf(target.phase);
   const onMap = firstRun.filter((c) => PHASE_ORDER.indexOf(c.phase as Phase) >= from);
-  const revealed = onMap.find((c) => c.hiddenAtStart === 0);
-  const revealDay = revealed ? dayOfMs(revealed.startMs) : null;
+  const tiles = MapSystem.GRID_SIZE * MapSystem.GRID_SIZE;
+  const days = onMap.flatMap((c) => [...(c.hiddenAtStart === 0 ? [dayOfMs(c.startMs)] : []), ...(c.tilesSeen >= tiles ? [dayOfMs(c.startMs)] : [])]);
+  const revealDay = days.length > 0 ? Math.min(...days) : null;
   const expansionEndDay = spans.find((sp) => sp.phase === target.phase)?.endedOnDay ?? null;
   const rival = onMap.find((c) => c.rivalSeen);
   const rivalSeenDay = rival ? dayOfMs(rival.startMs) : null;
-  const lastDay = dayOfMs(run.atMs);
-  const tiles = MapSystem.GRID_SIZE * MapSystem.GRID_SIZE;
+  // The first run's last day: a second run's days never judge the first run's map.
+  const ended = firstRun.length < checkIns.length;
+  const lastDay = ended ? dayOfMs(firstRun[firstRun.length - 1].startMs) : dayOfMs(run.atMs);
   const hiddenByWeek: { week: number; hidden: number }[] = [];
   for (let week = 2; week * WEEK_DAYS <= lastDay; week++) {
     const upTo = onMap.filter((c) => dayOfMs(c.startMs) <= week * WEEK_DAYS);
-    if (upTo.length > 0) hiddenByWeek.push({ week, hidden: Math.max(0, tiles - upTo[upTo.length - 1].tilesSeen) });
+    // Before Expansion the whole map is still hidden.
+    hiddenByWeek.push({ week, hidden: upTo.length > 0 ? Math.max(0, tiles - upTo[upTo.length - 1].tilesSeen) : tiles });
   }
   const base = { revealDay, expansionEndDay, rivalSeenDay, hiddenByWeek };
-  const windowPassed = lastDay >= target.maxDay;
+  // The window has passed once the run is past its last day (that day itself still counts).
+  const windowPassed = lastDay > target.maxDay;
+  const fail = (reason: string | null): FogReport => ({ ...base, verdict: 'fail', reason });
   if (onMap.length === 0) return { ...base, verdict: 'open', reason: null };
-  if (revealDay !== null && revealDay < target.minDay) return { ...base, verdict: 'fail', reason: null };
-  if (revealDay === null) return windowPassed ? { ...base, verdict: 'fail', reason: 'the map was never fully revealed' } : { ...base, verdict: 'open', reason: null };
-  if (revealDay > target.maxDay) return { ...base, verdict: 'fail', reason: null };
-  if (expansionEndDay === null) return windowPassed ? { ...base, verdict: 'fail', reason: 'Expansion never ended' } : { ...base, verdict: 'open', reason: null };
-  return revealDay <= expansionEndDay ? { ...base, verdict: 'pass', reason: null } : { ...base, verdict: 'fail', reason: `revealed after Expansion ended (day ${expansionEndDay})` };
+  if (revealDay !== null && revealDay < target.minDay) return fail(`revealed before day ${target.minDay}`);
+  if (revealDay !== null && revealDay > target.maxDay) return fail(`revealed after day ${target.maxDay}`);
+  if (revealDay === null) {
+    if (expansionEndDay !== null) return fail(`tiles still hidden when Expansion ended (day ${expansionEndDay})`);
+    return windowPassed ? fail('the map was never fully revealed') : { ...base, verdict: 'open', reason: null };
+  }
+  if (expansionEndDay === null) return windowPassed ? fail('Expansion never ended') : { ...base, verdict: 'open', reason: null };
+  return revealDay <= expansionEndDay ? { ...base, verdict: 'pass', reason: null } : fail(`revealed after Expansion ended (day ${expansionEndDay})`);
 }
 
 /** The fog line (Story 11.1). */
