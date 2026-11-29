@@ -106,6 +106,8 @@ Every epic has the same shape: **Goal**, **Delivers** (the `gdd.md` sections it 
 - Transcendence as a prestige loop: reaching it offers prestige with an endgame reward; it does not replay the victory. (meta loop)
 - Legacy tree balanced against the target of a second run reaching the first run's furthest phase in at most 50% of the time. (meta loop)
 
+*Stories written by run-all-stories (decision #67): Stories 7.1–7.12 in `../../epics.md` (decisions #88–#93); E8's Phase 5–6 art and sound are folded in as Story 7.11.*
+
 **Done when:** Phase 5 passes the depth-bar checklist; every star-map action works on a 360×640 touch viewport; a simulated run reaches Transcendence at about week 10 (weeks 9–11) with no idle wall; and a simulated second run reaches the first run's furthest phase in at most 50% of the first run's time.
 
 ## E8: Art and audio pass (partly MVP)
