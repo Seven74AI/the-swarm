@@ -4,6 +4,8 @@ import { roomJobBalance } from '../data/balance/roomJobs';
 import { ROOM_JOB_IDS } from './RoomJobs';
 import { getEffects } from './BuildingSystem';
 import { claimedCount } from './TerritorySystem';
+import { hasPurchased } from './PrestigeBonusSystem';
+import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 
 /**
  * The food store's limit (Story 9.15, FR62): the base, plus a share for every
@@ -17,6 +19,8 @@ export function getFoodLimit(s: GameState): number {
   for (const id of ROOM_JOB_IDS) limit += roomJobBalance.jobs[id].foodLimit * Math.max(0, s.roomJobs.jobs[id] ?? 0);
   // The Granary (Story 6.7): more for every tile owned.
   limit += (getEffects('granary', s.buildings.granary?.level ?? 0).foodLimitPerTile ?? 0) * claimedCount(s);
+  // Deep Stores (Story 10.5): a Legacy share on top.
+  if (hasPurchased(s, 'deep_stores')) limit *= 1 + legacyLimitBalance.foodLimitShare;
   return Math.floor(limit);
 }
 

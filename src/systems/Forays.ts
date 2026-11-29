@@ -1,3 +1,5 @@
+import { hasPurchased } from './PrestigeBonusSystem';
+import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 import type { Foray, GameState } from '../state/GameState';
 import { forayBalance as F } from '../data/balance/forays';
 import { territoryBalance } from '../data/balance/territory';
@@ -106,9 +108,14 @@ export function spaceForayResource(planet: string): LootResource | null {
  * `shipLevel`: whole units of its space resource, at least one for any crew
  * (a better ship brings more, as explorations do).
  */
-export function spaceForayLoot(planet: string, party: number, shipLevel = 1): number {
+export function spaceForayLoot(planet: string, party: number, shipLevel = 1, multiplier = 1): number {
   if (!spaceForayResource(planet) || party < 1) return 0;
-  return Math.max(1, Math.floor(F.spaceLootPerMember * party * Math.max(1, shipLevel)));
+  return Math.max(1, Math.floor(F.spaceLootPerMember * party * Math.max(1, shipLevel) * Math.max(1, multiplier)));
+}
+
+/** Star Charts (Story 10.5): the Legacy multiplier on space loot, 1 without it. */
+export function spaceLootMultiplier(s: GameState): number {
+  return hasPurchased(s, 'star_charts') ? 1 + legacyLimitBalance.spaceLootShare : 1;
 }
 
 export type SpaceForayRefusal = Extract<RefusalReason, 'not_ready' | 'already_running' | 'locked' | 'none_assigned' | 'unavailable' | 'unknown_id'>;
@@ -158,7 +165,7 @@ export function forayOutcome(s: GameState, foray: Foray, rng: RngStream = forayR
   const short = rng.float() < forayRisk(foray.party);
   const lost = short ? Math.min(foray.party, Math.max(1, Math.ceil(foray.party * F.lossShare))) : 0;
   // Story 10.4: a foray to near space brings its planet's space resource; else the tile's own.
-  const full = foray.planet ? spaceForayLoot(foray.planet, foray.party, s.spaceship.level) : forayLoot(s, foray.target, foray.party);
+  const full = foray.planet ? spaceForayLoot(foray.planet, foray.party, s.spaceship.level, spaceLootMultiplier(s)) : forayLoot(s, foray.target, foray.party);
   const amount = Math.floor(short ? full * F.partialLoot : full);
   const resource = foray.planet ? spaceForayResource(foray.planet) : forayResource(s, foray.target);
   return { result: short ? 'partial' : 'success', lost, loot: resource && amount > 0 ? { [resource]: amount } : {} };

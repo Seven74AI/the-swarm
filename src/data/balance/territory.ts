@@ -53,7 +53,7 @@ export const territoryBalance = {
   home: { x: 3, y: 3 },
   /** A claim costs `floor(base × growth^(tilesOwned − 1))` of each, so the land gets dearer as it grows. */
   // Story 6.13: a gentler growth, so the land keeps growing through weeks 2–6.
-  claim: { food: 5000, wood: 3000, growth: 1.28 },
+  claim: { food: 5000, wood: 3000, growth: 1.32 },
   /**
    * Expeditions (Story 6.5, FR48, FR37): a party goes to a tile and comes
    * back. It takes `baseMs + perTileMs × distance` real time (distance: the

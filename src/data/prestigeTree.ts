@@ -1,16 +1,18 @@
 import { HOUR_MS, OFFLINE_CAP_RAISE_MS, OFFLINE_EFFICIENCY_STEP_POINTS } from './constants';
+import { legacyLimitBalance } from './balance/prestigeBonuses';
 
 const CAP_RAISE_TEXT = `Offline cap +${OFFLINE_CAP_RAISE_MS / HOUR_MS} h`;
 
 /**
  * Prestige Tree upgrade data.
  *
- * The prestige tree contains 11 permanent upgrades:
+ * The prestige tree contains 15 permanent upgrades:
  *   - 5 production bonuses (Egg-laying +25%, Hatching +25%, Food +25%,
  *     Soldier training +25%, Worker efficiency +10%)
  *   - 3 unlock upgrades (Auto-egg-laying, Starting resources, Phase skip)
  *   - 3 offline upgrades (Story 2.8): offline efficiency +25 points, and two
  *     cap raises that take the offline cap from 12 h to 24 h
+ *   - 4 limit upgrades (Story 10.5): Deep Stores, Old Borders, Star Charts, Old Tunnels
  *
  * Upgrades are purchased with Legacy Points and persist through Full Wipes.
  */
@@ -26,7 +28,11 @@ export type PrestigeUpgradeId =
   | 'phase_skip'
   | 'temporal_resonance'
   | 'chrono_synchronization'
-  | 'long_dormancy';
+  | 'long_dormancy'
+  | 'deep_stores'
+  | 'old_borders'
+  | 'star_charts'
+  | 'old_tunnels';
 
 export type PrestigeUpgradeEffect =
   | 'egg_laying'
@@ -38,9 +44,13 @@ export type PrestigeUpgradeEffect =
   | 'starting_resources'
   | 'phase_skip'
   | 'offline_efficiency'
-  | 'offline_cap';
+  | 'offline_cap'
+  | 'food_limit'
+  | 'claim_growth'
+  | 'space_loot'
+  | 'dig_speed';
 
-export type PrestigeUpgradeType = 'production' | 'unlock' | 'offline';
+export type PrestigeUpgradeType = 'production' | 'unlock' | 'offline' | 'limit';
 
 export interface PrestigeUpgrade {
   id: PrestigeUpgradeId;
@@ -64,7 +74,7 @@ export interface PrestigeUpgrade {
   offlineEfficiencyPoints?: number;
 }
 
-/** All 11 prestige tree upgrades. */
+/** All 15 prestige tree upgrades. */
 export const PRESTIGE_UPGRADES: PrestigeUpgrade[] = [
   // ── Production Bonuses (5) ──
   {
@@ -186,5 +196,46 @@ export const PRESTIGE_UPGRADES: PrestigeUpgrade[] = [
     prerequisites: ['chrono_synchronization'],
     depth: 1,
     offlineCapRaiseMs: OFFLINE_CAP_RAISE_MS,
+  },
+  // ── Limit Upgrades (4, Story 10.5): each loosens one limit that held a second run back ──
+  {
+    id: 'deep_stores',
+    name: 'Deep Stores',
+    description: `Food limit +${legacyLimitBalance.foodLimitShare * 100}%`,
+    cost: legacyLimitBalance.costs.deep_stores,
+    effect: 'food_limit',
+    type: 'limit',
+    prerequisites: [],
+    depth: 0,
+  },
+  {
+    id: 'old_borders',
+    name: 'Old Borders',
+    description: 'Each claim gets dearer more slowly',
+    cost: legacyLimitBalance.costs.old_borders,
+    effect: 'claim_growth',
+    type: 'limit',
+    prerequisites: [],
+    depth: 0,
+  },
+  {
+    id: 'star_charts',
+    name: 'Star Charts',
+    description: `Space loot +${legacyLimitBalance.spaceLootShare * 100}%`,
+    cost: legacyLimitBalance.costs.star_charts,
+    effect: 'space_loot',
+    type: 'limit',
+    prerequisites: [],
+    depth: 0,
+  },
+  {
+    id: 'old_tunnels',
+    name: 'Old Tunnels',
+    description: `Diggers and auto-dig +${legacyLimitBalance.digShare * 100}%`,
+    cost: legacyLimitBalance.costs.old_tunnels,
+    effect: 'dig_speed',
+    type: 'limit',
+    prerequisites: [],
+    depth: 0,
   },
 ];

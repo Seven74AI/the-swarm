@@ -1,5 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
-import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource } from '../systems/Forays';
+import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource, spaceLootMultiplier } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
 import { starveOrder } from '../systems/Starvation';
@@ -672,7 +672,7 @@ export function selectSpaceForayPlan(planet: string, party: number): ReadonlySig
     const from = busiestOutpost(s);
     const plan = {
       resource: spaceForayResource(planet),
-      loot: spaceForayLoot(planet, party, s.spaceship.level),
+      loot: spaceForayLoot(planet, party, s.spaceship.level, spaceLootMultiplier(s)),
       riskPercent: Math.round(forayRisk(party) * PERCENT),
       maxParty: from === null ? 0 : postedOn(s.mapTiles[from]),
       refusal: spaceForayRefusal(s, planet, party),

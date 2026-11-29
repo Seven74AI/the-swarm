@@ -1,3 +1,5 @@
+import { hasPurchased } from './PrestigeBonusSystem';
+import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 import type { GameState, SpaceExploration, SpaceProbe } from '../state/GameState';
 import { PLANETS, type PlanetDef } from '../data/planets';
 import { spaceBalance, type SpaceCost } from '../data/balance/space';
@@ -162,8 +164,10 @@ export function explorationLoot(state: GameState, destination: string, result: E
   const type = planetOf(destination)?.type ?? 'rocky';
   const share = (result === 'partial' ? B.partialShare : 1) * Math.max(1, state.spaceship.level);
   const out: Partial<Record<keyof SpaceCost, number>> = {};
+  // Star Charts (Story 10.5): more of the space resources, the food unchanged.
+  const charts = hasPurchased(state, 'star_charts') ? 1 + legacyLimitBalance.spaceLootShare : 1;
   for (const [k, n] of Object.entries(B.loot[type]) as [keyof SpaceCost, number][]) {
-    const got = Math.floor(n * share);
+    const got = Math.floor(n * share * (k === 'food' ? 1 : charts));
     if (got > 0) out[k] = got;
   }
   return out;

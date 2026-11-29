@@ -148,6 +148,7 @@ const TYPE_LABEL: Readonly<Record<PrestigeUpgrade['type'], string>> = {
   production: 'Production',
   unlock: 'Unlock',
   offline: 'Offline',
+  limit: 'Limit',
 };
 
 function UpgradeCard({ upgrade, actions }: { upgrade: PrestigeUpgrade; actions: Actions }) {

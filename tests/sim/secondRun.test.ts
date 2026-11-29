@@ -43,3 +43,38 @@ describe('the prestige player (Story 7.10)', () => {
     expect(prestigePolicy(2)(withLp(0, { phase: Phase.SPACE }), turn)).not.toContainEqual({ kind: 'prestige' });
   });
 });
+
+describe('the prestige player and the limits (Story 10.5)', () => {
+  it('buys the limit nodes before the rest of the tree', async () => {
+    const { PRESTIGE_UPGRADES } = await import('../../src/data/prestigeTree');
+    const first = legacyToBuy(withLp(1000))!;
+    expect(PRESTIGE_UPGRADES.find((u) => u.id === first)!.type).toBe('limit');
+  });
+
+  it('never waits on a claim reserve the food store could not hold', async () => {
+    const { tileToClaim } = await import('../../src/sim/policy');
+    const { getClaimCost, frontier } = await import('../../src/systems/TerritorySystem');
+    const { getFoodLimit } = await import('../../src/systems/FoodLimit');
+    const { TileType } = await import('../../src/state/GameState');
+    const s0 = createInitialState();
+    const tiles = s0.mapTiles.map((t, i) => ({ ...t, discovered: true, type: TileType.MEADOW, claimed: i < 15 }));
+    let base: GameState = { ...s0, phase: Phase.EXPANSION, mapTiles: tiles, territory: { ...s0.territory, ownedTiles: 15 } };
+    const cost = getClaimCost(base);
+    expect(frontier(base).length).toBeGreaterThan(0);
+    // Dig rooms until the store holds the price but not twice it: the case the cap is for.
+    let rooms = 0;
+    while (getFoodLimit({ ...base, dig: { ...base.dig, roomsDug: rooms } }) <= cost.food) rooms += 1;
+    base = { ...base, dig: { ...base.dig, roomsDug: rooms } };
+    const limit = getFoodLimit(base);
+    expect(limit).toBeGreaterThan(cost.food);
+    expect(limit).toBeLessThan(2 * cost.food);
+    const wood = cost.wood * 2;
+    // A store filled to its limit claims; one with only the price waits for what fits.
+    expect(tileToClaim({ ...base, resources: { ...base.resources, food: limit, wood } })).not.toBeNull();
+    expect(tileToClaim({ ...base, resources: { ...base.resources, food: cost.food, wood } })).toBeNull();
+    // Where the store could hold twice the price, the full reserve is still kept.
+    const roomy = { ...base, dig: { ...base.dig, roomsDug: rooms * 4 + 1000 } };
+    expect(getFoodLimit(roomy)).toBeGreaterThanOrEqual(2 * cost.food);
+    expect(tileToClaim({ ...roomy, resources: { ...roomy.resources, food: limit, wood } })).toBeNull();
+  });
+});
