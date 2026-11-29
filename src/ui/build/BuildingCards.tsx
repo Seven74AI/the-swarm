@@ -51,6 +51,14 @@ function effectLine(id: BuildingType, level: number): string {
       return `EXPEDITION RISK −${pct(now.expeditionRiskCut)}% → −${pct(next.expeditionRiskCut)}% · NESTS ${whole(now.raidLevelCut)} → ${whole(next.raidLevelCut)} LEVELS WEAKER`;
     case 'granary':
       return `FOOD LIMIT +${whole(now.foodLimitPerTile)} → +${whole(next.foodLimitPerTile)} PER TILE OWNED`;
+    case 'observatory':
+      return `EXPLORATION TIME −${pct(now.tripCut)}% → −${pct(next.tripCut)}%`;
+    case 'refinery':
+      return `CONVERTER RUNS +${pct(now.converterRunBonus)}% → +${pct(next.converterRunBonus)}%`;
+    case 'shield_array':
+      return `EXPLORATION RISK −${pct(now.explorationRiskCut)}% → −${pct(next.explorationRiskCut)}%`;
+    case 'cryo_vault':
+      return `LEGACY POINTS PER 1,000 SPACE RESOURCES HELD AT A PRESTIGE ${whole((now.lpPerSpaceResource ?? 0) * 1000)} → ${whole((next.lpPerSpaceResource ?? 0) * 1000)}`;
   }
 }
 

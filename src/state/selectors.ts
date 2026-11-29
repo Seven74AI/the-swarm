@@ -69,7 +69,7 @@ import { PLANETS } from '../data/planets';
 import { spaceBalance, type PlanetType } from '../data/balance/space';
 import type { PlanetState } from '../data/content/stars';
 import type { RefusalReason } from '../actions/result';
-import { exploreRefusal, explorationLengthMs, explorationLoot, probeRefusal } from '../systems/ExplorationSystem';
+import { exploreRefusal, explorationLengthMs, explorationLoot, explorationRisk, probeRefusal } from '../systems/ExplorationSystem';
 import { MAX_SHIP_LEVEL, canAffordShipCost, getShipCost, shipName } from '../systems/SpaceshipSystem';
 import { canBuyAutoDig, canBuyMandibles, isAutoDigOpen, isMandiblesOpen, nextRoom, ownPressPoints, type NextRoom } from '../systems/Dig';
 import { mandibleBalance } from '../data/balance/mandibles';
@@ -1159,7 +1159,7 @@ export function selectPlanetPeek(name: string): ReadonlySignal<PlanetPeek> {
       type: planet.type,
       state: planetState(s, planet.name),
       yields: Object.entries(loot).map(([resource, amount]) => ({ resource, amount: amount ?? 0 })),
-      riskPercent: Math.round(spaceBalance.risk[planet.type] * PERCENT),
+      riskPercent: Math.round(explorationRisk(s, planet.name) * PERCENT),
       tripMs: explorationLengthMs(s, planet.name),
       exploreRefusal: exploreRefusal(s, planet.name),
       probeRefusal: probeRefusal(s),

@@ -34,6 +34,11 @@ export const BUILDING_CARDS: readonly BuildingCardDef[] = [
   { id: 'trail_network', name: 'TRAIL NETWORK', glyph: BUILDING_GLYPHS.trail_network },
   { id: 'watchtower', name: 'WATCHTOWER', glyph: BUILDING_GLYPHS.watchtower },
   { id: 'granary', name: 'GRANARY', glyph: BUILDING_GLYPHS.granary },
+  // Story 7.5: Space's buildings.
+  { id: 'observatory', name: 'OBSERVATORY', glyph: BUILDING_GLYPHS.observatory },
+  { id: 'refinery', name: 'REFINERY', glyph: BUILDING_GLYPHS.refinery },
+  { id: 'shield_array', name: 'SHIELD ARRAY', glyph: BUILDING_GLYPHS.shield_array },
+  { id: 'cryo_vault', name: 'CRYO VAULT', glyph: BUILDING_GLYPHS.cryo_vault },
 ];
 
 export const RESEARCH_GLYPH = '⌕';

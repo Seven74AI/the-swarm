@@ -341,7 +341,7 @@ export function listItems(): ItemRef[] {
     ...NEST_UPGRADE_IDS.map((id): ItemRef => ({ kind: 'upgrade', id })),
     ...(Object.keys(RESEARCHES) as ResearchType[]).map((id): ItemRef => ({ kind: 'auto_research', id })),
     ...(Object.keys(AUTOMATION_BUILDINGS) as AutomationBuildingType[]).map((id): ItemRef => ({ kind: 'auto_building', id })),
-    ...(['warehouse', 'tunnels', 'fungus_garden', 'barracks', 'walls', 'silk_weaving', 'chitin_armory', 'venom_lab', 'midden', 'mess_hall', 'waystation', 'trail_network', 'watchtower', 'granary'] as const).map(
+    ...(['warehouse', 'tunnels', 'fungus_garden', 'barracks', 'walls', 'silk_weaving', 'chitin_armory', 'venom_lab', 'midden', 'mess_hall', 'waystation', 'trail_network', 'watchtower', 'granary', 'observatory', 'refinery', 'shield_array', 'cryo_vault'] as const).map(
       (id): ItemRef => ({ kind: 'building', id }),
     ),
     ...MUTATIONS.map((m): ItemRef => ({ kind: 'mutation', id: m.id })),

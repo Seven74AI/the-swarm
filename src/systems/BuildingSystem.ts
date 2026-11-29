@@ -23,7 +23,12 @@ export type BuildingType =
   | 'waystation'
   | 'trail_network'
   | 'watchtower'
-  | 'granary';
+  | 'granary'
+  /** Story 7.5: Space's buildings, paid in the space resources. */
+  | 'observatory'
+  | 'refinery'
+  | 'shield_array'
+  | 'cryo_vault';
 
 interface Cost {
   food: number;
@@ -33,20 +38,27 @@ interface Cost {
   chitin: number;
   silk: number;
   venom: number;
+  /** Story 7.5: Space's buildings cost the space resources. */
+  voidCrystals: number;
+  antimatter: number;
+  darkMatter: number;
 }
 
-const BUILDING_BASE_COSTS: Readonly<Record<BuildingType, Readonly<Cost>>> = B.baseCosts;
+const BUILDING_BASE_COSTS: Readonly<Record<BuildingType, Readonly<Partial<Cost>>>> = B.baseCosts;
 
 export function getBuildCost(building: BuildingType, level: number): Cost {
   const base = BUILDING_BASE_COSTS[building];
   const cost: Cost = {
-    food: buildingUpgradeCost(base.food, level),
-    wood: buildingUpgradeCost(base.wood, level),
-    stone: buildingUpgradeCost(base.stone, level),
-    nectar: buildingUpgradeCost(base.nectar, level),
-    chitin: buildingUpgradeCost(base.chitin, level),
-    silk: buildingUpgradeCost(base.silk, level),
-    venom: buildingUpgradeCost(base.venom, level),
+    food: buildingUpgradeCost(base.food ?? 0, level),
+    wood: buildingUpgradeCost(base.wood ?? 0, level),
+    stone: buildingUpgradeCost(base.stone ?? 0, level),
+    nectar: buildingUpgradeCost(base.nectar ?? 0, level),
+    chitin: buildingUpgradeCost(base.chitin ?? 0, level),
+    silk: buildingUpgradeCost(base.silk ?? 0, level),
+    venom: buildingUpgradeCost(base.venom ?? 0, level),
+    voidCrystals: buildingUpgradeCost(base.voidCrystals ?? 0, level),
+    antimatter: buildingUpgradeCost(base.antimatter ?? 0, level),
+    darkMatter: buildingUpgradeCost(base.darkMatter ?? 0, level),
   };
 
   // Advanced building costs (Lv.5+): combat resources as resource sink
@@ -101,7 +113,10 @@ export function canAffordBuild(building: BuildingType, state: GameState): boolea
     state.resources.nectar >= cost.nectar &&
     state.combatResources.chitin >= cost.chitin &&
     state.combatResources.silk >= cost.silk &&
-    state.combatResources.venom >= cost.venom
+    state.combatResources.venom >= cost.venom &&
+    state.resources.voidCrystals >= cost.voidCrystals &&
+    state.resources.antimatter >= cost.antimatter &&
+    state.resources.darkMatter >= cost.darkMatter
   );
 }
 
@@ -123,6 +138,9 @@ export function build(building: BuildingType, state: GameState): GameState {
       wood: state.resources.wood - cost.wood,
       stone: state.resources.stone - cost.stone,
       nectar: state.resources.nectar - cost.nectar,
+      voidCrystals: state.resources.voidCrystals - cost.voidCrystals,
+      antimatter: state.resources.antimatter - cost.antimatter,
+      darkMatter: state.resources.darkMatter - cost.darkMatter,
     },
     combatResources: {
       ...state.combatResources,
@@ -151,11 +169,13 @@ export function getEffects(
   building: BuildingType,
   level: number,
 ): Record<string, number> {
-  const raw = getRawEffects(building, level);
+  // A level past the building's last changes nothing (Story 4.8; Story 7.5: past it the soft cap would shrink a capped cut).
+  const at = Math.min(level, BUILDING_MAX_LEVEL[building] ?? Infinity);
+  const raw = getRawEffects(building, at);
   // Apply soft-cap diminishing returns after level 5
   const capped: Record<string, number> = {};
   for (const [key, value] of Object.entries(raw)) {
-    const effective = softCapEffectiveness(value, level);
+    const effective = softCapEffectiveness(value, at);
     capped[key] = COUNT_EFFECTS.has(key) ? Math.floor(effective) : effective;
   }
   return capped;
@@ -198,5 +218,13 @@ function getRawEffects(
       return { expeditionRiskCut: level * B.watchtowerRiskCutPerLevel, raidLevelCut: level * B.watchtowerRaidLevelCutPerLevel };
     case 'granary':
       return { foodLimitPerTile: level * B.granaryFoodPerTilePerLevel };
+    case 'observatory':
+      return { tripCut: Math.min(B.observatoryTripCutMax, level * B.observatoryTripCutPerLevel) };
+    case 'refinery':
+      return { converterRunBonus: level * B.refineryRunBonusPerLevel };
+    case 'shield_array':
+      return { explorationRiskCut: Math.min(B.shieldRiskCutMax, level * B.shieldRiskCutPerLevel) };
+    case 'cryo_vault':
+      return { lpPerSpaceResource: level * B.cryoLpPerSpaceResourcePerLevel };
   }
 }

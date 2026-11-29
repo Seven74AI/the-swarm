@@ -1185,6 +1185,18 @@ function migrateV54toV55(data: SaveData): SaveData {
   return { ...data, version: 55, gameState: { ...gs, exploredPlanets: explored } as unknown as GameState };
 }
 
+/** v55 → v56 (Story 7.5): Space's buildings, at level 0 for a save that has none. */
+function migrateV55toV56(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  if (gs.buildings === null || typeof gs.buildings !== 'object') return { ...data, version: 56 };
+  const buildings = { ...(gs.buildings as Record<string, unknown>) };
+  for (const id of ['observatory', 'refinery', 'shield_array', 'cryo_vault']) {
+    const b = buildings[id] as { level?: unknown } | undefined;
+    if (!b || typeof b.level !== 'number') buildings[id] = { level: 0 };
+  }
+  return { ...data, version: 56, gameState: { ...gs, buildings } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1240,6 +1252,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   52: migrateV52toV53,
   53: migrateV53toV54,
   54: migrateV54toV55,
+  55: migrateV55toV56,
 };
 
 /**

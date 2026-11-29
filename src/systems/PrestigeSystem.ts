@@ -3,6 +3,7 @@ import { PHASE_ORDER, Phase } from '../phases/phases';
 import { peekEnemy } from './EnemySystem';
 import { getPhaseNumber } from '../engine/ProgressionCurve';
 import { calculateEntropyPrestigeBonus } from './EntropySystem';
+import { getEffects } from './BuildingSystem';
 import { getPrestigeBonuses } from './PrestigeBonusSystem';
 import { PRESTIGE_UPGRADES, type PrestigeUpgradeId } from '../data/prestigeTree';
 import { prestigeBalance } from '../data/balance/prestige';
@@ -136,8 +137,20 @@ export function calculateLegacyPoints(
 export function legacyPointsAward(state: GameState): number {
   return (
     calculateLegacyPoints(state.prestige.totalFoodProduced, getPhaseScore(state.phase)) +
-    calculateEntropyPrestigeBonus(state)
+    calculateEntropyPrestigeBonus(state) +
+    cryoVaultLegacyPoints(state)
   );
+}
+
+/**
+ * The Cryo Vault's Legacy Points (Story 7.5): a share of the space resources
+ * held at the prestige, per level, floored. FR30 lets only Legacy Points
+ * cross a prestige, so this is how the vault keeps them.
+ */
+export function cryoVaultLegacyPoints(state: GameState): number {
+  const per = getEffects('cryo_vault', state.buildings.cryo_vault?.level ?? 0).lpPerSpaceResource ?? 0;
+  const held = state.resources.voidCrystals + state.resources.antimatter + state.resources.darkMatter;
+  return Math.floor(Math.max(0, held) * per);
 }
 
 /** Where Phase Skip starts a run when every phase before it has been completed. */

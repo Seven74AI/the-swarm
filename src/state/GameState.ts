@@ -234,6 +234,11 @@ export interface GameState {
     trail_network: { level: number };
     watchtower: { level: number };
     granary: { level: number };
+    /** Story 7.5: Space's buildings. */
+    observatory: { level: number };
+    refinery: { level: number };
+    shield_array: { level: number };
+    cryo_vault: { level: number };
   };
   territory: {
     ownedTiles: number;
@@ -557,6 +562,10 @@ export function createInitialState(): GameState {
       trail_network: { level: 0 },
       watchtower: { level: 0 },
       granary: { level: 0 },
+      observatory: { level: 0 },
+      refinery: { level: 0 },
+      shield_array: { level: 0 },
+      cryo_vault: { level: 0 },
     },
     territory: {
       ownedTiles: 0,

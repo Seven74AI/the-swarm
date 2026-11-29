@@ -25,6 +25,10 @@ import {
   GlyphTrailNetwork,
   GlyphWatchtower,
   GlyphGranary,
+  GlyphObservatory,
+  GlyphRefinery,
+  GlyphShieldArray,
+  GlyphCryoVault,
 } from './buildings';
 import {
   GlyphAntimatter,
@@ -80,6 +84,10 @@ export const BUILDING_GLYPHS: Readonly<Record<BuildingType, Glyph>> = {
   trail_network: GlyphTrailNetwork,
   watchtower: GlyphWatchtower,
   granary: GlyphGranary,
+  observatory: GlyphObservatory,
+  refinery: GlyphRefinery,
+  shield_array: GlyphShieldArray,
+  cryo_vault: GlyphCryoVault,
 };
 
 export { TERRAIN_GLYPHS } from './terrain';
