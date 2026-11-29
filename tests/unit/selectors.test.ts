@@ -1,11 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { effect } from '@preact/signals-core';
 import { gameState } from '../../src/state/gameSignal';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import * as selectors from '../../src/state/selectors';
 import { getEffects } from '../../src/systems/BuildingSystem';
-import { StarmapPanel } from '../../src/ui/panels/StarmapPanel';
-import { EventBus } from '../../src/engine/EventBus';
 
 /** One tick that changes only food: a new state and a new resources object, every other slice kept. */
 function foodOnlyTick(s: GameState): GameState {
@@ -122,16 +120,14 @@ describe('UI effects depend on selectors, not on the whole state', () => {
     gameState.value = createInitialState();
   });
 
-  it('a panel that shows no food does not re-render on a food-only tick', () => {
-    const bus = new EventBus();
-    // Production wiring: getState reads the live signal, which must not subscribe the panel's effect.
-    const panel = new StarmapPanel(bus, () => gameState.value);
-    const render = vi.spyOn(panel as unknown as { render: () => void }, 'render');
+  it('the star map does not re-render on a food-only tick (Story 7.3)', () => {
+    const c = countRuns(() => selectors.selectStarMap.value);
     gameState.value = foodOnlyTick(gameState.value);
     gameState.value = foodOnlyTick(gameState.value);
-    expect(render).not.toHaveBeenCalled();
+    expect(c.runs()).toBe(1);
     const s = gameState.value;
-    gameState.value = { ...s, discoveredPlanets: [...s.discoveredPlanets] };
-    expect(render).toHaveBeenCalled();
+    gameState.value = { ...s, discoveredPlanets: [...s.discoveredPlanets, 'MARS'] };
+    expect(c.runs()).toBe(2);
+    c.dispose();
   });
 });

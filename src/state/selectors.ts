@@ -63,7 +63,13 @@ import {
 import type { AutomationBlock, AutomationVerb } from '../data/content/automation';
 import type { PrestigeUpgradeId } from '../data/prestigeTree';
 import { progressionBalance } from '../data/balance/progression';
-import { PERCENT } from '../data/constants';
+import { HOUR_MS, PERCENT } from '../data/constants';
+import { PLANETS } from '../data/planets';
+import { spaceBalance, type PlanetType } from '../data/balance/space';
+import type { PlanetState } from '../data/content/stars';
+import type { RefusalReason } from '../actions/result';
+import { exploreRefusal, explorationLengthMs, explorationLoot, probeRefusal } from '../systems/ExplorationSystem';
+import { MAX_SHIP_LEVEL, canAffordShipCost, getShipCost, shipName } from '../systems/SpaceshipSystem';
 import { canBuyAutoDig, canBuyMandibles, isAutoDigOpen, isMandiblesOpen, nextRoom, ownPressPoints, type NextRoom } from '../systems/Dig';
 import { mandibleBalance } from '../data/balance/mandibles';
 import { reinforceBalance } from '../data/balance/reinforce';
@@ -1043,3 +1049,126 @@ export function selectAutomationState(verb: AutomationVerb): ReadonlySignal<Auto
 export function selectAutomationBlock(verb: AutomationVerb): ReadonlySignal<AutomationBlock | null> {
   return automationMemo(verb, 'block', (s) => automationBlock(s, verb, territoryBonuses(s)));
 }
+
+// ─── FRONT → STARS (Story 7.3) ──────────────────────────────────────
+
+/** One planet on the star map: its state and how many ships and probes are heading there. */
+export interface StarMapPlanet {
+  readonly name: string;
+  readonly type: PlanetType;
+  readonly state: PlanetState;
+  readonly out: number;
+}
+
+function planetState(s: GameState, name: string): PlanetState {
+  if (s.exploredPlanets.includes(name)) return 'explored';
+  return s.discoveredPlanets.includes(name) ? 'discovered' : 'unknown';
+}
+
+let lastStarMap: { key: string; view: readonly StarMapPlanet[] } | null = null;
+/** The star map's planets in order (Story 7.3). Keeps its value while nothing in it changed (#186). */
+export const selectStarMap = computed<readonly StarMapPlanet[]>(() => {
+  const s = gameState.value;
+  const heading = (name: string) => s.spaceExplorations.filter((e) => e.destination === name).length + s.spaceProbes.filter((p) => p.destination === name).length;
+  const view = PLANETS.map((p) => ({ name: p.name, type: p.type, state: planetState(s, p.name), out: heading(p.name) }));
+  const key = JSON.stringify(view);
+  if (lastStarMap && lastStarMap.key === key) return lastStarMap.view;
+  lastStarMap = { key, view };
+  return view;
+});
+
+/** A planet's peek (Story 7.3): what it yields on this ship, its risk, the trip, and why EXPLORE or PROBE would refuse. */
+export interface PlanetPeek {
+  readonly name: string;
+  readonly type: PlanetType;
+  readonly state: PlanetState;
+  /** A full return's loot on the current ship (Story 7.2), whole resources. */
+  readonly yields: readonly { readonly resource: string; readonly amount: number }[];
+  readonly riskPercent: number;
+  readonly tripMs: number;
+  readonly exploreRefusal: RefusalReason | null;
+  readonly probeRefusal: RefusalReason | null;
+  readonly probeScouts: number;
+}
+
+const planetPeeks = new Map<string, ReadonlySignal<PlanetPeek>>();
+export function selectPlanetPeek(name: string): ReadonlySignal<PlanetPeek> {
+  let last: { key: string; peek: PlanetPeek } | null = null;
+  return memo(planetPeeks, name, () => {
+    const s = gameState.value;
+    const planet = PLANETS.find((p) => p.name === name) ?? PLANETS[0];
+    const loot = explorationLoot(s, planet.name, 'success');
+    const peek: PlanetPeek = {
+      name: planet.name,
+      type: planet.type,
+      state: planetState(s, planet.name),
+      yields: Object.entries(loot).map(([resource, amount]) => ({ resource, amount: amount ?? 0 })),
+      riskPercent: Math.round(spaceBalance.risk[planet.type] * PERCENT),
+      tripMs: explorationLengthMs(s, planet.name),
+      exploreRefusal: exploreRefusal(s, planet.name),
+      probeRefusal: probeRefusal(s),
+      probeScouts: spaceBalance.probeScouts,
+    };
+    const key = JSON.stringify(peek);
+    if (last && last.key === key) return last.peek;
+    last = { key, peek };
+    return peek;
+  });
+}
+
+/** The ship card above the star map (Story 7.3): the level's name and the next level's price, or why it can't be bought. */
+export interface ShipCard {
+  readonly level: number;
+  readonly name: string | null;
+  readonly next: { readonly name: string; readonly cost: Readonly<Record<string, number>>; readonly refusal: RefusalReason | null } | null;
+  readonly fuel: number;
+  readonly maxFuel: number;
+}
+
+let lastShipCard: { key: string; card: ShipCard } | null = null;
+export const selectShipCard = computed<ShipCard>(() => {
+  const s = gameState.value;
+  const level = s.spaceship.level;
+  const top = level >= MAX_SHIP_LEVEL;
+  const cost = top ? null : getShipCost(level);
+  const card: ShipCard = {
+    level,
+    name: level > 0 ? shipName(level) : null,
+    next: cost
+      ? {
+          name: shipName(level + 1),
+          cost: Object.fromEntries(Object.entries(cost).filter(([, n]) => n > 0)),
+          refusal: canAffordShipCost(s, cost) ? null : 'cannot_afford',
+        }
+      : null,
+    fuel: s.spaceship.fuel,
+    maxFuel: s.spaceship.maxFuel,
+  };
+  const key = JSON.stringify(card);
+  if (lastShipCard && lastShipCard.key === key) return lastShipCard.card;
+  lastShipCard = { key, card };
+  return card;
+});
+
+/** What is out among the stars (Story 7.3): each exploration and probe, with the time until it is back. */
+export interface StarsOut {
+  readonly id: string;
+  readonly kind: 'exploration' | 'probe';
+  readonly destination: string;
+  readonly remainingMs: number;
+}
+
+let lastOut: { key: string; out: readonly StarsOut[] } | null = null;
+export const selectStarsOut = computed<readonly StarsOut[]>(() => {
+  const s = gameState.value;
+  const MINUTE_MS = HOUR_MS / 60;
+  const minute = (ms: number) => Math.max(0, Math.ceil(ms / MINUTE_MS) * MINUTE_MS);
+  const out: StarsOut[] = [
+    ...s.spaceExplorations.map((e) => ({ id: e.id, kind: 'exploration' as const, destination: e.destination, remainingMs: minute(e.remainingMs) })),
+    ...s.spaceProbes.map((p) => ({ id: p.id, kind: 'probe' as const, destination: p.destination, remainingMs: minute(p.remainingMs) })),
+  ];
+  const key = JSON.stringify(out);
+  if (lastOut && lastOut.key === key) return lastOut.out;
+  lastOut = { key, out };
+  return out;
+});

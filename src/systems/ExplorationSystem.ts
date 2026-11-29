@@ -98,6 +98,14 @@ export function launchProbe(state: GameState, destination: string): GameState {
   };
 }
 
+/** Why PROBE would refuse a launch now, or null (Story 7.3: the peek and the action read the same rule). */
+export function probeRefusal(state: GameState): 'locked' | 'slots_full' | 'no_soldiers' | null {
+  if (state.spaceship.level <= 0) return 'locked';
+  if (state.spaceProbes.length >= MAX_PROBES) return 'slots_full';
+  if (state.soldiers.scouts < B.probeScouts) return 'no_soldiers';
+  return null;
+}
+
 /** Why EXPLORE would refuse `destination` now, or null (Story 7.2). */
 export function exploreRefusal(state: GameState, destination: string): 'locked' | 'unknown_id' | 'slots_full' | null {
   if (state.spaceship.level <= 0) return 'locked';
@@ -172,9 +180,11 @@ export function resolveExploration(
     if (rng.float() < B.anomalyChance) r.voidCrystals = r.voidCrystals + intBetween(rng, B.anomalyCrystals.min, B.anomalyCrystals.max);
   }
 
+  const exploredPlanets = state.exploredPlanets.includes(exploration.destination) ? state.exploredPlanets : [...state.exploredPlanets, exploration.destination];
   return {
     ...state,
     resources: r,
+    exploredPlanets,
     spaceExplorations: state.spaceExplorations.filter((e) => e.id !== exploration.id),
   };
 }

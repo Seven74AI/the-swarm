@@ -10,7 +10,7 @@ import { formatFull } from '../../utils/format';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { Stepper } from '../primitives/Stepper';
-import { REFUSAL_TEXT } from '../panels/refusal';
+import { REFUSAL_TEXT } from './refusalText';
 
 /** The actions a tile's peek can call (a subset of `Actions`). */
 export interface TileActions {
