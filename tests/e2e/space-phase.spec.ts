@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
+import { settleReveals } from './helpers/reveal';
 import { tapContinue } from './helpers/phase';
 import { goalTarget, surfaceWonMap } from './helpers/guards';
 
@@ -68,6 +69,8 @@ function makeSaveData(overrides?: Record<string, unknown>) {
       entropy: 0,
       entropyDampener: { level: 0 },
       prestigeTree: { purchased: [] },
+      // The surface is won on CONTINUE into Space; its ending (Story 6.10) was already seen, so STARS is tappable at once.
+      lifetime: { endingSeen: true },
       ...overrides,
     },
   };
@@ -105,6 +108,8 @@ async function waitForSpacePanels(page: Page) {
   // Space panels live in FRONT → STARS (Story 1.15).
   await openTab(page, 'front', 'stars');
   await expect(page.locator('#spaceship-panel')).toBeVisible({ timeout: 10000 });
+  // Story 7.3: the STARS controls are tapped, so the panels must have finished sliding in.
+  await settleReveals(page);
 }
 
 /** Seed expansion phase (on the verge of SPACE) and wait for the SPACE transition. */
