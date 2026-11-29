@@ -169,11 +169,13 @@ export function getEffects(
   building: BuildingType,
   level: number,
 ): Record<string, number> {
-  const raw = getRawEffects(building, level);
+  // A level past the building's last changes nothing (Story 4.8; Story 7.5: past it the soft cap would shrink a capped cut).
+  const at = Math.min(level, BUILDING_MAX_LEVEL[building] ?? Infinity);
+  const raw = getRawEffects(building, at);
   // Apply soft-cap diminishing returns after level 5
   const capped: Record<string, number> = {};
   for (const [key, value] of Object.entries(raw)) {
-    const effective = softCapEffectiveness(value, level);
+    const effective = softCapEffectiveness(value, at);
     capped[key] = COUNT_EFFECTS.has(key) ? Math.floor(effective) : effective;
   }
   return capped;

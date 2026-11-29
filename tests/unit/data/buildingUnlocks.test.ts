@@ -40,7 +40,7 @@ function rich(phase: Phase, overrides: Partial<GameState> = {}): GameState {
   const lots = 1e15;
   return {
     ...s,
-    resources: { ...s.resources, food: lots, wood: lots, stone: lots, nectar: lots },
+    resources: { ...s.resources, food: lots, wood: lots, stone: lots, nectar: lots, voidCrystals: lots, antimatter: lots, darkMatter: lots },
     combatResources: { ...s.combatResources, chitin: lots, silk: lots, venom: lots },
   };
 }
@@ -80,7 +80,7 @@ describe('which buildings BUILD lists in each phase (Story 3.5)', () => {
     }
   });
 
-  it('BUILD items in Colony are the colony buildings only; Combat adds the workshops; Expansion its own (Story 6.7)', () => {
+  it('BUILD items in Colony are the colony buildings only; Combat adds the workshops; Expansion its own (Story 6.7); Space its own (Story 7.5)', () => {
     const buildingsOn = (phase: Phase) =>
       buildItems(rich(phase))
         .filter((r) => r.kind === 'building')
@@ -88,7 +88,8 @@ describe('which buildings BUILD lists in each phase (Story 3.5)', () => {
         .filter((id) => isItemAffordable(rich(phase), { kind: 'building', id }));
     expect(new Set(buildingsOn(Phase.COLONY))).toEqual(new Set(COLONY_BUILDINGS));
     expect(new Set(buildingsOn(Phase.COMBAT))).toEqual(new Set([...COLONY_BUILDINGS, ...COMBAT_BUILDINGS]));
-    expect(new Set(buildingsOn(Phase.EXPANSION))).toEqual(new Set(ALL_BUILDINGS));
+    expect(new Set(buildingsOn(Phase.EXPANSION))).toEqual(new Set(ALL_BUILDINGS.filter((b) => BUILDING_UNLOCK_PHASE[b] !== Phase.SPACE)));
+    expect(new Set(buildingsOn(Phase.SPACE))).toEqual(new Set(ALL_BUILDINGS));
   });
 });
 
