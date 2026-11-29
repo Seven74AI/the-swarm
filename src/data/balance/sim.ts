@@ -21,6 +21,12 @@ export const simBalance = {
   checkInActiveMs: 300_000,
   /** While playing, the player looks and acts this often; the time between goes through resume. */
   activeStepMs: 5_000,
+  /**
+   * #614: with parties out but none still due back after this long (about a
+   * night), the next party goes to the farthest hidden tile, so a slot stays
+   * busy across the overnight gap instead of every party being home at once.
+   */
+  longTripMs: 9 * HOUR_MS,
   /** Workers the simulated player sends on each foray, at most (Story 10.2). */
   forayParty: 10,
   /**

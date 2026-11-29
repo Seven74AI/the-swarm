@@ -129,3 +129,22 @@ describe('the simulated player reaches near space (Story 10.4)', async () => {
     expect(spaceForayToSend(colony())).toBeNull();
   });
 });
+
+describe('the simulated player keeps one exploration on a long trip (#614)', async () => {
+  const { spaceMoves, planetToExplore } = await import('../../src/sim/policy');
+  const { explorationLengthMs, launchExploration } = await import('../../src/systems/ExplorationSystem');
+  const { PLANETS } = await import('../../src/data/planets');
+  it('with explorations out but none lasting past the long-trip mark, the next goes where the trip is longest', () => {
+    const base = { ...colony(), phase: Phase.SPACE, spaceship: { ...colony().spaceship, level: 1 } };
+    const first = planetToExplore(base)!;
+    const one = launchExploration(base, first);
+    expect(Math.max(...one.spaceExplorations.map((e) => e.remainingMs))).toBeLessThan(simBalance.longTripMs);
+    const move = spaceMoves(one)[0];
+    expect(move.kind).toBe('explore');
+    const longest = Math.max(...PLANETS.map((p) => explorationLengthMs(one, p.name)));
+    if (move.kind !== 'explore') throw new Error('expected EXPLORE');
+    expect(explorationLengthMs(one, move.destination)).toBe(longest);
+    // With nothing out it still explores where the goal lacks most.
+    expect(spaceMoves(base)[0]).toEqual({ kind: 'explore', destination: first });
+  });
+});
