@@ -1197,6 +1197,14 @@ function migrateV55toV56(data: SaveData): SaveData {
   return { ...data, version: 56, gameState: { ...gs, buildings } as unknown as GameState };
 }
 
+/** v56 → v57 (Story 7.9, decision #91): the prestige record counts the Transcendences; an old save has none it can count. */
+function migrateV56toV57(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const p = (gs.prestige !== null && typeof gs.prestige === 'object' ? gs.prestige : {}) as Record<string, unknown>;
+  const n = typeof p.transcendences === 'number' && Number.isFinite(p.transcendences) ? Math.max(0, Math.floor(p.transcendences)) : 0;
+  return { ...data, version: 57, gameState: { ...gs, prestige: { ...p, transcendences: n } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1253,6 +1261,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   53: migrateV53toV54,
   54: migrateV54toV55,
   55: migrateV55toV56,
+  56: migrateV56toV57,
 };
 
 /**

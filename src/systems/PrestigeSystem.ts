@@ -135,11 +135,21 @@ export function calculateLegacyPoints(
  * `lifetimeLpEarned`; the prestige card previews it.
  */
 export function legacyPointsAward(state: GameState): number {
-  return (
+  const base =
     calculateLegacyPoints(state.prestige.totalFoodProduced, getPhaseScore(state.phase)) +
     calculateEntropyPrestigeBonus(state) +
-    cryoVaultLegacyPoints(state)
-  );
+    cryoVaultLegacyPoints(state);
+  // Story 7.9: every Transcendence behind this prestige adds its share; floored, so LP stay whole.
+  return Math.floor(base * (1 + transcendenceLpShare(state)));
+}
+
+/**
+ * The share the Transcendences behind a prestige add to its Legacy Points
+ * (Story 7.9, decision #91): `transcendenceShare` each. It reads only the
+ * count, never the victory record.
+ */
+export function transcendenceLpShare(state: GameState): number {
+  return Math.max(0, state.prestige.transcendences ?? 0) * prestigeBalance.lp.transcendenceShare;
 }
 
 /**
@@ -229,6 +239,8 @@ export function prestige(state: GameState): GameState {
       count: state.prestige.count + 1,
       legacyPoints: state.prestige.legacyPoints + award,
       lifetimeLpEarned: state.prestige.lifetimeLpEarned + award,
+      // Story 7.9: a prestige from Transcendence counts in the loop.
+      transcendences: (state.prestige.transcendences ?? 0) + (state.phase === Phase.TRANSCENDENCE ? 1 : 0),
     },
   };
 }
