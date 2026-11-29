@@ -4,7 +4,7 @@
  * a second run spends its days (per phase, with the LP it left unspent).
  */
 import { describe, it, expect } from 'vitest';
-import { percentile, phaseCheckIns, phaseDays, formatSecondRun, type SecondRun } from '../../src/sim/report';
+import { percentile, phaseCheckIns, phaseDays, formatSecondRun, formatPhaseCheckIns, type PacingRow, type SecondRunReport } from '../../src/sim/report';
 import type { CheckInRecord } from '../../src/sim/probes';
 import { pacingTargets } from '../../src/data/balance/pacing';
 import { Phase } from '../../src/phases/phases';
@@ -73,12 +73,16 @@ describe("a run's days per phase (Story 10.1)", () => {
     const total = days.reduce((a, d) => a + d.ms, 0);
     expect(total).toBe(60 * DAY_MS);
     for (const d of days) expect(d.ms).toBeGreaterThanOrEqual(0);
+    // An entry after the end counts no time, and nothing runs past the end.
+    const cut = phaseDays([...entries, { phase: Phase.TRANSCENDENCE, atMs: 70 * DAY_MS }], 60 * DAY_MS);
+    expect(cut.reduce((a, d) => a + d.ms, 0)).toBe(60 * DAY_MS);
+    expect(cut.map((d) => d.label)).not.toContain(Phase.TRANSCENDENCE);
   });
 });
 
 describe('the second-run line (Story 10.1)', () => {
   it('prints each run’s phases and the LP left unspent', () => {
-    const r: SecondRun = {
+    const r: SecondRunReport = {
       furthest: Phase.TRANSCENDENCE,
       firstMs: 60 * DAY_MS,
       secondMs: 40 * DAY_MS,
@@ -100,5 +104,40 @@ describe('the second-run line (Story 10.1)', () => {
     expect(text).toContain('onboarding');
     expect(text).toContain(Phase.EXPANSION);
     expect(text).toContain('142 LP');
+  });
+});
+
+describe('the printed check-in line (Story 10.1)', () => {
+  it('shows the p90 beside the median, and the bound beside the window', () => {
+    const target = pacingTargets.phases.find((t) => t.phase === Phase.EXPANSION)!;
+    const checkIns = phaseCheckIns(Array.from({ length: 10 }, (_, i) => record(i, {})), Phase.EXPANSION, 7, target.checkIns!);
+    const row = {
+      target,
+      span: { phase: Phase.EXPANSION, startedAtMs: 7 * DAY_MS, startedActiveMs: 0, activeMs: 0, realMs: 0 },
+      verdict: { active: 'ok', realTime: 'ok' },
+      checkIns,
+    } as unknown as PacingRow;
+    const line = formatPhaseCheckIns(row);
+    expect(line.indexOf('median')).toBeGreaterThanOrEqual(0);
+    expect(line.indexOf('p90')).toBeGreaterThan(line.indexOf('median'));
+    expect(line).toContain('p90 ≤');
+  });
+});
+
+describe('a second run that never gets back (Story 10.1)', () => {
+  it('prints no unspent LP', () => {
+    const r: SecondRunReport = {
+      furthest: Phase.TRANSCENDENCE,
+      firstMs: 60 * DAY_MS,
+      secondMs: null,
+      sharePercent: null,
+      verdict: 'fail',
+      firstDays: [{ label: 'onboarding', ms: 6 * DAY_MS }],
+      secondDays: [{ label: 'onboarding', ms: 6 * DAY_MS }],
+      unspentLp: null,
+    };
+    const text = formatSecondRun(r, pacingTargets.secondRun.maxSharePercent);
+    expect(text).toContain('never got back');
+    expect(text).not.toContain('LP unspent');
   });
 });

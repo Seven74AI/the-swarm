@@ -7,7 +7,7 @@ import { formatFull, formatTime } from '../utils/format';
 import { SimRunner, runSim, type SimResult } from './runner';
 import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, prestigePolicy, type PlayerPolicy, type SimRhythm } from './policy';
-import type { CheckInRecord, EggSample, Payoff, PhaseEntry, ProbeReport, SpaceStock, StoneSink } from './probes';
+import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
 import { entropyBalance } from '../data/balance/entropy';
 import { isPrestigeAvailable, prestige } from '../systems/PrestigeSystem';
@@ -570,7 +570,7 @@ export interface PacingReport {
   /** The default and the max-army player through Combat from the same seed (Story 4.4); absent when not run. */
   readonly army?: ArmyComparison;
   /** The prestige player's second run against its first (Story 7.10); absent when not run or never prestiged. */
-  readonly secondRun?: SecondRun;
+  readonly secondRun?: SecondRunReport;
 }
 
 /** One player's run through Combat (Story 4.4). */
@@ -763,11 +763,15 @@ export interface SecondRun {
   /** The second run's time as a whole percent of the first's, or null. */
   readonly sharePercent: number | null;
   readonly verdict: GateVerdict;
-  /** Story 10.1: the days each run spent in each phase up to the furthest (Phases 1–3 as onboarding). */
-  readonly firstDays?: readonly PhaseDays[];
-  readonly secondDays?: readonly PhaseDays[];
-  /** Story 10.1: the Legacy Points the second run still held when it got back there. */
-  readonly unspentLp?: number;
+}
+
+/** The second run as the report prints it (Story 10.1): the verdict, where each run spent its days, and the LP left. */
+export interface SecondRunReport extends SecondRun {
+  /** The days each run spent in each phase up to the furthest (Phases 1–3 as onboarding); the second's to its end if it never got back. */
+  readonly firstDays: readonly PhaseDays[];
+  readonly secondDays: readonly PhaseDays[];
+  /** The Legacy Points the second run still held when it got back there; null when it never did. */
+  readonly unspentLp: number | null;
 }
 
 /** Time a run spent in one stretch of phases (Story 10.1): `onboarding` (Phases 1–3) or a later phase. */
@@ -784,8 +788,9 @@ const ONBOARDING: readonly string[] = [Phase.EGG_LAYING, Phase.COLONY, Phase.COM
  */
 export function phaseDays(entries: readonly { readonly phase: string; readonly atMs: number }[], endMs: number): PhaseDays[] {
   const out: { label: string; ms: number }[] = [];
-  entries.forEach((e, i) => {
-    const until = i + 1 < entries.length ? entries[i + 1].atMs : endMs;
+  const inRun = entries.filter((e) => e.atMs < endMs);
+  inRun.forEach((e, i) => {
+    const until = Math.min(endMs, i + 1 < inRun.length ? inRun[i + 1].atMs : endMs);
     const label = ONBOARDING.includes(e.phase) ? 'onboarding' : e.phase;
     const ms = Math.max(0, until - e.atMs);
     const last = out[out.length - 1];
@@ -803,7 +808,7 @@ export function phaseDays(entries: readonly { readonly phase: string; readonly a
  * schedule ends), then the prestige, then the second until it is back in the
  * first run's furthest phase. Times are real time from each run's start.
  */
-export function runSecondRun(opts: { readonly seed?: number; readonly targets?: PacingTargets } = {}): SecondRun | null {
+export function runSecondRun(opts: { readonly seed?: number; readonly targets?: PacingTargets } = {}): SecondRunReport | null {
   const seed = opts.seed ?? pacingReportDefaults.seed;
   const t = (opts.targets ?? pacingTargets).secondRun;
   const first = runSim({ state: createInitialState(), seed, schedule: firstWeekSchedule(t.maxDays), policy: defaultPolicy, stopWhen: (s) => s.phase === Phase.TRANSCENDENCE });
@@ -812,12 +817,11 @@ export function runSecondRun(opts: { readonly seed?: number; readonly targets?: 
   if (furthest.phase === Phase.EGG_LAYING || !isPrestigeAvailable(first.state)) return null;
   const second = runSim({ state: prestige(first.state), seed, schedule: firstWeekSchedule(t.maxDays), policy: prestigePolicy(1), stopWhen: (s) => s.phase === furthest.phase });
   const again = second.probes.phaseEntries.find((e) => e.phase === furthest.phase);
-  const upTo = (es: readonly PhaseEntry[], endMs: number) => phaseDays(es.filter((e) => e.atMs < endMs), endMs);
   return {
     ...judgeRuns(furthest.phase, furthest.atMs, again ? again.atMs : null, t.maxSharePercent),
-    firstDays: upTo(entries, furthest.atMs),
-    secondDays: upTo(second.probes.phaseEntries, again ? again.atMs : second.elapsedMs),
-    unspentLp: second.state.prestige.legacyPoints,
+    firstDays: phaseDays(entries, furthest.atMs),
+    secondDays: phaseDays(second.probes.phaseEntries, again ? again.atMs : second.elapsedMs),
+    unspentLp: again ? second.state.prestige.legacyPoints : null,
   };
 }
 
@@ -828,14 +832,14 @@ export function judgeRuns(furthest: string, firstMs: number, secondMs: number | 
 }
 
 /** The second-run line of the report (Story 7.10). Pure. */
-export function formatSecondRun(r: SecondRun, maxSharePercent: number): string {
+export function formatSecondRun(r: SecondRunReport, maxSharePercent: number): string {
   const second = r.secondMs === null ? 'never got back there' : `got back there ${span(r.secondMs)} after its prestige (${r.sharePercent}%)`;
   const line = `Second run (Story 7.10): the first run reached ${r.furthest} after ${span(r.firstMs)}; the second ${second} (target ≤ ${maxSharePercent}%)  ${GATE[r.verdict]}`;
   // Story 10.1: where each run spent its days, and the LP the second left unspent.
   const days = (d: readonly PhaseDays[]) => d.map((x) => `${x.label} ${span(x.ms)}`).join(', ');
   const parts = [
-    ...(r.firstDays ? [`  first run: ${days(r.firstDays)}`] : []),
-    ...(r.secondDays ? [`  second run: ${days(r.secondDays)}${r.unspentLp === undefined ? '' : `; ${r.unspentLp} LP unspent`}`] : []),
+    ...(r.firstDays.length > 0 ? [`  first run: ${days(r.firstDays)}`] : []),
+    ...(r.secondDays.length > 0 ? [`  second run: ${days(r.secondDays)}${r.unspentLp === null ? '' : `; ${r.unspentLp} LP unspent`}`] : []),
   ];
   return [line, ...parts].join('\n');
 }
@@ -905,16 +909,17 @@ function phaseLabel(r: PacingReport): string {
 
 /** Each targeted phase's own post-week check-ins (Story 6.1). */
 function phaseCheckInLines(r: PacingReport): string[] {
-  return r.rows
-    .filter((row) => row.checkIns && row.target.checkIns)
-    .map((row) => {
-      const c = row.checkIns!;
-      const t = row.target.checkIns!;
-      const entered = row.span === null ? 'not reached' : `entered day ${Math.floor(row.span.startedAtMs / DAY_MS) + 1}`;
-      const p90 = c.p90Ms === null ? '' : `, p90 ${formatTime(Math.floor(c.p90Ms))}`;
-      const value = row.span === null ? '' : c.medianMs === null ? '; none played' : `; ${c.count} check-ins, median ${formatTime(Math.floor(c.medianMs))}${p90}, ${c.decisionShare}% with a decision, ${c.idle} with no move`;
-      return `  ${row.target.label}, ${entered}${value} (target median ${formatTime(t.medianMs.min)}–${formatTime(t.medianMs.max)}, p90 ≤ ${formatTime(t.p90MaxMs)}, ${t.decisionSharePercent}% with a decision, every one with a move)  ${GATE[row.span === null ? 'open' : c.verdict]}`;
-    });
+  return r.rows.filter((row) => row.checkIns && row.target.checkIns).map(formatPhaseCheckIns);
+}
+
+/** One phase's post-week check-in line (Stories 6.1, 10.1): count, median, p90, decisions, idle, against the target. Pure. */
+export function formatPhaseCheckIns(row: PacingRow): string {
+  const c = row.checkIns!;
+  const t = row.target.checkIns!;
+  const entered = row.span === null ? 'not reached' : `entered day ${Math.floor(row.span.startedAtMs / DAY_MS) + 1}`;
+  const p90 = c.p90Ms === null ? '' : `, p90 ${formatTime(Math.floor(c.p90Ms))}`;
+  const value = row.span === null ? '' : c.medianMs === null ? '; none played' : `; ${c.count} check-ins, median ${formatTime(Math.floor(c.medianMs))}${p90}, ${c.decisionShare}% with a decision, ${c.idle} with no move`;
+  return `  ${row.target.label}, ${entered}${value} (target median ${formatTime(t.medianMs.min)}–${formatTime(t.medianMs.max)}, p90 ≤ ${formatTime(t.p90MaxMs)}, ${t.decisionSharePercent}% with a decision, every one with a move)  ${GATE[row.span === null ? 'open' : c.verdict]}`;
 }
 
 /** Phases with no finish target the run reached (Transcendence, a loop): where each started. */
