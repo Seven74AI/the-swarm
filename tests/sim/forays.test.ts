@@ -111,3 +111,21 @@ describe('the foray pool report (Story 10.2)', () => {
     expect(forayPoolReport([rec(0, { startMs: DAY_MS })], 7, bounds).verdict).toBe('open');
   });
 });
+
+describe('the simulated player reaches near space (Story 10.4)', async () => {
+  const { spaceForayToSend } = await import('../../src/sim/policy');
+  const { spaceForayResource } = await import('../../src/systems/Forays');
+  it('in Space with the ship, sends its foray to a planet whose resource the goal lacks', async () => {
+    const s = { ...colony(), phase: Phase.SPACE, spaceship: { ...colony().spaceship, level: 1 } };
+    const f = spaceForayToSend(s)!;
+    expect(f).not.toBeNull();
+    // The planet brings the resource the goal lacks most (as `planetToExplore` reads it).
+    const { SPACE_TO_TRANSCENDENCE } = await import('../../src/phases/transitions');
+    const lack = SPACE_TO_TRANSCENDENCE.conditions
+      .map((c) => ({ id: c.id, missing: (c.target(s) - c.current(s)) / c.target(s) }))
+      .sort((a, b) => b.missing - a.missing)[0].id;
+    expect(spaceForayResource(f.planet)).toBe(lack);
+    expect(defaultPolicy(s, { taps: 0 })).toContainEqual({ kind: 'sendSpaceForay', ...f });
+    expect(spaceForayToSend(colony())).toBeNull();
+  });
+});

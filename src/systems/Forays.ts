@@ -6,7 +6,9 @@ import { PHASE_ORDER, Phase } from '../phases/phases';
 import type { RefusalReason } from '../actions/result';
 import { STREAM_KEYS, hashString, keyedStream, type RngStream } from '../utils/rng';
 import { clamp } from '../utils/math';
-import { outpostCapOf, postedOn } from './TerritorySystem';
+import { busiestOutpost, outpostCapOf, postedOn } from './TerritorySystem';
+import { PLANETS } from '../data/planets';
+import { spaceBalance } from '../data/balance/space';
 import { getAssignedWorkers } from './ResourceSystem';
 import { capFood, getFoodLimit } from './FoodLimit';
 import type { LootResource } from './ExpeditionSystem';
@@ -84,6 +86,60 @@ export function sendForay(s: GameState, index: number, party: number): GameState
   };
 }
 
+/** Story 10.4: near space opens with the ship, from Space on. */
+export function spaceForaysOpen(s: GameState): boolean {
+  return PHASE_ORDER.indexOf(s.phase as Phase) >= PHASE_ORDER.indexOf(Phase.SPACE) && s.spaceship.level > 0;
+}
+
+const SPACE_RESOURCES: readonly LootResource[] = ['voidCrystals', 'antimatter', 'darkMatter'];
+
+/** The space resource a foray to `planet` brings (its loot's first space resource), or null for an unknown planet. */
+export function spaceForayResource(planet: string): LootResource | null {
+  const def = PLANETS.find((p) => p.name === planet);
+  if (!def) return null;
+  const loot = spaceBalance.loot[def.type] as Readonly<Record<string, number>>;
+  return SPACE_RESOURCES.find((r) => (loot[r] ?? 0) > 0) ?? null;
+}
+
+/**
+ * What a full return of a crew of `party` from `planet` brings on a ship of
+ * `shipLevel`: whole units of its space resource, at least one for any crew
+ * (a better ship brings more, as explorations do).
+ */
+export function spaceForayLoot(planet: string, party: number, shipLevel = 1): number {
+  if (!spaceForayResource(planet) || party < 1) return 0;
+  return Math.max(1, Math.floor(F.spaceLootPerMember * party * Math.max(1, shipLevel)));
+}
+
+export type SpaceForayRefusal = Extract<RefusalReason, 'not_ready' | 'already_running' | 'locked' | 'none_assigned' | 'unavailable' | 'unknown_id'>;
+
+/** Why a crew of `party` can't go to `planet` now, or null: the ship, the pool, and the busiest outpost's workers. */
+export function spaceForayRefusal(s: GameState, planet: string, party: number): SpaceForayRefusal | null {
+  if (!spaceForaysOpen(s)) return 'locked';
+  if (spaceForayResource(planet) === null) return 'unknown_id';
+  if (!Number.isInteger(party)) return 'unavailable';
+  if (s.forays.out) return 'already_running';
+  if (s.forays.charges < 1) return 'not_ready';
+  const from = busiestOutpost(s);
+  if (party < 1 || from === null || party > postedOn(s.mapTiles[from])) return 'none_assigned';
+  return null;
+}
+
+/** Send a crew of `party` from the busiest outpost to `planet` (Story 10.4): the same pool, one foray out. Unchanged when refused. */
+export function sendSpaceForay(s: GameState, planet: string, party: number): GameState {
+  if (spaceForayRefusal(s, planet, party) !== null) return s;
+  const index = busiestOutpost(s)!;
+  const tiles = [...s.mapTiles];
+  tiles[index] = { ...tiles[index], posted: postedOn(tiles[index]) - party };
+  const out: Foray = { id: `foray_${s.nextIds.foray}`, target: index, party, planet, remainingMs: F.spaceTripMs, durationMs: F.spaceTripMs };
+  return {
+    ...s,
+    mapTiles: tiles,
+    forays: { ...s.forays, charges: s.forays.charges - 1, out },
+    nextIds: { ...s.nextIds, foray: s.nextIds.foray + 1 },
+  };
+}
+
 /** What a foray brings back. Whole amounts only. */
 export interface ForayOutcome {
   readonly result: 'success' | 'partial';
@@ -101,9 +157,10 @@ export function forayRolls(s: GameState, foray: Foray): RngStream {
 export function forayOutcome(s: GameState, foray: Foray, rng: RngStream = forayRolls(s, foray)): ForayOutcome {
   const short = rng.float() < forayRisk(foray.party);
   const lost = short ? Math.min(foray.party, Math.max(1, Math.ceil(foray.party * F.lossShare))) : 0;
-  const full = forayLoot(s, foray.target, foray.party);
+  // Story 10.4: a foray to near space brings its planet's space resource; else the tile's own.
+  const full = foray.planet ? spaceForayLoot(foray.planet, foray.party, s.spaceship.level) : forayLoot(s, foray.target, foray.party);
   const amount = Math.floor(short ? full * F.partialLoot : full);
-  const resource = forayResource(s, foray.target);
+  const resource = foray.planet ? spaceForayResource(foray.planet) : forayResource(s, foray.target);
   return { result: short ? 'partial' : 'success', lost, loot: resource && amount > 0 ? { [resource]: amount } : {} };
 }
 
@@ -142,6 +199,8 @@ export function resolveForay(s: GameState, foray: Foray, rng: RngStream = forayR
 /** A foray that came home in a step: where from, the party, and its outcome. */
 export interface ForayReturn {
   readonly target: number;
+  /** Story 10.4: the planet, for a foray to near space. */
+  readonly planet?: string;
   readonly party: number;
   readonly outcome: ForayOutcome;
 }
@@ -159,5 +218,5 @@ export function tickForays(s: GameState, dtSec: number): { readonly state: GameS
   if (remainingMs > 0) return { state: { ...next, forays: { ...next.forays, out: { ...out, remainingMs } } }, returned: null };
   const outcome = forayOutcome(next, out);
   next = applyForay(next, out, outcome);
-  return { state: next, returned: { target: out.target, party: out.party, outcome } };
+  return { state: next, returned: { target: out.target, ...(out.planet ? { planet: out.planet } : {}), party: out.party, outcome } };
 }

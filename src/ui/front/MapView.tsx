@@ -103,7 +103,8 @@ function ForayBar() {
 function ForayPoolLine() {
   const pool = selectForayPool.value;
   const next = pool.nextInMs === null ? 'FULL' : `NEXT IN ${formatDuration(pool.nextInMs).toUpperCase()}`;
-  const out = pool.out ? ` · ONE OUT, BACK IN ${formatDuration(pool.out.remainingMs).toUpperCase()}` : '';
+  const back = pool.out ? formatDuration(pool.out.remainingMs).toUpperCase() : '';
+  const out = !pool.out ? '' : pool.out.planet ? ` · ONE IN ORBIT OVER ${pool.out.planet}, BACK IN ${back}` : ` · ONE OUT, BACK IN ${back}`;
   return (
     <p class="map-summary map-summary--forays" data-foray-pool="">
       FORAYS {formatFull(pool.charges)} OF {formatFull(pool.max)} · {next}

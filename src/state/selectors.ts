@@ -1,5 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
-import { forayLoot, forayRefusal, forayResource, forayRisk } from '../systems/Forays';
+import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
 import { starveOrder } from '../systems/Starvation';
@@ -18,7 +18,7 @@ import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTo
 import { nestEnemy, raidRefusal } from '../systems/Raids';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../data/content/enemies';
 import { expeditionDurationMs, expeditionRefusal, expeditionRisk } from '../systems/ExpeditionSystem';
-import { TerritorySystem, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { TerritorySystem, busiestOutpost, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { getSoldierDefense, getSoldierMaxHp, getSoldierSpeed, getSoldierStrength } from '../systems/SoldierSystem';
@@ -600,7 +600,7 @@ export interface ForayPoolView {
   readonly max: number;
   /** Until the next charge; null while the pool is full. */
   readonly nextInMs: number | null;
-  readonly out: { readonly target: number; readonly party: number; readonly progressPercent: number; readonly remainingMs: number } | null;
+  readonly out: { readonly target: number; readonly planet: string | null; readonly party: number; readonly progressPercent: number; readonly remainingMs: number } | null;
 }
 
 let lastForayPool: { key: string; view: ForayPoolView } | null = null;
@@ -612,7 +612,7 @@ export const selectForayPool = computed<ForayPoolView>(() => {
     max: forayBalance.maxCharges,
     nextInMs: f.charges >= forayBalance.maxCharges ? null : Math.max(0, forayBalance.refillMs - f.refillMs),
     out: out
-      ? { target: out.target, party: out.party, remainingMs: Math.max(0, out.remainingMs), progressPercent: Math.min(PERCENT, Math.max(0, Math.floor(((out.durationMs - out.remainingMs) * PERCENT) / Math.max(1, out.durationMs)))) }
+      ? { target: out.target, planet: out.planet ?? null, party: out.party, remainingMs: Math.max(0, out.remainingMs), progressPercent: Math.min(PERCENT, Math.max(0, Math.floor(((out.durationMs - out.remainingMs) * PERCENT) / Math.max(1, out.durationMs)))) }
       : null,
   };
   const key = JSON.stringify(view);
@@ -622,7 +622,11 @@ export const selectForayPool = computed<ForayPoolView>(() => {
 });
 
 /** The map index a foray is out from, or null (Story 10.3): changes only when a foray leaves or comes home, so the grid doesn't re-render each tick. */
-export const selectForayTarget = computed<number | null>(() => gameState.value.forays.out?.target ?? null);
+export const selectForayTarget = computed<number | null>(() => {
+  const out = gameState.value.forays.out;
+  // A crew in orbit (Story 10.4) left from an outpost but isn't a trip on the map.
+  return out && !out.planet ? out.target : null;
+});
 
 /** The foray out's trip, as a whole percent done, or null (Story 10.3): read only by the tile it left from. */
 export const selectForayProgress = computed<number | null>(() => selectForayPool.value.out?.progressPercent ?? null);
@@ -644,6 +648,35 @@ export function selectForayPlan(index: number, party: number): ReadonlySignal<Fo
   return memo(forayPlans, `${index}:${party}`, () => {
     const s = gameState.value;
     const plan = { resource: forayResource(s, index), loot: forayLoot(s, index, party), riskPercent: Math.round(forayRisk(party) * PERCENT), refusal: forayRefusal(s, index, party) };
+    const key = JSON.stringify(plan);
+    if (last && last.key === key) return last.plan;
+    last = { key, plan };
+    return plan;
+  });
+}
+
+/** A foray to near space over `planet` with `party` (Story 10.4): its resource and loot, its risk, the most the busiest outpost can send, and why it can't go now. */
+export interface SpaceForayPlan {
+  readonly resource: string | null;
+  readonly loot: number;
+  readonly riskPercent: number;
+  readonly maxParty: number;
+  readonly refusal: string | null;
+}
+
+const spaceForayPlans = new Map<string, ReadonlySignal<SpaceForayPlan>>();
+export function selectSpaceForayPlan(planet: string, party: number): ReadonlySignal<SpaceForayPlan> {
+  let last: { key: string; plan: SpaceForayPlan } | null = null;
+  return memo(spaceForayPlans, `${planet}:${party}`, () => {
+    const s = gameState.value;
+    const from = busiestOutpost(s);
+    const plan = {
+      resource: spaceForayResource(planet),
+      loot: spaceForayLoot(planet, party, s.spaceship.level),
+      riskPercent: Math.round(forayRisk(party) * PERCENT),
+      maxParty: from === null ? 0 : postedOn(s.mapTiles[from]),
+      refusal: spaceForayRefusal(s, planet, party),
+    };
     const key = JSON.stringify(plan);
     if (last && last.key === key) return last.plan;
     last = { key, plan };

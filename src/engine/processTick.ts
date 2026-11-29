@@ -121,8 +121,9 @@ export function processTick(
   const foray = tickForays(newState, dtSec);
   newState = foray.state;
   if (foray.returned) {
-    const { target, party, outcome } = foray.returned;
-    events.emit('foray_return', { target, destination: newState.mapTiles[target] ? tileLabel(newState.mapTiles[target]) : '', party, lost: outcome.lost, result: outcome.result, loot: outcome.loot });
+    const { target, planet, party, outcome } = foray.returned;
+    const destination = planet ?? (newState.mapTiles[target] ? tileLabel(newState.mapTiles[target]) : '');
+    events.emit('foray_return', { target, destination, ...(planet ? { planet } : {}), party, lost: outcome.lost, result: outcome.result, loot: outcome.loot });
     workingState = newState;
   }
 
