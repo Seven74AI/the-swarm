@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createInitialState, type GameState } from '../../src/state/GameState';
-import { TICK_MS } from '../../src/data/constants';
+import { MS_PER_SEC, TICK_MS } from '../../src/data/constants';
 import {
   launchExploration,
   tickExplorations,
@@ -87,11 +87,8 @@ describe('ExplorationSystem — recursive scaling', () => {
       // 0.95 triggers full success (above all risk values)
       const launched = launchExploration(state, 'MARS');
       const exp = launched.spaceExplorations[0];
-      // Tick it down to completion
-      let ticked = launched;
-      for (let i = 0; i < exp.remainingMs; i++) {
-        ticked = tickExplorations(ticked, 0.05);
-      }
+      // Tick it down to completion in one step.
+      const ticked = tickExplorations(launched, exp.remainingMs / MS_PER_SEC);
       const resolved = resolveExploration(ticked, { ...ticked.spaceExplorations[0], status: 'running' as const, remainingMs: 0, durationMs: 0 }, success);
       expect(resolved.resources.surveyData).toBeGreaterThanOrEqual(1);
     });
@@ -101,10 +98,7 @@ describe('ExplorationSystem — recursive scaling', () => {
       // Launch and resolve 3 explorations
       for (let j = 0; j < 3; j++) {
         s = launchExploration(s, 'MARS');
-        const exp = s.spaceExplorations[0];
-        for (let i = 0; i < exp.remainingMs; i++) {
-          s = tickExplorations(s, 0.05);
-        }
+        s = tickExplorations(s, s.spaceExplorations[0].remainingMs / MS_PER_SEC);
         s = resolveExploration(s, { ...s.spaceExplorations[0], status: 'running' as const, remainingMs: 0, durationMs: 0 }, success);
       }
       // At least 3 surveyData from 3 full successes
@@ -115,10 +109,7 @@ describe('ExplorationSystem — recursive scaling', () => {
       // 0.1 < risk for all planets → failure
       const launched = launchExploration(state, 'MARS');
       const exp = launched.spaceExplorations[0];
-      let ticked = launched;
-      for (let i = 0; i < exp.remainingMs; i++) {
-        ticked = tickExplorations(ticked, 0.05);
-      }
+      const ticked = tickExplorations(launched, exp.remainingMs / MS_PER_SEC);
 
       const resolved = resolveExploration(ticked, { ...ticked.spaceExplorations[0], status: 'running' as const, remainingMs: 0, durationMs: 0 }, fixedRng(0.1));
       expect(resolved.resources.surveyData).toBe(0);
@@ -170,11 +161,8 @@ describe('ExplorationSystem — recursive scaling', () => {
       const first = launchExploration(state, 'EUROPA');
       const firstDist = first.spaceExplorations[0].remainingMs;
 
-      // Simulate completing it (full success)
-      let s = first;
-      for (let i = 0; i < firstDist; i++) {
-        s = tickExplorations(s, 0.05);
-      }
+      // Simulate completing it (full success) in one step.
+      let s = tickExplorations(first, firstDist / MS_PER_SEC);
       s = resolveExploration(s, { ...s.spaceExplorations[0], status: 'running' as const, remainingMs: 0, durationMs: 0 }, success);
       // surveyData should have increased
       expect(s.resources.surveyData).toBeGreaterThan(0);
@@ -205,10 +193,7 @@ describe('ExplorationSystem — base behavior preserved', () => {
   it('resolveExploration removes the exploration', () => {
     const launched = launchExploration(state, 'MARS');
     const exp = launched.spaceExplorations[0];
-    let ticked = launched;
-    for (let i = 0; i < exp.remainingMs; i++) {
-      ticked = tickExplorations(ticked, 0.05);
-    }
+    const ticked = tickExplorations(launched, exp.remainingMs / MS_PER_SEC);
     const resolved = resolveExploration(ticked, { ...ticked.spaceExplorations[0], status: 'running' as const, remainingMs: 0, durationMs: 0 }, success);
     expect(resolved.spaceExplorations).toHaveLength(0);
   });
