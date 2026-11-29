@@ -51,8 +51,8 @@ export const spaceBalance = {
    * A probe takes the same time.
    */
   trip: {
-    baseMs: HOUR_MS,
-    perDistanceMs: HOUR_MS,
+    baseMs: 3 * HOUR_MS,
+    perDistanceMs: 2 * HOUR_MS,
     perShipLevel: 0.8,
     /** Each point of survey data shortens a trip by this share of its length. */
     surveySpeedUp: 0.05,

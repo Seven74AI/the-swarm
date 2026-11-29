@@ -75,6 +75,18 @@ export interface PacingTargets {
    * real time; the prestige player is given `maxDays` of the schedule in all.
    */
   readonly secondRun: { readonly maxSharePercent: number; readonly maxDays: number };
+  /**
+   * The endgame's critical moments (Story 7.12): Space check-ins that start
+   * with entropy above the warn mark (at least `min`, at most a share, so a
+   * wall can't pass as one), and no stretch longer than
+   * `maxIdleExplorationStretchCheckIns` of Space check-ins that start with no
+   * exploration out.
+   */
+  readonly endgameMoments: {
+    readonly phase: Phase;
+    readonly entropyWarn: { readonly min: number; readonly maxSharePercent: number };
+    readonly maxIdleExplorationStretchCheckIns: number;
+  };
   readonly gates: FirstWeekGates;
   /**
    * Starvation's bounds (Story 9.16): at most `session1MaxDeaths` deaths in
@@ -133,6 +145,8 @@ export const pacingTargets: PacingTargets = {
   expansionMoments: { phase: Phase.EXPANSION, foodCritical: { min: 1, maxSharePercent: 80 }, maxIdleSlotStretchCheckIns: 1 },
   // Story 7.10 (FR52): a second run in at most half the first one's time; two runs fit in 200 days.
   secondRun: { maxSharePercent: 50, maxDays: 200 },
+  // Story 7.12: entropy bites in Space at least once and in at most a third of its check-ins; the ships keep flying.
+  endgameMoments: { phase: Phase.SPACE, entropyWarn: { min: 1, maxSharePercent: 33 }, maxIdleExplorationStretchCheckIns: 1 },
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },
   // Something turns up and something gets in every early day, but neither floods the lines.
   flavour: { fromDay: 1, toDay: 3, findsPerDay: { min: 1, max: 40 }, intrudersPerDay: { min: 1, max: 15 }, sinksByDay: 7 },
