@@ -36,7 +36,11 @@ export type DecisionId =
   /** Story 6.8: Expansion's own. */
   | 'border_raid'
   | 'migrating_herd'
-  | 'rival_trail';
+  | 'rival_trail'
+  /** Story 7.6: Space's own. */
+  | 'solar_flare'
+  | 'derelict_signal'
+  | 'rival_colony_ship';
 export type IgnorePolicy = 'free' | 'costly' | 'unavoidable';
 
 /**
@@ -56,7 +60,11 @@ export type DecisionStock =
   | 'guards'
   | 'soldiers'
   | 'chitin'
-  | 'scouts';
+  | 'scouts'
+  /** Story 7.6: the space resources. */
+  | 'voidCrystals'
+  | 'antimatter'
+  | 'darkMatter';
 
 export interface DecisionStockDef {
   /** Upper case, as the sheet names it (`NEEDS 2 GUARDS`). */
@@ -88,6 +96,9 @@ export const DECISION_STOCKS: Readonly<Record<DecisionStock, DecisionStockDef>> 
   soldiers: { name: 'SOLDIERS', one: 'SOLDIER', firstIn: PANEL_PLACEMENT.soldier_panel.unlockPhase },
   chitin: { name: 'CHITIN', one: 'CHITIN', firstIn: FIRST_PRODUCED_IN.chitin },
   scouts: { name: 'SCOUTS', one: 'SCOUT', firstIn: PANEL_PLACEMENT.expedition_panel.unlockPhase },
+  voidCrystals: { name: 'VOID CRYSTALS', one: 'VOID CRYSTAL', firstIn: FIRST_PRODUCED_IN.voidCrystals },
+  antimatter: { name: 'ANTIMATTER', one: 'ANTIMATTER', firstIn: FIRST_PRODUCED_IN.antimatter },
+  darkMatter: { name: 'DARK MATTER', one: 'DARK MATTER', firstIn: FIRST_PRODUCED_IN.darkMatter },
 };
 
 export type DecisionEffect =
@@ -98,7 +109,9 @@ export type DecisionEffect =
   /** Discover up to `count` undiscovered map tiles, nearest the nest first. */
   | { readonly kind: 'reveal_tiles'; readonly count: number }
   /** Story 6.8: the busiest outpost's workers come home (free); its yield stops until they are posted again. */
-  | { readonly kind: 'recall_outpost' };
+  | { readonly kind: 'recall_outpost' }
+  /** Story 7.6: the exploration furthest from home turns back: it comes home now, with nothing. */
+  | { readonly kind: 'recall_exploration' };
 
 export interface DecisionChoiceDef {
   readonly id: string;
@@ -122,9 +135,9 @@ export interface DecisionDef {
   /**
    * When the event may spawn, beyond its phase: `crowded` waits for crowding
    * to bite (`crowdingBites`, Story 9.13); `outpost` for a worker at an
-   * outpost (Story 6.8).
+   * outpost (Story 6.8); `exploration` for a ship out among the stars (Story 7.6).
    */
-  readonly spawnsWhen?: 'crowded' | 'outpost';
+  readonly spawnsWhen?: 'crowded' | 'outpost' | 'exploration';
   /** The event's name, upper case with a full stop (`OVERCROWDING.`, UX-DR42). */
   readonly title: string;
   /** The situation. */
@@ -458,6 +471,92 @@ export const DECISIONS: readonly DecisionDef[] = [
       },
     ],
     ignore: [{ kind: 'lose_percent', stock: 'food', percent: 10 }],
+  },
+  // ─── Space (Story 7.6) ───────────────────────────────────────────────────
+  {
+    id: 'solar_flare',
+    phases: [Phase.SPACE],
+    ignorePolicy: 'costly',
+    timerMs: TIMER_MS,
+    spawnsWhen: 'exploration',
+    title: 'SOLAR FLARE.',
+    situation: 'A STAR FLARES ACROSS THE PATH OF A SHIP OUT THERE. THE CREW CAN SEE THE WAVE COMING.',
+    ignoreLine: 'THE WAVE HITS: THE SHIP TURNS BACK WITH NOTHING',
+    choices: [
+      {
+        id: 'shield',
+        label: 'BURN DARK MATTER',
+        costLine: '−20 DARK MATTER · THE SHIP FLIES ON',
+        requires: { stock: 'darkMatter', amount: 20 },
+        effects: [{ kind: 'add', stock: 'darkMatter', amount: -20 }],
+      },
+      {
+        id: 'recall',
+        label: 'TURN BACK',
+        costLine: 'THE SHIP COMES HOME WITH NOTHING · −10 VOID CRYSTALS FOR THE BURN',
+        requires: { stock: 'voidCrystals', amount: 10 },
+        effects: [{ kind: 'recall_exploration' }, { kind: 'add', stock: 'voidCrystals', amount: -10 }],
+      },
+    ],
+    ignore: [{ kind: 'recall_exploration' }],
+  },
+  {
+    id: 'derelict_signal',
+    phases: [Phase.SPACE],
+    ignorePolicy: 'free',
+    timerMs: TIMER_MS,
+    title: 'A DERELICT SIGNAL.',
+    situation: 'SOMETHING OLD AND DARK DRIFTS PAST, STILL CALLING. ITS HOLD MAY NOT BE EMPTY.',
+    ignoreLine: 'NOTHING HAPPENS',
+    choices: [
+      {
+        id: 'board',
+        label: 'BOARD IT',
+        costLine: '+60 VOID CRYSTALS · 1 IN 3: −2 SCOUTS',
+        requires: { stock: 'scouts', amount: 2 },
+        effects: [{ kind: 'add', stock: 'voidCrystals', amount: 60 }],
+        risk: { chance: 1 / 3, effects: [{ kind: 'add', stock: 'scouts', amount: -2 }] },
+      },
+      {
+        id: 'tow',
+        label: 'TOW IT HOME',
+        costLine: '+25 ANTIMATTER · −15 DARK MATTER FOR THE TOW',
+        requires: { stock: 'darkMatter', amount: 15 },
+        effects: [
+          { kind: 'add', stock: 'antimatter', amount: 25 },
+          { kind: 'add', stock: 'darkMatter', amount: -15 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rival_colony_ship',
+    phases: [Phase.SPACE],
+    ignorePolicy: 'costly',
+    timerMs: TIMER_MS,
+    title: "THE RIVAL'S COLONY SHIP.",
+    situation: "ANOTHER QUEEN'S SHIP IS HEADING FOR THE SAME STARS. IT IS SLOWER, AND IT IS HUNGRY.",
+    ignoreLine: 'THE RIVAL REACHES THE STARS FIRST: 10% OF THE VOID CRYSTALS ARE LOST',
+    choices: [
+      {
+        id: 'race',
+        label: 'RACE THEM',
+        costLine: '−30 ANTIMATTER · THE STARS STAY OURS',
+        requires: { stock: 'antimatter', amount: 30 },
+        effects: [{ kind: 'add', stock: 'antimatter', amount: -30 }],
+      },
+      {
+        id: 'trade',
+        label: 'TRADE WITH THEM',
+        costLine: '−40 VOID CRYSTALS · +15 DARK MATTER',
+        requires: { stock: 'voidCrystals', amount: 40 },
+        effects: [
+          { kind: 'add', stock: 'voidCrystals', amount: -40 },
+          { kind: 'add', stock: 'darkMatter', amount: 15 },
+        ],
+      },
+    ],
+    ignore: [{ kind: 'lose_percent', stock: 'voidCrystals', percent: 10 }],
   },
   // ─── Expansion and Space ─────────────────────────────────────────────────
   {

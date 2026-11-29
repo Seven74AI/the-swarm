@@ -12,7 +12,7 @@ export const REVEAL_LINES: Readonly<Record<Phase, string>> = {
   [Phase.COLONY]: NARRATIVE_BEATS[Phase.COLONY].entry.text,
   [Phase.COMBAT]: NARRATIVE_BEATS[Phase.COMBAT].entry.text,
   [Phase.EXPANSION]: NARRATIVE_BEATS[Phase.EXPANSION].entry.text,
-  [Phase.SPACE]: 'GRAVITY IS A CHAIN. THE SWARM BREAKS FREE.',
+  [Phase.SPACE]: NARRATIVE_BEATS[Phase.SPACE].entry.text,
   [Phase.TRANSCENDENCE]: 'ALL BOUNDARIES DISSOLVE.',
 };
 

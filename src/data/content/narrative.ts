@@ -18,7 +18,7 @@ import type { ColonyLine } from './colonyLines';
  * line names a phase after its own (`tests/arch/voice.test.ts`).
  */
 /** The phases with beats (Story 4.9; Story 6.8 widens them to Expansion, decision #84). */
-export const MVP_PHASES = [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION] as const;
+export const MVP_PHASES = [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION, Phase.SPACE] as const;
 export type MvpPhase = (typeof MVP_PHASES)[number];
 
 export interface PhaseBeats {
@@ -46,6 +46,12 @@ export const NARRATIVE_BEATS: Readonly<Record<MvpPhase, PhaseBeats>> = {
   [Phase.EXPANSION]: {
     entry: { text: 'BEYOND THE NEST, THE WORLD WAITS.', from: Phase.EXPANSION },
     nearGoal: { text: "THE RIVAL QUEEN'S BORDER IS IN SIGHT. HER SCOUTS WATCH OURS.", from: Phase.EXPANSION },
+  },
+  // Story 7.6: the endgame's first beats.
+  [Phase.SPACE]: {
+    // Story 7.6: the reveal's old line, now the entry beat the log writes too.
+    entry: { text: 'GRAVITY IS A CHAIN. THE SWARM BREAKS FREE.', from: Phase.SPACE },
+    nearGoal: { text: 'THE HOLDS ARE NEARLY FULL. THE SWARM IS READY TO LEAVE ITSELF BEHIND.', from: Phase.SPACE },
   },
 };
 

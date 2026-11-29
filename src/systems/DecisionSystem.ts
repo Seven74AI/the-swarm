@@ -128,6 +128,8 @@ export function isEligible(state: GameState, def: DecisionDef): boolean {
   if (def.spawnsWhen === 'crowded') return isOvercrowded(state);
   // Story 6.8: a border raid needs an outpost with workers to raid.
   if (def.spawnsWhen === 'outpost') return postedWorkers(state) > 0;
+  // Story 7.6: a solar flare needs a ship out among the stars.
+  if (def.spawnsWhen === 'exploration') return state.spaceExplorations.length > 0;
   return true;
 }
 
@@ -254,7 +256,16 @@ function applyEffect(state: GameState, e: DecisionEffect, floor: number): GameSt
       return revealTiles(state, e.count);
     case 'recall_outpost':
       return recallBusiestOutpost(state);
+    case 'recall_exploration':
+      return recallFurthestExploration(state);
   }
+}
+
+/** Story 7.6: the exploration with the most of its trip left turns back, with nothing (none out: no change). */
+function recallFurthestExploration(state: GameState): GameState {
+  if (state.spaceExplorations.length === 0) return state;
+  const furthest = state.spaceExplorations.reduce((a, b) => (b.remainingMs > a.remainingMs ? b : a));
+  return { ...state, spaceExplorations: state.spaceExplorations.filter((e) => e.id !== furthest.id) };
 }
 
 /** The fewest workers an outcome may leave: a share of the workers on hand, and never the last one. */

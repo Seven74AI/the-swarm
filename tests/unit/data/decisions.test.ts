@@ -125,6 +125,9 @@ describe('the sheet shows what each choice costs or risks', () => {
             expect(mentions(c.costLine, e.stock), where).toBe(true);
           } else if (e.kind === 'reveal_tiles') {
             expect(c.costLine, where).toContain(`${e.count}`);
+          } else if (e.kind === 'recall_exploration') {
+            // Story 7.6: the cost line says the ship comes home with nothing.
+            expect(c.costLine, where).toMatch(/COMES HOME WITH NOTHING/);
           } else {
             // Story 6.8: a recall says the outpost stands empty.
             expect(c.costLine, where).toMatch(/OUTPOST/);
