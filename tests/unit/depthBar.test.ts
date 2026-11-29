@@ -20,6 +20,7 @@ import { armyUpkeepPerSec, computeResourceRates } from '../../src/systems/Resour
 import { GoalMeter } from '../../src/ui/shell/GoalMeter';
 import { dominates, freshIn, purchasablesIn } from './helpers/choices';
 import { makeState } from './helpers/makeState';
+import { surfaceWon } from './helpers/surface';
 import { fixedRng } from './helpers/rng';
 import { territoryBalance } from '../../src/data/balance/territory';
 import { BUILDING_UNLOCK_PHASE } from '../../src/data/content/buildings';
@@ -66,12 +67,14 @@ function competingIn(phase: MvpPhase): ItemRef[] {
 /** A colony far past every goal: every condition of a phase's guard is met in it. */
 function pastEveryGoal(phase: MvpPhase): GameState {
   const lots = 1e9;
-  return makeState({
+  const s = makeState({
     phase,
     resources: { workers: lots, food: lots, nestCapacity: lots, wood: lots, stone: lots, nectar: lots },
     workersAssigned: { gather: lots, forage: lots, tend: lots, dig: lots, guard: lots },
     battlesWon: lots,
   });
+  // Story 6.9: Expansion's goal also holds the land and the rival queen's nest.
+  return { ...surfaceWon(s), resources: s.resources };
 }
 
 describe.each(MVP_PHASES)('depth bar: %s (Story 4.11)', (phase) => {

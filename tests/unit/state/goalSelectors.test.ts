@@ -47,14 +47,15 @@ describe('goal selectors (Story 1.18)', () => {
   });
 
   it('floors a fractional current value', () => {
-    const food = goalFor(Phase.EXPANSION)!.conditions.find((c) => c.id === 'food')!;
+    // Story 6.9 dropped Expansion's food condition; Space's void crystals read a resource that can be fractional.
+    const crystals = goalFor(Phase.SPACE)!.conditions.find((c) => c.id === 'voidCrystals')!;
     gameState.value = {
       ...createInitialState(),
-      phase: Phase.EXPANSION,
-      resources: { ...createInitialState().resources, food: 12.75 },
+      phase: Phase.SPACE,
+      resources: { ...createInitialState().resources, voidCrystals: 12.75 },
     };
-    expect(Number.isInteger(selectConditionCurrent(food).value)).toBe(true);
-    expect(selectConditionCurrent(food).value).toBe(Math.floor(12.75));
+    expect(Number.isInteger(selectConditionCurrent(crystals).value)).toBe(true);
+    expect(selectConditionCurrent(crystals).value).toBe(Math.floor(12.75));
   });
 
   it('caches one selector per condition', () => {

@@ -1119,6 +1119,21 @@ function migrateV50toV51(data: SaveData): SaveData {
   return { ...data, version: 51, gameState: { ...gs, buildings } as unknown as GameState };
 }
 
+/**
+ * v51 → v52 (Story 6.9, decision #65): the victory moved from Transcendence to
+ * Expansion's goal. A save in Space or later passed Expansion, so it has won:
+ * its victory is recorded (no ending replays: that is Story 6.10's flag). A
+ * save that won through Transcendence keeps its victory. Earlier phases are
+ * left as they are.
+ */
+function migrateV51toV52(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const order = ['egg_laying', 'colony', 'combat', 'expansion', 'space', 'transcendence'];
+  const past = order.indexOf(String(gs.phase)) >= order.indexOf('space');
+  if (!past || gs.victoryAchieved === true) return { ...data, version: 52 };
+  return { ...data, version: 52, gameState: { ...gs, victoryAchieved: true } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1170,6 +1185,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   48: migrateV48toV49,
   49: migrateV49toV50,
   50: migrateV50toV51,
+  51: migrateV51toV52,
 };
 
 /**

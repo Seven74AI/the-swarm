@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Boundary test, Story 5.5 (FR31): the victory record is a record, not a
- * reward. `victoryAchieved` is written once (the Transcendence transition),
+ * reward. `victoryAchieved` is written once (Expansion's goal, Story 6.9),
  * kept by prestige and saved, and read only by the UI through its selectors:
  * no system, guard, cost or unlock reads it.
  *
@@ -28,7 +28,7 @@ const WRITER = 'phases/transitions.ts';
 const sources = listSources(SRC);
 
 describe('the victory record is read only by the UI (Story 5.5)', () => {
-  it('the field exists and is written by the Transcendence transition (so the rule is not vacuous)', () => {
+  it('the field exists and is written by a transition (Expansion\'s goal, Story 6.9; so the rule is not vacuous)', () => {
     const writer = sources.find((f) => f.rel === WRITER)!;
     expect(findInCode(writer.text, WRITE).length).toBeGreaterThan(0);
     expect(sources.filter((f) => ALLOWED_LAYERS.has(layerOf(f.rel))).some((f) => findInCode(f.text, FIELD).length > 0)).toBe(true);

@@ -4,6 +4,7 @@ import type { Transition } from '../../src/phases/transitions';
 import { EGG_TO_COLONY, COLONY_TO_COMBAT, COMBAT_TO_EXPANSION, EXPANSION_TO_SPACE, SPACE_TO_TRANSCENDENCE, TRANSITIONS } from '../../src/phases/transitions';
 import { PhaseStateMachine } from '../../src/phases/PhaseStateMachine';
 import { createInitialState } from '../../src/state/GameState';
+import { surfaceWon } from './helpers/surface';
 import { EventBus } from '../../src/engine/EventBus';
 
 /** A condition's target, read from `transitions.ts` (never restated here: Story 9.9 retuned them). */
@@ -227,30 +228,26 @@ describe('Transition EXPANSION → SPACE', () => {
     expect(EXPANSION_TO_SPACE.to).toBe(Phase.SPACE);
   });
 
-  it('guard returns true with the workers AND the food', () => {
-    const state = createInitialState();
-    state.resources.workers = need(EXPANSION_TO_SPACE, 'workers');
-    state.resources.food = need(EXPANSION_TO_SPACE, 'food');
-    expect(EXPANSION_TO_SPACE.guard(state)).toBe(true);
+  it('guard holds once the tiles, the workers and the rival queen\'s nest are all there (Story 6.9)', () => {
+    expect(EXPANSION_TO_SPACE.guard(surfaceWon(createInitialState()))).toBe(true);
   });
 
-  it('guard returns false one worker short even with the food', () => {
-    const state = createInitialState();
-    state.resources.workers = need(EXPANSION_TO_SPACE, 'workers') - 1;
-    state.resources.food = need(EXPANSION_TO_SPACE, 'food');
-    expect(EXPANSION_TO_SPACE.guard(state)).toBe(false);
+  it('guard is unmet with any one condition missing (Story 6.9)', () => {
+    for (const miss of ['tiles', 'workers', 'rivalNest'] as const) {
+      expect(EXPANSION_TO_SPACE.guard(surfaceWon(createInitialState(), miss)), miss).toBe(false);
+    }
+    expect(EXPANSION_TO_SPACE.guard(createInitialState())).toBe(false);
   });
 
-  it('guard returns false short of the food even with the workers', () => {
+  it('committing it records the victory and raises it (Story 6.9, decision #65)', () => {
     const state = createInitialState();
-    state.resources.workers = need(EXPANSION_TO_SPACE, 'workers');
-    state.resources.food = need(EXPANSION_TO_SPACE, 'food') - 1;
-    expect(EXPANSION_TO_SPACE.guard(state)).toBe(false);
-  });
-
-  it('guard returns false when both conditions not met', () => {
-    const state = createInitialState();
-    expect(EXPANSION_TO_SPACE.guard(state)).toBe(false);
+    const bus = new EventBus();
+    let victory = false;
+    bus.subscribe('victory', () => void (victory = true));
+    const result = EXPANSION_TO_SPACE.onEnter!(state, bus);
+    expect(victory).toBe(true);
+    expect(result.victoryAchieved).toBe(true);
+    expect(state.victoryAchieved).toBe(false);
   });
 
   it('committing it emits phase_committed with its from and to', () => {
@@ -315,15 +312,13 @@ describe('Transition SPACE → TRANSCENDENCE', () => {
     expect(heard).toEqual([{ from: SPACE_TO_TRANSCENDENCE.from, to: SPACE_TO_TRANSCENDENCE.to }]);
   });
 
-  it('onEnter emits victory event', () => {
+  it('onEnter no longer records or raises the victory (Story 6.9: it is Expansion\'s goal)', () => {
     const state = createInitialState();
     const bus = new EventBus();
-    let victoryEmitted = false;
-    bus.subscribe('victory', (_payload: unknown) => {
-      victoryEmitted = true;
-    });
-    SPACE_TO_TRANSCENDENCE.onEnter!(state, bus);
-    expect(victoryEmitted).toBe(true);
+    let victory = false;
+    bus.subscribe('victory', () => void (victory = true));
+    expect(SPACE_TO_TRANSCENDENCE.onEnter!(state, bus).victoryAchieved).toBe(false);
+    expect(victory).toBe(false);
   });
 
   it('onEnter emits narrative event about transcendence', () => {
@@ -336,13 +331,21 @@ describe('Transition SPACE → TRANSCENDENCE', () => {
     SPACE_TO_TRANSCENDENCE.onEnter!(state, bus);
     expect(narrativeMessage).toContain('TRANSCENDS');
   });
+});
 
-  it('onEnter returns state with victoryAchieved set to true', () => {
-    const state = createInitialState();
-    const bus = new EventBus();
-    expect(state.victoryAchieved).toBe(false);
-    const result = SPACE_TO_TRANSCENDENCE.onEnter!(state, bus);
-    expect(result.victoryAchieved).toBe(true);
-    expect(state.victoryAchieved).toBe(false); // original not mutated
+describe('the v52 migration (Story 6.9, decision #65)', () => {
+  const save = (phase: Phase, victoryAchieved: boolean) => ({ version: 51, timestamp: 0, playTimeMs: 0, gameState: { ...createInitialState(), phase, victoryAchieved } });
+
+  it('records the victory for a save in Space or later, which has won the surface', async () => {
+    const { migrateSave } = await import('../../src/persistence/migrations');
+    for (const phase of [Phase.SPACE, Phase.TRANSCENDENCE]) expect(migrateSave(save(phase, false), 51, 52).gameState.victoryAchieved).toBe(true);
+  });
+
+  it('keeps a victory already won and leaves earlier phases without one', async () => {
+    const { migrateSave } = await import('../../src/persistence/migrations');
+    expect(migrateSave(save(Phase.TRANSCENDENCE, true), 51, 52).gameState.victoryAchieved).toBe(true);
+    for (const phase of [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION]) {
+      expect(migrateSave(save(phase, false), 51, 52).gameState.victoryAchieved).toBe(false);
+    }
   });
 });

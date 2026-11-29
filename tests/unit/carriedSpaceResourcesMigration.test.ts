@@ -57,7 +57,9 @@ function expectRecordKept(before: GameState, after: GameState): void {
   expect(after.stats).toMatchObject(before.stats);
   // Later steps may add to the lifetime record (v34: phasesCompleted); nothing it held changes.
   expect(after.lifetime).toMatchObject(before.lifetime);
-  expect(after.victoryAchieved).toBe(before.victoryAchieved);
+  // A victory stays; v52 (Story 6.9) records one for a save in Space or later, which has won the surface.
+  const pastSurface = ['space', 'transcendence'].includes(String(before.phase));
+  expect(after.victoryAchieved).toBe(before.victoryAchieved || pastSurface);
 }
 
 describe(`v${FROM} → v${TO}: space resources carried across prestige (Story 5.4, FR30)`, () => {

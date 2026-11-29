@@ -105,7 +105,7 @@ describe('LifetimeStats', () => {
 
   it('records the victory as a permanent entry, in every run after it (Story 5.5)', () => {
     for (const s of [
-      makeState({ phase: Phase.TRANSCENDENCE, victoryAchieved: true }),
+      makeState({ phase: Phase.SPACE, victoryAchieved: true }),
       // A later run, after a prestige: the record stays.
       makeState({ phase: Phase.EGG_LAYING, victoryAchieved: true, prestige: { count: 3 } }),
     ]) {
@@ -113,7 +113,8 @@ describe('LifetimeStats', () => {
       const { container, unmount } = render(<LifetimeStats />);
       const row = container.querySelector('[data-lifetime-stat="victory"]');
       expect(row).not.toBeNull();
-      expect(row!.querySelector('[data-value]')!.textContent!.length).toBeGreaterThan(0);
+      // Story 6.9: the victory is winning the surface.
+      expect(row!.querySelector('[data-value]')!.textContent).toBe('THE SURFACE WON');
       unmount();
     }
   });

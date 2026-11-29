@@ -1,7 +1,8 @@
+import { surfaceWon } from './helpers/surface';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PhaseStateMachine } from '../../src/phases/PhaseStateMachine';
 import { Phase, PHASE_ORDER } from '../../src/phases/phases';
-import { EGG_TO_COLONY, SPACE_TO_TRANSCENDENCE, TRANSITIONS, type Transition } from '../../src/phases/transitions';
+import { EGG_TO_COLONY, EXPANSION_TO_SPACE, TRANSITIONS, type Transition } from '../../src/phases/transitions';
 import { EventBus } from '../../src/engine/EventBus';
 import { EventQueue } from '../../src/engine/events';
 import { createInitialState } from '../../src/state/GameState';
@@ -24,7 +25,8 @@ function metState(phase: Phase): GameState {
     },
     workersAssigned: { ...base.workersAssigned, guard: 1_000 },
   };
-  return s;
+  // Story 6.9: Expansion's goal also needs the land and the rival queen's nest.
+  return { ...surfaceWon(s), resources: s.resources };
 }
 
 const outOf = (phase: Phase): Transition => TRANSITIONS.find((t) => t.from === phase)!;
@@ -136,10 +138,10 @@ describe('PhaseStateMachine (evaluate / commit, D3)', () => {
       expect(heard).toEqual([{ from: t.from, to: t.to }]);
     });
 
-    it('runs the transition onEnter (its narrative, and the victory flag)', () => {
-      const s = metState(Phase.SPACE);
+    it('runs the transition onEnter (its narrative, and the victory flag: Expansion\'s goal, Story 6.9)', () => {
+      const s = metState(Phase.EXPANSION);
       const queue = new EventQueue();
-      const next = fsm.commit(SPACE_TO_TRANSCENDENCE, s, queue);
+      const next = fsm.commit(EXPANSION_TO_SPACE, s, queue);
       expect(next.victoryAchieved).toBe(true);
       const seen: string[] = [];
       for (const name of ['phase_committed', 'victory', 'narrative'] as const) bus.subscribe(name, () => seen.push(name));

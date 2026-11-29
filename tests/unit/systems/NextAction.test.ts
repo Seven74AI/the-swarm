@@ -1,3 +1,4 @@
+import { surfaceWon } from '../helpers/surface';
 import { describe, it, expect } from 'vitest';
 import {
   getNextAction,
@@ -80,7 +81,8 @@ function colony(over: StateOverrides = {}): GameState {
 /** Meet and latch the current phase's goal through the real phase layer. */
 function latched(s: GameState): GameState {
   const goal = goalFor(s.phase)!;
-  let met = s;
+  // Story 6.9: Expansion's goal reads the map; start from a won surface (its workers are set below).
+  let met = s.phase === Phase.EXPANSION ? { ...surfaceWon(s), resources: s.resources } : s;
   for (const c of goal.conditions) {
     const need = c.target(met) - c.current(met);
     if (need <= 0) continue;

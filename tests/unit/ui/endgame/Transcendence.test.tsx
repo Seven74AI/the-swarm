@@ -5,6 +5,7 @@ import { gameState } from '../../../../src/state/gameSignal';
 import { createInitialState } from '../../../../src/state/GameState';
 import { Transcendence } from '../../../../src/ui/endgame/Transcendence';
 import { formatFull } from '../../../../src/utils/format';
+import { Phase } from '../../../../src/phases/phases';
 
 /**
  * Story 1.36: the Transcendence status on NEST, a Preact view replacing the
@@ -21,16 +22,17 @@ describe('Transcendence', () => {
       gameState.value = { ...gameState.value, ...patch };
     });
 
-  it('names itself and says the stars are still out of reach before victory', () => {
+  it('names itself and says the stars are still out of reach before Transcendence, victory or not (Story 6.9)', () => {
     const c = render(<Transcendence />).container;
+    set({ victoryAchieved: true });
     expect(c.textContent).toContain('Transcendence');
     expect(c.textContent).toContain('THE STARS ARE STILL OUT OF REACH');
     expect(c.textContent).not.toContain('THE SWARM TRANSCENDS');
   });
 
-  it('says the swarm transcends once victory is achieved', () => {
+  it('says the swarm transcends once it reaches Transcendence', () => {
     const c = render(<Transcendence />).container;
-    set({ victoryAchieved: true });
+    set({ phase: Phase.TRANSCENDENCE });
     expect(c.textContent).toContain('THE SWARM TRANSCENDS.');
   });
 

@@ -7,8 +7,12 @@ import { tapContinue } from './helpers/phase';
  *
  * Seeds a colony in SPACE phase with voidCrystals≥2000, antimatter≥400,
  * darkMatter≥200 (matching the SPACE→TRANSCENDENCE guard in transitions.ts).
- * Taps CONTINUE, then verifies the victory achievement, transcendence
- * overlay/panel, post-victory game state, and TranscendencePanel stats.
+ * Taps CONTINUE, then verifies the transcendence overlay/panel, post-victory
+ * game state, and TranscendencePanel stats.
+ *
+ * Story 6.9 (decision #65): the victory is winning the surface, Expansion's
+ * goal. A save in Space has won it (the v52 migration records it), so these
+ * seeds load with the victory; one test commits Expansion's goal itself.
  *
  * Report: GitHub Issue #144 section 3.2.
  */
@@ -140,9 +144,36 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     const phase = await readGameState(page, 'phase');
     expect(phase).toBe('transcendence');
 
-    // victoryAchieved must be true
+    // A Space save has won the surface (Story 6.9): the victory stays recorded.
     const victory = await readGameState(page, 'victoryAchieved');
     expect(victory).toBe(true);
+  });
+
+  test('winning the surface (Expansion\'s goal) records the victory and moves on to Space (Story 6.9)', async ({ page }) => {
+    // 24 tiles held, 5,000 workers, and the rival queen's nest (the far corner) taken: Expansion's guard.
+    const tiles = [];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const i = y * 8 + x;
+      tiles.push({ x, y, type: i === 63 ? 'enemy_nest' : 'meadow', discovered: true, claimed: i < 23 || i === 63, posted: 0 });
+    }
+    const data = makeSaveData({
+      phase: 'expansion',
+      resources: { eggs: 0, larvae: 0, workers: 5000, food: 10000, nestCapacity: 6000, wood: 500, stone: 500, nectar: 300, voidCrystals: 0, antimatter: 0, darkMatter: 0 },
+      mapTiles: tiles,
+      territory: { ownedTiles: 24, bonuses: {} },
+      rivalNest: 63,
+      nestsTaken: 3,
+    });
+    await page.addInitScript((saveStr) => localStorage.setItem('the_swarm_save', saveStr), JSON.stringify(data));
+    await page.clock.install();
+    await page.goto('/');
+    await page.waitForSelector('#panels', { timeout: 10000 });
+    await page.clock.runFor(500);
+    expect(await readGameState(page, 'victoryAchieved')).toBe(false);
+    await tapContinue(page);
+    await page.clock.runFor(4000);
+    expect(await readGameState(page, 'phase')).toBe('space');
+    expect(await readGameState(page, 'victoryAchieved')).toBe(true);
   });
 
   test('SPACE→TRANSCENDENCE does NOT fire below guard thresholds', async ({ page }) => {
@@ -171,8 +202,9 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     const phase = await readGameState(page, 'phase');
     expect(phase).toBe('space');
 
+    // Story 6.9: the victory was won in Expansion; Transcendence neither gives nor takes it.
     const victory = await readGameState(page, 'victoryAchieved');
-    expect(victory).toBe(false);
+    expect(victory).toBe(true);
 
     // TranscendencePanel should NOT exist
     const tcCount = await page.locator('#transcendence-panel').count();
@@ -302,10 +334,10 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     expect(countAfter).toBe(1);
   });
 
-  // ─── Pre-victory state ─────────────────────────────────────────────
+  // ─── An old save ───────────────────────────────────────────────────
 
-  test('transcendence panel shows pre-victory text when victory not achieved', async ({ page }) => {
-    // Seed in transcendence phase but with victoryAchieved: false (e.g., from a save)
+  test('a Transcendence save with no victory recorded gets it on load, and the panel says the swarm transcends (Story 6.9)', async ({ page }) => {
+    // An old save in Transcendence with victoryAchieved false: it passed Expansion, so it has won the surface.
     const data = makeSaveData({
       phase: 'transcendence',
       victoryAchieved: false,
@@ -316,14 +348,12 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     await page.clock.install();
     await page.goto('/');
     await page.waitForSelector('#panels', { timeout: 10000 });
-
-    // Give the engine a moment to initialize and render panels
     await page.clock.runFor(500);
 
+    expect(await readGameState(page, 'victoryAchieved')).toBe(true);
     const tcPanel = page.locator('#transcendence-panel');
-    // Panel exists in TRANSCENDENCE and shows the non-victory text
     await expect(tcPanel).toHaveCount(1);
-    await expect(tcPanel).toContainText('THE STARS ARE STILL OUT OF REACH');
-    await expect(tcPanel).not.toContainText('THE SWARM TRANSCENDS.');
+    await expect(tcPanel).toContainText('THE SWARM TRANSCENDS.');
+    await expect(tcPanel).not.toContainText('THE STARS ARE STILL OUT OF REACH');
   });
 });
