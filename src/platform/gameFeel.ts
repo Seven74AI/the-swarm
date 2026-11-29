@@ -34,6 +34,11 @@ export const FEEL_TRIGGERS = [
   'claim',
   'expedition-return',
   'raid-result',
+  // Story 7.11: the endgame's moments.
+  'exploration-return',
+  'probe-return',
+  'entropy-warn',
+  'transcend',
 ] as const;
 
 export type FeelTrigger = (typeof FEEL_TRIGGERS)[number];
@@ -148,6 +153,38 @@ export const GAME_FEEL: readonly FeelRow[] = Object.freeze([
     haptic: 'none',
     sound: ['conquest'],
     events: ['nest_raided'],
+  }),
+  // Story 7.11: a ship home shows its result sheet; a signal comes in from far off.
+  row({
+    trigger: 'exploration-return',
+    visual: { description: 'The exploration result sheet: the planet, the outcome, what it brought', hooks: ['data-exploration-result'] },
+    haptic: 'none',
+    sound: ['exploration'],
+    events: ['exploration_return'],
+  }),
+  // A probe home leaves the list of what is out; two pings.
+  row({
+    trigger: 'probe-return',
+    visual: { description: 'The probe leaves the list of what is out on STARS; its planet is discovered', hooks: ['data-stars-out', 'data-planet'] },
+    haptic: 'none',
+    sound: ['probe'],
+    events: ['probe_return'],
+  }),
+  // Entropy past 75 %: the meter turns warn; a low warble.
+  row({
+    trigger: 'entropy-warn',
+    visual: { description: 'The entropy meter turns warn on NEST and under the strip', hooks: ['data-entropy-meter'] },
+    haptic: 'none',
+    sound: ['entropy'],
+    events: ['entropy_warn'],
+  }),
+  // The transcendence: its ending overlay, and the colony's triad climbing out of hearing.
+  row({
+    trigger: 'transcend',
+    visual: { description: 'The Transcendence ending: the colony breaks into characters and scatters', hooks: ['data-overlay'] },
+    haptic: 'none',
+    sound: ['transcend'],
+    events: ['transcended'],
   }),
 ]);
 

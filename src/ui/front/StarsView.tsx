@@ -9,7 +9,7 @@ import { Sep } from '../primitives/Deco';
 import { refusalReason } from './refusalText';
 import { RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
 import { formatDuration, formatFull } from '../../utils/format';
-import { PLANET_GLYPHS } from '../glyphs/planets';
+import { PLANET_GLYPHS, SHIP_GLYPHS } from '../glyphs/planets';
 import { PlanetPeekSheet } from '../sheets/PlanetPeekSheet';
 import type { PlanetActions } from './planetActions';
 import './stars.css';
@@ -34,9 +34,12 @@ const costLine = (cost: Readonly<Record<string, number>>) =>
 /** The ship and its next level, one card above the map (Story 7.3). Hooks: `[data-ship-card]`, `[data-ship-level]`. */
 function ShipCard({ actions }: { actions: StarsActions }) {
   const c = selectShipCard.value;
+  // Story 7.11: each ship level has its line glyph.
+  const Ship = c.level > 0 ? SHIP_GLYPHS[Math.min(c.level, SHIP_GLYPHS.length) - 1] : null;
   return (
     <div class="stars-ship" data-ship-card="" data-ship-level={String(c.level)}>
       <p class="stars-ship__name">
+        {Ship && <Ship class="stars-ship__glyph" />}
         {c.name ?? STARS_COPY.noShip}
         {c.level > 0 && (
           <>

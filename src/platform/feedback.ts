@@ -104,7 +104,11 @@ export const SOUND_EVENTS: readonly SoundEvent[] = Object.freeze([
   { event: 'expedition_return', cues: ['expedition'], visual: 'data-expedition-result' },
   { event: 'tile_claimed', cues: ['claim'], visual: 'data-state' },
   { event: 'nest_raided', cues: ['conquest'], visual: 'data-tile-raid', samples: [{ x: 1, y: 1, victory: true }] },
-  { event: 'exploration_return', cues: ['discovery'], visual: 'data-log-line' },
+  // Story 7.11: the endgame's moments. A ship home now has its own signal and its result sheet.
+  { event: 'exploration_return', cues: ['exploration'], visual: 'data-exploration-result' },
+  { event: 'probe_return', cues: ['probe'], visual: 'data-stars-out' },
+  { event: 'entropy_warn', cues: ['entropy'], visual: 'data-entropy-meter' },
+  { event: 'transcended', cues: ['transcend'], visual: 'data-overlay' },
 ]);
 
 const BATTLE_CUES: Readonly<Record<BattleResult['outcome'], SoundCue>> = Object.freeze({
@@ -159,7 +163,11 @@ export function bindSoundFeedback(bus: EventBus, audio: Audio, start: HatchCount
   on('nest_raided', (p) => {
     if (p.victory) audio.play('conquest');
   });
-  on('exploration_return', cue('discovery'));
+  on('exploration_return', cue('exploration'));
+  on('probe_return', cue('probe'));
+  on('entropy_warn', cue('entropy'));
+  // Entering Transcendence adds its own climb to the phase cue.
+  on('transcended', cue('transcend'));
   return () => {
     for (const u of unbinds.splice(0)) u();
   };

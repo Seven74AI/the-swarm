@@ -11,7 +11,7 @@ import { tickExpeditions, expeditionOutcome, applyOutcome } from '../systems/Exp
 import { explorationResult, explorationRolls, resolveExploration, resolveProbe, tickExplorations, tickProbeSwarm, tickProbes } from '../systems/ExplorationSystem';
 import { tickResearch } from '../systems/ResearchSystem';
 import { tickConversions } from '../systems/ResourceConversionSystem';
-import { tickEntropy } from '../systems/EntropySystem';
+import { isEntropyWarn, tickEntropy } from '../systems/EntropySystem';
 import { tickAutoProduction } from './AutoProductionLoop';
 import { tickAutomationTargets } from '../systems/AutomationTargets';
 import { tickStarvation } from '../systems/Starvation';
@@ -155,8 +155,10 @@ export function processTick(
   // Resource conversions
   newState = tickConversions(newState, dtSec);
 
-  // Entropy accumulation (GM-10)
+  // Entropy accumulation (GM-10); crossing the warn mark is a moment of its own (Story 7.11).
+  const wasWarn = isEntropyWarn(newState);
   newState = tickEntropy(newState, dtSec);
+  if (!wasWarn && isEntropyWarn(newState)) events.emit('entropy_warn', { entropy: Math.floor(newState.entropy) });
 
   // Advance playTimeMs
   newState = {

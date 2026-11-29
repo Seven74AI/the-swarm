@@ -86,3 +86,11 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
+
+.stars-ship__name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  --glyph-size: 1.4rem;
+}

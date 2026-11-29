@@ -54,3 +54,36 @@ export const PLANET_GLYPHS: Readonly<Record<string, Glyph>> = {
   ice: GlyphIce,
   habitable: GlyphHabitable,
 };
+
+/** SCOUT SHIP (Story 7.11): a small dart. */
+export function GlyphScoutShip(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M4 18L12 4l8 14-8-3z" />
+      <path d="M12 15v5" />
+    </GlyphFrame>
+  );
+}
+
+/** CRUISER: a dart with wings and a trail. */
+export function GlyphCruiser(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M12 3l4 9-4 3-4-3z" />
+      <path d="M8 12l-4 4h4M16 12l4 4h-4M12 15v5" />
+    </GlyphFrame>
+  );
+}
+
+/** CAPITAL SHIP: a long hull with three engines. */
+export function GlyphCapitalShip(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M6 4h12l2 10H4z" />
+      <path d="M7 14v5M12 14v6M17 14v5M9 8h6" />
+    </GlyphFrame>
+  );
+}
+
+/** By ship level (1 = the scout ship), the fleet's levels (Story 7.2). */
+export const SHIP_GLYPHS: readonly Glyph[] = [GlyphScoutShip, GlyphCruiser, GlyphCapitalShip];

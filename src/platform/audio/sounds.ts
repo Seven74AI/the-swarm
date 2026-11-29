@@ -36,7 +36,7 @@ export type Voice = Tone | Noise;
  * `prestige` and `discovery` (an expedition, exploration or ship returns) are
  * kept from the old AudioSystem.
  */
-export type SoundCue = 'key' | 'crunch' | 'beat' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery' | 'claim' | 'expedition' | 'conquest';
+export type SoundCue = 'key' | 'crunch' | 'beat' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery' | 'claim' | 'expedition' | 'conquest' | 'exploration' | 'probe' | 'entropy' | 'transcend';
 
 export const SOUND_CUES: readonly SoundCue[] = Object.freeze([
   'key',
@@ -54,6 +54,10 @@ export const SOUND_CUES: readonly SoundCue[] = Object.freeze([
   'claim',
   'expedition',
   'conquest',
+  'exploration',
+  'probe',
+  'entropy',
+  'transcend',
 ]);
 
 const tone = (hz: number, startS: number, lengthS: number, gain: number, wave?: Wave): Tone =>
@@ -88,13 +92,21 @@ export const SOUNDS: Readonly<Record<SoundCue, readonly Voice[]>> = Object.freez
   expedition: Object.freeze([tone(220, 0, 0.35, 0.08, 'sawtooth'), tone(330, 0.15, 0.4, 0.06, 'sawtooth')]),
   // A nest taken: drums, then the colony's rising triad.
   conquest: Object.freeze([noise(300, 0, 0.08, 0.1), noise(300, 0.15, 0.08, 0.1), tone(262, 0.25, 0.15, 0.1, 'triangle'), tone(330, 0.35, 0.15, 0.1, 'triangle'), tone(392, 0.45, 0.3, 0.1, 'triangle')]),
+  // Story 7.11, the endgame's own. A ship home: a high glide down to a held fifth, like a signal from far off.
+  exploration: Object.freeze([tone(1047, 0, 0.12, 0.05, 'sine'), tone(784, 0.1, 0.3, 0.07, 'sine'), tone(523, 0.2, 0.45, 0.06, 'sine')]),
+  // A probe home: two short pings, a radar's return.
+  probe: Object.freeze([tone(1319, 0, 0.06, 0.06, 'sine'), tone(1319, 0.14, 0.06, 0.05, 'sine')]),
+  // Entropy past 75 %: a low warble, a minor second rubbing against itself.
+  entropy: Object.freeze([tone(110, 0, 0.6, 0.08, 'sawtooth'), tone(117, 0, 0.6, 0.06, 'sawtooth')]),
+  // The transcendence: the colony's triad climbing out of hearing.
+  transcend: Object.freeze([tone(262, 0, 0.4, 0.08, 'triangle'), tone(392, 0.2, 0.4, 0.07, 'triangle'), tone(523, 0.4, 0.4, 0.06, 'sine'), tone(1047, 0.6, 0.35, 0.04, 'sine')]),
 });
 
 /**
  * At most this many of a cue in any 1 s (UX-DR37): hatches can come many to a
  * tick and a held button repeats up to 8 times a second.
  */
-export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2, discovery: 2, claim: 4, expedition: 2, conquest: 2 });
+export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2, discovery: 2, claim: 4, expedition: 2, conquest: 2, exploration: 2, probe: 2, entropy: 1, transcend: 1 });
 
 /** The window the limits count over. */
 export const SOUND_RATE_WINDOW_MS = 1000;
