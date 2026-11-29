@@ -67,6 +67,7 @@ import { PhaseContent } from './ui/PhaseContent';
 import { TRANSITIONS } from './phases/transitions';
 import type { GameState } from './state/GameState';
 import { bindTitleCinematic, type TitleCinematicBinding } from './ui/overlays/TitleCinematic';
+import { bindEnding } from './ui/overlays/Ending';
 import { createCoach } from './ui/shell/CoachHost';
 import { LAY_EGG_CONCEPT, TITLE_COPY } from './data/content/titleCinematic';
 import { bindPhaseTheme } from './ui/theme/phaseTheme';
@@ -618,6 +619,19 @@ export function bootstrap(): {
     hasSave: opened.status !== 'empty',
     reducedMotion: platform.settings.reducedMotion,
     onWoken: () => coach.show({ concept: LAY_EGG_CONCEPT, text: TITLE_COPY.layEggCoach, target: '#click-egg' }),
+  });
+
+  // The ending (Story 6.10, FR51): winning the surface plays it once per save (`lifetime.endingSeen`,
+  // set as it starts); the overlay layer holds sheets and decisions while it plays.
+  bindEnding({
+    overlays,
+    reducedMotion: platform.settings.reducedMotion,
+    seen: () => gameState.peek().lifetime?.endingSeen === true,
+    markSeen: () => void actions.markEndingSeen(),
+    onVictory: (run) => {
+      bus.subscribe('victory', run);
+      return () => bus.unsubscribe('victory', run);
+    },
   });
 
   // ── The debug overlay (Story 1.34, AR24): dev builds and `?debug=1`, in its own chunk ──

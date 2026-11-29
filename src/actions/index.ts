@@ -29,7 +29,7 @@ import * as prestige from './prestige';
 import { chooseDecision } from './decisions';
 import { setAutomation, setAutomationTarget } from './automation';
 import type { AutomationVerb } from '../data/content/automation';
-import { continuePhase, markRevealSeen, markTipSeen } from './phase';
+import { continuePhase, markEndingSeen, markRevealSeen, markTipSeen } from './phase';
 import { performIntent } from './intent';
 import type { ActionIntent } from '../systems/NextAction';
 
@@ -94,6 +94,7 @@ export function createActions(deps: ActionDeps) {
     continuePhase: () => continuePhase(deps),
     markRevealSeen: (phase: Phase) => markRevealSeen(deps, phase),
     markTipSeen: (id: TipId) => markTipSeen(deps, id),
+    markEndingSeen: () => markEndingSeen(deps),
     // Decisions
     chooseDecision: (choice: string) => chooseDecision(deps, choice),
   };

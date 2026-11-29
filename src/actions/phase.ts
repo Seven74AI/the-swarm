@@ -46,3 +46,10 @@ export function markRevealSeen(deps: ActionDeps, phase: Phase): ActionResult {
   if (seen.includes(phase)) return refuse('already_owned');
   return commit(deps, s, { ...s, lifetime: { ...s.lifetime, revealsSeen: [...seen, phase] } });
 }
+
+/** The ending started (Story 6.10): record it in `lifetime.endingSeen`, so it never plays again in this save. */
+export function markEndingSeen(deps: ActionDeps): ActionResult {
+  const s = current(deps);
+  if (s.lifetime?.endingSeen) return refuse('already_owned');
+  return commit(deps, s, { ...s, lifetime: { ...s.lifetime, endingSeen: true } });
+}

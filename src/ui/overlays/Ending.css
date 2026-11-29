@@ -1,0 +1,74 @@
+/* The ending (Story 6.10): the phase palette only (ADR 0043). */
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--color-bg);
+  color: var(--color-accent);
+  outline: none;
+}
+
+.ending__scene {
+  transition: transform 2.5s ease-out;
+}
+
+/* The scene pulls back once the map is full. */
+.ending[data-stage='pull'] .ending__scene,
+.ending[data-stage='lines'] .ending__scene,
+.ending[data-stage='end'] .ending__scene {
+  transform: scale(0.6);
+}
+
+.ending[data-reduced] .ending__scene {
+  transition: none;
+}
+
+.ending__map {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  width: min(60vw, 280px);
+  aspect-ratio: 1;
+}
+
+.ending__tile {
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+  transition: background 0.3s;
+}
+
+.ending__tile[data-ending-tile='filled'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ending[data-reduced] .ending__tile {
+  transition: none;
+}
+
+.ending__lines {
+  max-width: 32rem;
+  text-align: center;
+}
+
+.ending__line {
+  margin: 0 0 0.75rem;
+}
+
+.ending__skip,
+.ending__close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1rem;
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-raised);
+  border: 1px solid var(--color-edge);
+}

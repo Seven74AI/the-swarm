@@ -1134,6 +1134,18 @@ function migrateV51toV52(data: SaveData): SaveData {
   return { ...data, version: 52, gameState: { ...gs, victoryAchieved: true } as unknown as GameState };
 }
 
+/**
+ * v52 → v53 (Story 6.10): the ending plays once. A save that has already won
+ * (its victory recorded, v52 included) has had its ending: `endingSeen` is
+ * true, so it never replays; any other save has not seen it yet.
+ */
+function migrateV52toV53(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const lifetime = (gs.lifetime !== null && typeof gs.lifetime === 'object' ? gs.lifetime : {}) as Record<string, unknown>;
+  if (typeof lifetime.endingSeen === 'boolean') return { ...data, version: 53 };
+  return { ...data, version: 53, gameState: { ...gs, lifetime: { ...lifetime, endingSeen: gs.victoryAchieved === true } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1186,6 +1198,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   49: migrateV49toV50,
   50: migrateV50toV51,
   51: migrateV51toV52,
+  52: migrateV52toV53,
 };
 
 /**
