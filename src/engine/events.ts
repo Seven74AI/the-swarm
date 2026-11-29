@@ -107,6 +107,8 @@ export interface SwarmEvents {
   /** Story 10.2: a foray came home to `target`; `lost` of its `party` didn't. */
   foray_return: {
     target: number;
+    /** The tile's name as the log says it (`MEADOW 5,4`). */
+    destination: string;
     party: number;
     lost: number;
     result: 'success' | 'partial';

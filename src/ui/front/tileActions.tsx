@@ -3,7 +3,7 @@ import type { ActionResult, RefusalReason } from '../../actions';
 import type { BattleResult } from '../../state/queries';
 import { MATCHUP_LINES } from '../../data/content/enemies';
 import type { TilePeek } from '../../state/selectors';
-import { selectExpeditionPlan, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
+import { selectExpeditionPlan, selectForayPlan, selectForayPool, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
 import { useState } from 'preact/hooks';
 import { formatDuration } from '../../utils/format';
 import { formatFull } from '../../utils/format';
@@ -18,6 +18,7 @@ export interface TileActions {
   postWorkers(tile: { readonly x: number; readonly y: number }, delta: number): ActionResult;
   startExpedition(scouts: number, warriors: number, tile: { readonly x: number; readonly y: number }): ActionResult;
   raidNest(tile: { readonly x: number; readonly y: number }): ActionResult<BattleResult>;
+  sendForay(tile: { readonly x: number; readonly y: number }, party: number): ActionResult;
 }
 
 /** What the peek shows after a raid (Story 6.6): the battle summary, opened by the map's host. */
@@ -105,6 +106,61 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
   );
 }
 
+/**
+ * FORAY (Story 10.3, decisions #95–#96): a party from this outpost on a short
+ * trip. A `[−] N [+]` stepper for the party (up to the workers posted), then
+ * SEND with what it would bring, its risk and the charges left. The party is
+ * session UI state; nothing leaves until SEND.
+ */
+function ForayAction({ p, actions }: { p: TilePeek; actions: TileActions }) {
+  const posted = p.outpost?.posted ?? 0;
+  const [party, setParty] = useState(Math.min(1, posted));
+  const n = Math.max(0, Math.min(party, posted));
+  const index = p.y * 8 + p.x;
+  const plan = selectForayPlan(index, n).value;
+  const pool = selectForayPool.value;
+  const charges = pool.charges === 1 ? '1 CHARGE' : `${formatFull(pool.charges)} CHARGES`;
+  return (
+    <div class="tile-peek__foray" data-tile-foray="">
+      <div class="tile-peek__party">
+        <span class="tile-peek__line">FORAY PARTY</span>
+        <Stepper
+          value={n}
+          available={posted}
+          onStep={(delta) => {
+            const next = n + delta;
+            if (!Number.isInteger(delta) || next < 0 || next > posted) return { ok: false };
+            setParty(next);
+            return { ok: true };
+          }}
+          addLabel={(k) => `Send ${plural(k)} more`}
+          removeLabel={(k) => `Send ${plural(k)} fewer`}
+          addDisabled="no more posted here"
+          removeDisabled="none chosen"
+          valueClass="stat-value"
+          data-party="foray"
+        />
+      </div>
+      <Button
+        verb="SEND"
+        target="FORAY"
+        onPress={() => actions.sendForay({ x: p.x, y: p.y }, n)}
+        disabled={why(plan.refusal)}
+        cost={
+          <>
+            +{formatFull(plan.loot)} {(plan.resource ?? '').toUpperCase()}
+            <Sep />
+            RISK {plan.riskPercent}%
+            <Sep />
+            {charges}
+          </>
+        }
+        data-action="send-foray"
+      />
+    </div>
+  );
+}
+
 export const TILE_ACTIONS: readonly TileActionDef[] = [
   {
     id: 'raid',
@@ -163,6 +219,12 @@ export const TILE_ACTIONS: readonly TileActionDef[] = [
         data-action="claim-tile"
       />
     ),
+  },
+  {
+    id: 'foray',
+    // A worked or workable outpost (Story 10.3): from Expansion on, the peek only exists then.
+    applies: (p) => p.outpost !== null,
+    render: (p, actions) => <ForayAction key={`${p.x},${p.y}`} p={p} actions={actions} />,
   },
   {
     id: 'outpost',

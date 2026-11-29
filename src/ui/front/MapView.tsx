@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { selectClaimedCount, selectMapView, type MapTileView } from '../../state/selectors';
+import { selectClaimedCount, selectForayPool, selectMapView, type MapTileView } from '../../state/selectors';
+import { formatDuration } from '../../utils/format';
 import { MAP_COPY } from '../../data/content/territory';
 import type { SheetController } from '../shell/SheetController';
 import { formatFull } from '../../utils/format';
@@ -66,6 +67,8 @@ export function clearPeekRoom(view: HTMLElement | null): void {
 function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect: (i: number, el: HTMLElement) => void }) {
   const G = t.state === 'hidden' ? null : TERRAIN_GLYPHS[t.state === 'home' ? 'home' : (t.type ?? 'empty')];
   const selected = selectedTile.value === index;
+  const foray = selectForayPool.value.out;
+  const out = foray !== null && foray.target === index ? foray : null;
   return (
     <button
       type="button"
@@ -75,6 +78,7 @@ function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect:
       data-y={String(t.y)}
       data-state={t.state}
       data-terrain={t.type ?? 'hidden'}
+      data-foray-out={out ? String(out.progressPercent) : undefined}
       aria-pressed={selected}
       aria-label={`${tileName(t.type, t.x, t.y)}, ${stateWords(t)}`}
       onClick={(e) => onSelect(index, e.currentTarget)}
@@ -85,7 +89,21 @@ function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect:
           {t.posted}
         </span>
       )}
+      {out && <span class="map-tile__foray" data-foray-progress="" aria-hidden="true" style={{ width: `${out.progressPercent}%` }} />}
     </button>
+  );
+}
+
+/** MAP's foray line (Story 10.3): the charges of the cap, when the next comes, and the trip out. */
+function ForayPoolLine() {
+  const pool = selectForayPool.value;
+  const next = pool.nextInMs === null ? 'FULL' : `NEXT IN ${formatDuration(pool.nextInMs).toUpperCase()}`;
+  const out = pool.out ? ` · ONE OUT, BACK IN ${formatDuration(pool.out.remainingMs).toUpperCase()}` : '';
+  return (
+    <p class="map-summary map-summary--forays" data-foray-pool="" aria-live="polite">
+      FORAYS {formatFull(pool.charges)} OF {formatFull(pool.max)} · {next}
+      {out}
+    </p>
   );
 }
 
@@ -172,6 +190,7 @@ export function MapView({ actions, sheets, onRaid }: { actions: TileActions; she
   return (
     <div class="map-view" data-map-view="" ref={box}>
       <p class="map-summary">TERRITORY {formatFull(selectClaimedCount.value)} TILES</p>
+      <ForayPoolLine />
       <div class="map-grid" role="group" aria-label="Map" style={{ gridTemplateColumns: `repeat(${cols}, ${TILE_PX}px)` }}>
         {shown.map(({ t, i }) => (
           <Tile key={i} t={t} index={i} onSelect={select} />

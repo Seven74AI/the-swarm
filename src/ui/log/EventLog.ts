@@ -162,6 +162,16 @@ export class EventLog {
         this.addEntry(colonyLine('expedition_lost', { destination: dest }), { target: 'expedition_panel' });
       }
     };
+    // Forays (Story 10.3): one terse line when the party is home, with the loot and any losses.
+    const onForayReturnCb = (p: { destination?: string; lost: number; loot: Readonly<Partial<Record<string, number>>> }) => {
+      const destination = p.destination ?? 'THE LAND';
+      const words = (k: string) => k.replace(/([A-Z])/g, ' $1').toLowerCase();
+      const loot = Object.entries(p.loot).filter(([, v]) => (v ?? 0) >= 1).map(([k, v]) => `${Math.floor(v ?? 0)} ${words(k)}`).join(', ') || 'nothing';
+      if (p.lost > 0) this.addEntry(colonyLine('foray_short', { destination, lost: p.lost, loot }), { target: 'map_panel' });
+      else this.addEntry(colonyLine('foray_back', { destination, loot }), { target: 'map_panel' });
+    };
+    bus.subscribe('foray_return', onForayReturnCb);
+    this.unsubscribeHandles.push(() => bus.unsubscribe('foray_return', onForayReturnCb));
     bus.subscribe('expedition_return', onExpeditionReturnCb);
     this.unsubscribeHandles.push(() => bus.unsubscribe('expedition_return', onExpeditionReturnCb));
 

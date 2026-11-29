@@ -110,3 +110,14 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+
+/* Story 10.3: a foray out from this tile, its trip as a bar along the tile's foot. */
+.map-tile { position: relative; }
+.map-tile__foray {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: currentColor;
+  pointer-events: none;
+}
