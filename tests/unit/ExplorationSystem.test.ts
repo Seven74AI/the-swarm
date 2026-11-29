@@ -6,12 +6,13 @@ import {
   tickExplorations,
   resolveExploration,
   tickProbeSwarm,
-  getScaledDistance,
+  explorationLengthMs,
   MAX_ACTIVE_EXPLORATIONS,
   SURVEY_DATA_PER_EXPLORATION,
   PROBE_SWARM_THRESHOLD,
 } from '../../src/systems/ExplorationSystem';
 import { fixedRng } from './helpers/rng';
+import { spaceBalance } from '../../src/data/balance/space';
 
 const TICK_SEC = TICK_MS / 1000;
 /** A full-success roll (risk < 0.95 for all planets). */
@@ -27,34 +28,28 @@ describe('ExplorationSystem — recursive scaling', () => {
 
   });
 
-  describe('getScaledDistance', () => {
-    it('returns shorter distances as surveyData increases (invariant)', () => {
-      const dest = 'MARS';
-      const d0 = getScaledDistance(dest, 0);
-      const d10 = getScaledDistance(dest, 10);
-      const d20 = getScaledDistance(dest, 20);
+  describe('explorationLengthMs (Story 7.2)', () => {
+    const withSurvey = (n: number): GameState => {
+      const s = createInitialState();
+      return { ...s, spaceship: { ...s.spaceship, level: 1 }, resources: { ...s.resources, surveyData: n } };
+    };
 
-      // More surveyData → shorter distance
+    it('is shorter as surveyData increases (invariant)', () => {
+      const d0 = explorationLengthMs(withSurvey(0), 'MARS');
+      const d10 = explorationLengthMs(withSurvey(10), 'MARS');
+      const d20 = explorationLengthMs(withSurvey(20), 'MARS');
       expect(d10).toBeLessThan(d0);
       expect(d20).toBeLessThan(d10);
     });
 
-    it('never goes below minimum 10 ticks', () => {
-      const distance = getScaledDistance('MARS', 99999);
-      expect(distance).toBeGreaterThanOrEqual(10);
+    it('never goes below the minimum trip', () => {
+      expect(explorationLengthMs(withSurvey(99999), 'MARS')).toBeGreaterThanOrEqual(spaceBalance.trip.minMs);
     });
 
-    it('returns same distance for same inputs (deterministic)', () => {
-      const d1 = getScaledDistance('KEPLER-442B', 5);
-      const d2 = getScaledDistance('KEPLER-442B', 5);
-      expect(d1).toBe(d2);
-    });
-
-    it('with 0 surveyData returns base distance', () => {
-      const d = getScaledDistance('MARS', 0);
-      // Base distance is 40 + (hash % 81), so between 40 and 120
-      expect(d).toBeGreaterThanOrEqual(40);
-      expect(d).toBeLessThanOrEqual(120);
+    it('is the same for the same inputs, and a whole number of ms', () => {
+      const d = explorationLengthMs(withSurvey(5), 'KEPLER-442B');
+      expect(explorationLengthMs(withSurvey(5), 'KEPLER-442B')).toBe(d);
+      expect(Number.isInteger(d)).toBe(true);
     });
   });
 

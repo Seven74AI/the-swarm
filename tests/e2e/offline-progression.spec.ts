@@ -485,11 +485,17 @@ test.describe('Offline Progression — Expeditions Mid-Flight', () => {
 
 });
 
-// ─── Spaceship Missions ────────────────────────────────────────────
+// ─── Explorations and probes (Story 7.2: the one fleet) ─────────────
 
-test.describe('Offline Progression — Spaceship Missions', () => {
+test.describe('Offline Progression — Explorations and Probes', () => {
+  const read = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const swarm = (window as unknown as Record<string, Record<string, unknown>>).__swarm;
+      const state = (swarm.manager as { getState: () => { spaceExplorations: unknown[]; spaceProbes: unknown[]; soldiers: { scouts: number }; discoveredPlanets: string[] } }).getState();
+      return { explorations: state.spaceExplorations.length, probes: state.spaceProbes.length, scouts: state.soldiers.scouts, planets: state.discoveredPlanets };
+    });
 
-  test('spaceship mission progresses during offline catch-up', async ({ page }) => {
+  test('an exploration out comes back during offline catch-up', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -501,40 +507,20 @@ test.describe('Offline Progression — Spaceship Missions', () => {
         surveyData: 0,
       },
       workersAssigned: { gather: 10, tend: 10, dig: 10, guard: 10, researchers: 10 },
-      unlockedPanels: [
-        'resource_panel', 'phase_indicator', 'click_button',
-        'soldier_panel', 'battle_panel', 'spaceship_panel',
-      ],
-      spaceships: [{
-        id: 'ship_offline_1',
-        type: 'scout_ship',
-        level: 1,
-        fuel: 80,
-        maxFuel: 100,
-        status: 'exploring',
-        missionTicksRemaining: 50,
-        destinationName: 'Proxima Centauri',
-      }],
+      spaceship: { level: 1, fuel: 100, maxFuel: 100 },
+      spaceExplorations: [{ id: 'spc_1', status: 'running', destination: 'EUROPA', remainingMs: 300_000, durationMs: 7_200_000, risk: 0.5 }],
+      nextIds: { exploration: 2 },
       soldiers: { scouts: 5, warriors: 5, totalKilled: 0 },
       combatSoldiers: 5,
       buildings: { barracks: { level: 1, count: 1 }, walls: { level: 1 }, warehouse: { level: 1 } },
     });
 
     expect(pageErrors).toHaveLength(0);
-    // Game loaded without errors — spaceship mission progressed during catch-up
     await expect(page.locator('.resource-panel')).toBeVisible({ timeout: 5000 });
-
-    // Ship status should have changed from 'exploring' after 10 min offline with 50 ticks remaining
-    const shipStatus = await page.evaluate(() => {
-      const swarm = (window as unknown as Record<string, Record<string, unknown>>).__swarm;
-      const state = swarm?.manager ? (swarm.manager as { getState: () => { spaceships: Array<{ status: string }> } }).getState() : null;
-      return state?.spaceships?.[0]?.status ?? 'unknown';
-    });
-    // After offline catch-up with 50 mission ticks → should be 'returning' or 'idle'
-    expect(shipStatus).not.toBe('exploring');
+    expect((await read(page)).explorations).toBe(0);
   });
 
-  test('multiple spaceship missions resolve during long offline', async ({ page }) => {
+  test('probes out come back during a long offline, with their scouts', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -546,28 +532,23 @@ test.describe('Offline Progression — Spaceship Missions', () => {
         surveyData: 0,
       },
       workersAssigned: { gather: 15, tend: 10, dig: 10, guard: 10, researchers: 15 },
-      unlockedPanels: [
-        'resource_panel', 'phase_indicator', 'click_button',
-        'soldier_panel', 'battle_panel', 'spaceship_panel',
+      spaceship: { level: 1, fuel: 100, maxFuel: 100 },
+      spaceProbes: [
+        { id: 'probe_1', status: 'running', destination: 'MARS', scouts: 1, remainingMs: 600_000, durationMs: 7_200_000 },
+        { id: 'probe_2', status: 'running', destination: 'SATURN', scouts: 1, remainingMs: 1_200_000, durationMs: 7_200_000 },
       ],
-      spaceships: [
-        { id: 'ship_a', type: 'scout_ship', level: 1, fuel: 100, maxFuel: 100, status: 'exploring', missionTicksRemaining: 40, destinationName: 'Alpha' },
-        { id: 'ship_b', type: 'cruiser', level: 2, fuel: 150, maxFuel: 200, status: 'exploring', missionTicksRemaining: 80, destinationName: 'Beta' },
-      ],
-      soldiers: { scouts: 10, warriors: 10, totalKilled: 0 },
+      nextIds: { probe: 3 },
+      soldiers: { scouts: 8, warriors: 10, totalKilled: 0 },
       combatSoldiers: 10,
       buildings: { barracks: { level: 2, count: 2 }, walls: { level: 2 }, warehouse: { level: 2 } },
     });
 
     expect(pageErrors).toHaveLength(0);
-
-    // All ships should be done exploring after 1h offline
-    const shipCount = await page.evaluate(() => {
-      const swarm = (window as unknown as Record<string, Record<string, unknown>>).__swarm;
-      const state = swarm?.manager ? (swarm.manager as { getState: () => { spaceships: Array<{ status: string }> } }).getState() : null;
-      return state?.spaceships?.filter(s => s.status === 'exploring').length ?? -1;
-    });
-    expect(shipCount).toBe(0);
+    await expect(page.locator('.resource-panel')).toBeVisible({ timeout: 5000 });
+    const after = await read(page);
+    expect(after.probes).toBe(0);
+    expect(after.scouts).toBeGreaterThanOrEqual(10);
+    expect(after.planets).toEqual(expect.arrayContaining(['MARS', 'SATURN']));
   });
 
 });

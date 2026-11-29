@@ -145,7 +145,7 @@ describe('EventLog', () => {
         result: 'success',
         voidCrystals: 5,
         antimatter: 2,
-        darkMatter: 0,
+        darkMatter: 0, food: 0,
       });
       const msg = getLatestEntry();
       expect(msg).toContain('SCOUTS RETURN FROM MARS');
@@ -159,7 +159,7 @@ describe('EventLog', () => {
         result: 'partial',
         voidCrystals: 1,
         antimatter: 0,
-        darkMatter: 3,
+        darkMatter: 3, food: 0,
       });
       const msg = getLatestEntry();
       expect(msg).toContain('SCOUTS RETURN FROM VENUS');
@@ -172,7 +172,7 @@ describe('EventLog', () => {
         result: 'failure',
         voidCrystals: 0,
         antimatter: 0,
-        darkMatter: 0,
+        darkMatter: 0, food: 0,
       });
       const msg = getLatestEntry();
       expect(msg).toContain('SCOUTS RETURN FROM JUPITER');
@@ -185,7 +185,7 @@ describe('EventLog', () => {
         result: 'success',
         voidCrystals: 0,
         antimatter: 7,
-        darkMatter: 0,
+        darkMatter: 0, food: 0,
       });
       const msg = getLatestEntry();
       expect(msg).toContain('7 ANTIMATTER');
@@ -254,7 +254,7 @@ describe('EventLog', () => {
       bus.emit('probe_launch', { destination: 'X' });
       bus.emit('exploration_return', {
         destination: 'X', result: 'success',
-        voidCrystals: 1, antimatter: 0, darkMatter: 0,
+        voidCrystals: 1, antimatter: 0, darkMatter: 0, food: 0,
       });
       bus.emit('narrative', { message: 'should not appear' });
       const after = getEntries().length;

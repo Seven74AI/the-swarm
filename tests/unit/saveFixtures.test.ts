@@ -6,6 +6,7 @@ import { migrateSave } from '../../src/persistence/migrations';
 import { createLocalSaveStore } from '../../src/platform/storage/SaveStore';
 import type { GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
+import { spaceBalance } from '../../src/data/balance/space';
 import { EventBus } from '../../src/engine/EventBus';
 import { EventQueue } from '../../src/engine/events';
 import { processTick } from '../../src/engine/processTick';
@@ -48,6 +49,19 @@ function carriedAcrossPrestige(data: SaveData, key: string): boolean {
   const space = ['voidCrystals', 'antimatter', 'darkMatter', 'surveyData'];
   const beforeSpace = ['egg_laying', 'colony', 'combat', 'expansion'];
   return data.version < 32 && space.includes(key) && Number(gs.prestige?.count) > 0 && beforeSpace.includes(String(gs.phase));
+}
+
+/**
+ * Story 7.2 (v53 → v54): a legacy fleet mission still in flight comes home as
+ * whole loot, `spaceBalance.legacyRefund` per ship level.
+ */
+function fleetRefund(data: SaveData, key: string): number {
+  if (data.version >= 54) return 0;
+  const refund = spaceBalance.legacyRefund as Readonly<Record<string, number>>;
+  if (!(key in refund)) return 0;
+  const ships = (data.gameState as unknown as { spaceships?: { status?: string; level?: number }[] }).spaceships ?? [];
+  const levels = ships.filter((sh) => sh.status === 'exploring' || sh.status === 'returning').reduce((n, sh) => n + Math.max(1, Math.floor(Number(sh.level) || 1)), 0);
+  return refund[key] * levels;
 }
 
 interface Fixture {
@@ -162,7 +176,7 @@ describe('save fixtures (Story 2.1)', () => {
         expect(loaded.gameState.phase).toBe(before.phase);
         for (const [key, value] of Object.entries(before.resources)) {
           // Story 5.4 (v31 → v32): space resources a prestige carried into a run before Space load as 0.
-          const want = carriedAcrossPrestige(data, key) ? 0 : value;
+          const want = carriedAcrossPrestige(data, key) ? 0 : value + fleetRefund(data, key);
           expect(loaded.gameState.resources[key as keyof GameState['resources']], `${file}: resources.${key}`).toBe(want);
         }
       });

@@ -8,11 +8,10 @@ import type { SoldierSystem } from '../systems/SoldierSystem';
 import type { MapSystem } from '../systems/MapSystem';
 import type { TerritorySystem } from '../systems/TerritorySystem';
 import { tickExpeditions, expeditionOutcome, applyOutcome } from '../systems/ExpeditionSystem';
-import { tickExplorations, resolveExploration, tickProbeSwarm } from '../systems/ExplorationSystem';
+import { explorationResult, explorationRolls, resolveExploration, resolveProbe, tickExplorations, tickProbeSwarm, tickProbes } from '../systems/ExplorationSystem';
 import { tickResearch } from '../systems/ResearchSystem';
 import { tickConversions } from '../systems/ResourceConversionSystem';
 import { tickEntropy } from '../systems/EntropySystem';
-import { tickMissions, resolveMission } from '../systems/SpaceshipSystem';
 import { tickAutoProduction } from './AutoProductionLoop';
 import { tickAutomationTargets } from '../systems/AutomationTargets';
 import { tickStarvation } from '../systems/Starvation';
@@ -117,29 +116,31 @@ export function processTick(
     }
   }
 
-  // Space exploration system: tick timers and resolve completed ones
+  // Space exploration system (Story 7.2): tick timers and resolve completed ones on their own keyed rolls.
   newState = tickExplorations(newState, dtSec);
   for (const exp of newState.spaceExplorations) {
     if (exp.remainingMs <= 0) {
+      const before = newState.resources;
+      const result = explorationResult(explorationRolls(newState, exp).float(), exp.risk);
       newState = resolveExploration(newState, exp);
-      // Emit exploration return event with result details
-      const oldResources = workingState.resources;
-      let result: 'success' | 'partial' | 'failure' = 'success';
-      if (newState.resources.voidCrystals === oldResources.voidCrystals &&
-          newState.resources.antimatter === oldResources.antimatter &&
-          newState.resources.darkMatter === oldResources.darkMatter) {
-        result = 'failure';
-      } else if (newState.resources.voidCrystals + newState.resources.antimatter + newState.resources.darkMatter <
-                 oldResources.voidCrystals + oldResources.antimatter + oldResources.darkMatter + 1) {
-        result = 'partial';
-      }
       events.emit('exploration_return', {
         destination: exp.destination,
         result,
-        voidCrystals: newState.resources.voidCrystals - oldResources.voidCrystals,
-        antimatter: newState.resources.antimatter - oldResources.antimatter,
-        darkMatter: newState.resources.darkMatter - oldResources.darkMatter,
+        voidCrystals: newState.resources.voidCrystals - before.voidCrystals,
+        antimatter: newState.resources.antimatter - before.antimatter,
+        darkMatter: newState.resources.darkMatter - before.darkMatter,
+        food: newState.resources.food - before.food,
       });
+      workingState = newState;
+    }
+  }
+
+  // Probes (Story 7.2): they tick and come back, returning their scouts.
+  newState = tickProbes(newState, dtSec);
+  for (const probe of newState.spaceProbes) {
+    if (probe.remainingMs <= 0) {
+      newState = resolveProbe(newState, probe);
+      events.emit('probe_return', { destination: probe.destination, scouts: probe.scouts });
       workingState = newState;
     }
   }
@@ -147,27 +148,6 @@ export function processTick(
   // Probe Swarm: auto-launch explorations when enough surveyData accumulated
   newState = tickProbeSwarm(newState, dtSec);
   workingState = newState;
-
-  // Spaceship system: tick missions and resolve returning ones
-  newState = tickMissions(newState, dtSec);
-  for (const ship of newState.spaceships) {
-    if (ship.status === 'returning') {
-      const oldVoidCrystals = newState.resources.voidCrystals;
-      const oldAntimatter = newState.resources.antimatter;
-      const oldDarkMatter = newState.resources.darkMatter;
-      newState = resolveMission(ship.id, newState);
-      events.emit('spaceship_return', {
-        shipId: ship.id,
-        destination: ship.destinationName,
-        shipType: ship.type,
-        shipLevel: ship.level,
-        voidCrystals: newState.resources.voidCrystals - oldVoidCrystals,
-        antimatter: newState.resources.antimatter - oldAntimatter,
-        darkMatter: newState.resources.darkMatter - oldDarkMatter,
-      });
-      workingState = newState;
-    }
-  }
 
   // Tick research progress
   newState = tickResearch(newState, dtSec);

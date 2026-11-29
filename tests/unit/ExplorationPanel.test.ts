@@ -40,6 +40,15 @@ describe('ExplorationPanel', () => {
     expect(text).toContain('KEPLER');
   });
 
+  it('EXPLORE on a planet card sends the ship there (Story 7.2)', () => {
+    currentState = { ...currentState, phase: 'space', spaceship: { level: 1, fuel: 50, maxFuel: 100 } };
+    panel.refresh();
+    const btn = panel.getElement().querySelector<HTMLButtonElement>('[data-explore="EUROPA"]')!;
+    expect(btn.disabled).toBe(false);
+    btn.click();
+    expect(currentState.spaceExplorations.map((e) => e.destination)).toEqual(['EUROPA']);
+  });
+
   it('renders active probes when present', () => {
     currentState = {
       ...currentState,

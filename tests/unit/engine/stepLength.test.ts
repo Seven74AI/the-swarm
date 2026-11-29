@@ -172,10 +172,7 @@ const arbState: fc.Arbitrary<GameState> = fc
       s.resources.voidCrystals = r.voidCrystals;
     }
     if (r.missionTicks !== null) {
-      s.spaceships = [{
-        id: 'ship-1', type: 'scout_ship', level: 1, fuel: 0, maxFuel: 100, status: 'exploring',
-        destinationName: 'Kepler', missionTicksRemaining: r.missionTicks,
-      }];
+      s.spaceProbes = [{ id: 'probe_1', status: 'running', destination: 'MARS', scouts: 1, remainingMs: r.missionTicks * TICK_MS, durationMs: r.missionTicks * TICK_MS }];
     }
     return s;
   });
@@ -342,16 +339,17 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     expect(a.resources.voidCrystals).toBe(b.resources.voidCrystals);
   });
 
-  it('spaceship missions count down by game time, not by calls', () => {
+  it('probes count down by game time, not by calls, and come back the same (Story 7.2)', () => {
     fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
-        fc.pre(state.spaceships.length > 0);
+        fc.pre(state.spaceProbes.length > 0);
         const a = fine(state, n);
         const b = coarse(state, n);
-        const left = (s: GameState) => s.spaceships[0]?.missionTicksRemaining ?? 0;
-        expect(a.spaceships[0]?.status).toBe(b.spaceships[0]?.status);
+        const left = (s: GameState) => s.spaceProbes[0]?.remainingMs ?? 0;
+        expect(a.spaceProbes.length).toBe(b.spaceProbes.length);
         expect(left(a)).toBe(left(b));
-        expect(left(b)).toBeGreaterThanOrEqual(0);
+        expect(a.soldiers.scouts).toBe(b.soldiers.scouts);
+        expect(a.discoveredPlanets).toEqual(b.discoveredPlanets);
       }),
       { seed: SEED, numRuns: RUNS },
     );
@@ -435,7 +433,9 @@ const arbAutomated: fc.Arbitrary<GameState> = fc
 const antsOf = (s: GameState) =>
   s.resources.eggs + s.resources.larvae + s.resources.workers
   + (s.combatSoldiers + s.soldierPipeline.count) * combatBalance.army.workersPerSoldier
-  + s.soldiers.scouts + s.soldiers.warriors;
+  + s.soldiers.scouts + s.soldiers.warriors
+  // Scouts out on a probe are ants too: they come home when it does (Story 7.2).
+  + s.spaceProbes.reduce((n, p) => n + p.scouts, 0);
 
 describe('Story 4.10: automation targets give the same result for any step length', { timeout: 30_000 }, () => {
   it('no ant is made or lost, and no count passes its target, in either run', () => {

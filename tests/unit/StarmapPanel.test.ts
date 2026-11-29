@@ -79,61 +79,24 @@ describe('StarmapPanel', () => {
     panel.refresh();
     const el = panel.getElement();
     const text = el.textContent || '';
-    expect(text).toContain('No active missions');
+    expect(text).toContain('No explorations out');
   });
 
-  it('renders active spaceships on mission', () => {
+  it('renders the explorations out (Story 7.2: the one fleet)', () => {
     currentState = {
       ...currentState,
       spaceship: { level: 1, fuel: 50, maxFuel: 100 },
-      spaceships: [
-        {
-          id: 'ship_1',
-          type: 'scout_ship',
-          level: 2,
-          fuel: 30,
-          maxFuel: 100,
-          status: 'exploring',
-          missionTicksRemaining: 25,
-          destinationName: 'MARS',
-        },
-        {
-          id: 'ship_2',
-          type: 'cruiser',
-          level: 1,
-          fuel: 50,
-          maxFuel: 200,
-          status: 'returning',
-          missionTicksRemaining: 10,
-          destinationName: 'SATURN',
-        },
-        {
-          id: 'ship_3',
-          type: 'scout_ship',
-          level: 1,
-          fuel: 100,
-          maxFuel: 100,
-          status: 'idle',
-          missionTicksRemaining: 0,
-          destinationName: '',
-        },
+      spaceExplorations: [
+        { id: 'spc_1', status: 'running', destination: 'MARS', remainingMs: 90 * 60_000, durationMs: 120 * 60_000, risk: 0.3 },
+        { id: 'spc_2', status: 'running', destination: 'SATURN', remainingMs: 10 * 60_000, durationMs: 60 * 60_000, risk: 0.4 },
       ],
     };
     panel.refresh();
-    const el = panel.getElement();
-    const text = el.textContent || '';
-    // Active ships shown
-    expect(text).toContain('Spaceships on Mission');
+    const text = panel.getElement().textContent || '';
+    expect(text).toContain('Explorations out');
     expect(text).toContain('MARS');
     expect(text).toContain('SATURN');
-    expect(text).toContain('scout ship');
-    expect(text).toContain('cruiser');
-    // Time remaining shown
-    expect(text).toContain('Arriving in 25');
-    expect(text).toContain('Returning');
-    expect(text).toContain('10 left');
-    // Idle ship not shown
-    expect(text).not.toContain('idle');
+    expect(text).toContain('back in 90m');
   });
 
   it('renders active probes', () => {
@@ -162,7 +125,7 @@ describe('StarmapPanel', () => {
       ...currentState,
       spaceship: { level: 1, fuel: 50, maxFuel: 100 },
       spaceProbes: [],
-      spaceships: [],
+      spaceExplorations: [],
     };
     panel.refresh();
     const el = panel.getElement();

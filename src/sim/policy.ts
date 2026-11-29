@@ -9,7 +9,8 @@ import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { MAX_ACTIVE_EXPEDITIONS, distanceToLand } from '../systems/ExpeditionSystem';
-import { MAX_PROBES } from '../systems/ExplorationSystem';
+import { MAX_ACTIVE_EXPLORATIONS as MAX_ACTIVE_EXPLORATIONS_IN_SPACE, MAX_PROBES } from '../systems/ExplorationSystem';
+import { spaceBalance } from '../data/balance/space';
 import { PLANETS } from '../data/planets';
 import { nestEnemy, raidableNests } from '../systems/Raids';
 import { recruitmentBalance } from '../data/balance/recruitment';
@@ -70,7 +71,9 @@ export type SimMove =
   /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
   | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number }
   /** Send a probe with a scout to a planet (`actions.launchProbe`, Story 7.1). */
-  | { readonly kind: 'launchProbe'; readonly destination: string };
+  | { readonly kind: 'launchProbe'; readonly destination: string }
+  /** EXPLORE a planet (`actions.explore`, Story 7.2). */
+  | { readonly kind: 'explore'; readonly destination: string };
 
 /** How the simulated player's DIG presses keep the rhythm (Story 9.20): never, or always at the cap. */
 export type SimRhythm = 'off' | 'cap';
@@ -365,13 +368,34 @@ function canRecruitScout(s: GameState): boolean {
 }
 
 /**
- * Probes (Story 7.1): in Space, with the ship built and a probe slot free,
- * send a scout to the first planet no probe is heading for, undiscovered
- * ones first; with no scout at home, recruit one. Explorations launch
- * themselves (the probe swarm) until Story 7.2 gives the player EXPLORE.
+ * The planet whose resource the Space goal lacks most (Story 7.2): the
+ * goal's share still missing of each space resource, and the first planet
+ * whose loot brings the most-missing one; null once nothing is missing.
+ */
+export function planetToExplore(s: GameState): string | null {
+  const goal = goalFor(s.phase);
+  let best: { readonly key: string; readonly missing: number } | null = null;
+  for (const c of goal?.conditions ?? []) {
+    const target = c.target(s);
+    const missing = target > 0 ? Math.max(0, target - c.current(s)) / target : 0;
+    if (missing > 0 && (!best || missing > best.missing)) best = { key: c.id, missing };
+  }
+  if (!best) return null;
+  const key = best.key;
+  const planet = PLANETS.find((p) => (spaceBalance.loot[p.type] as Readonly<Record<string, number>>)[key] > 0);
+  return planet?.name ?? null;
+}
+
+/**
+ * Space (Stories 7.1–7.2): with the ship built, EXPLORE the planet the goal
+ * needs most while an exploration slot is free (`actions.explore`), then
+ * probe: send a scout to the first planet no probe is heading for,
+ * undiscovered ones first, or recruit one when none is home.
  */
 export function spaceMoves(s: GameState): SimMove[] {
   if (s.phase !== Phase.SPACE || s.spaceship.level <= 0) return [];
+  const explore = planetToExplore(s);
+  if (explore && s.spaceExplorations.length < MAX_ACTIVE_EXPLORATIONS_IN_SPACE) return [{ kind: 'explore', destination: explore }];
   if (s.spaceProbes.length >= MAX_PROBES) return [];
   const heading = new Set(s.spaceProbes.map((p) => p.destination));
   const free = PLANETS.filter((p) => !heading.has(p.name));

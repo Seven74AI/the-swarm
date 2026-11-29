@@ -14,7 +14,7 @@ import { MUTATIONS } from '../../../src/systems/MutationSystem';
 import { RESEARCHES, type ResearchType } from '../../../src/systems/AutomationSystem';
 import { getProjects } from '../../../src/systems/ResearchSystem';
 import { getConversionDefs, getConversionRate, isConversionUnlocked } from '../../../src/systems/ResourceConversionSystem';
-import { getBuildCost as getFleetBuildCost, getUpgradeCost as getFleetUpgradeCost, type SpaceshipType } from '../../../src/systems/SpaceshipSystem';
+import { MAX_SHIP_LEVEL, getShipCost } from '../../../src/systems/SpaceshipSystem';
 import { resolveExpedition } from '../../../src/systems/ExpeditionSystem';
 import { isPrestigeAvailable, prestige } from '../../../src/systems/PrestigeSystem';
 import { PRESTIGE_UPGRADES } from '../../../src/data/prestigeTree';
@@ -139,24 +139,21 @@ describe('no feature costs a resource nothing makes yet (Story 3.6, FR37)', () =
     expect([...sold].sort()).toEqual(listItems().map(itemKey).sort());
   });
 
-  it('the fleet ships cost only resources produced by the phase that shows them', () => {
+  it('every ship level costs only resources produced by the phase that shows the ship (Story 7.2: one fleet)', () => {
     const phase = panelPhase('spaceship_panel');
-    const types: SpaceshipType[] = ['scout_ship', 'cruiser', 'capital_ship'];
-    for (const t of types) {
-      const costs = [getFleetBuildCost(t, 1), ...[1, 2, 3, 4].map((l) => getFleetUpgradeCost(t, l))];
-      for (const cost of costs) {
-        for (const [k, n] of Object.entries(cost)) {
-          if (n > 0) expect(producedBy(k, phase), `${t} in ${phase} costs ${k}`).toBe(true);
-        }
+    for (let level = 0; level < MAX_SHIP_LEVEL; level++) {
+      for (const [k, n] of Object.entries(getShipCost(level))) {
+        if (n > 0) expect(producedBy(k, phase), `ship level ${level + 1} in ${phase} costs ${k}`).toBe(true);
       }
     }
   });
 
-  it('the scout ship bootstraps from expedition drops: each space resource it costs drops on an expedition, before the ships open', () => {
-    const scout = getFleetBuildCost('scout_ship', 1);
-    const space = (['voidCrystals', 'antimatter', 'darkMatter'] as const).filter((k) => scout[k] > 0);
-    expect(space).toContain('voidCrystals');
-    for (const k of space) {
+  it('the first ship needs no space resource, and every space resource an upgrade costs first drops in Expansion, before the ship opens (FR49)', () => {
+    const SPACE = ['voidCrystals', 'antimatter', 'darkMatter'] as const;
+    for (const k of SPACE) expect(getShipCost(0)[k]).toBe(0);
+    const upgrades = new Set(SPACE.filter((k) => Array.from({ length: MAX_SHIP_LEVEL - 1 }, (_, i) => getShipCost(i + 1)[k]).some((n) => n > 0)));
+    expect(upgrades.size).toBeGreaterThan(0);
+    for (const k of upgrades) {
       expect(FIRST_PRODUCED_IN[k]).toBe(panelPhase('expedition_panel'));
       expect(isUnlocked(FIRST_PRODUCED_IN[k], panelPhase('spaceship_panel'))).toBe(true);
     }

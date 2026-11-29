@@ -227,16 +227,12 @@ describe('PrestigeSystem', () => {
     it('resets spaceship state', () => {
       const s = makeRichState();
       s.spaceship = { level: 5, fuel: 80, maxFuel: 100 };
-      s.spaceships = [{
-        id: 'ship-1', type: 'scout_ship', level: 3,
-        fuel: 50, maxFuel: 100, status: 'exploring',
-        missionTicksRemaining: 10, destinationName: 'mars',
-      }];
+      s.spaceExplorations = [{ id: 'spc_1', status: 'running', destination: 'MARS', remainingMs: 10, durationMs: 10, risk: 0.3 }];
       s.discoveredPlanets = ['mars', 'venus'];
       const result = prestige(s);
 
       expect(result.spaceship).toEqual({ level: 0, fuel: 0, maxFuel: 100 });
-      expect(result.spaceships).toEqual([]);
+      expect(result.spaceExplorations).toEqual([]);
       expect(result.discoveredPlanets).toEqual([]);
     });
 

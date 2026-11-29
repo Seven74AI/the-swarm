@@ -65,9 +65,10 @@ export function isAutomationActive(state: GameState, verb: AutomationVerb): bool
   return state.automation.targets[verb].on && isAutomationShown(state, verb);
 }
 
-/** Scouts or warriors away on an expedition. */
+/** Scouts or warriors away on an expedition, and scouts out on a probe (Story 7.2: they come home too). */
 function away(state: GameState, kind: 'scouts' | 'warriors'): number {
-  return state.expeditions.reduce((n, e) => n + e[kind], 0);
+  const onExpeditions = state.expeditions.reduce((n, e) => n + e[kind], 0);
+  return kind === 'scouts' ? onExpeditions + state.spaceProbes.reduce((n, p) => n + p.scouts, 0) : onExpeditions;
 }
 
 /** What a verb's target counts, now. */

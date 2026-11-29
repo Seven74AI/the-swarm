@@ -87,6 +87,7 @@ export function createActions(deps: ActionDeps) {
     buildShip: () => space.buildShip(deps),
     upgradeShip: () => space.upgradeShip(deps),
     launchProbe: (destination: string) => space.launchProbe(deps, destination),
+    explore: (destination: string) => space.explore(deps, destination),
     // Prestige
     prestige: () => prestige.prestige(deps),
     buyPrestigeUpgrade: (id: PrestigeUpgradeId) => prestige.buyPrestigeUpgrade(deps, id),

@@ -1,6 +1,6 @@
 import { effect, untracked } from '@preact/signals-core';
 import {
-  selectSpaceships,
+  selectSpaceExplorations,
   selectSpaceProbes,
   selectDiscoveredPlanets,
   selectSpaceship,
@@ -27,7 +27,7 @@ export class StarmapPanel {
     this.render();
 
     effect(() => {
-      void selectSpaceships.value;
+      void selectSpaceExplorations.value;
       void selectSpaceProbes.value;
       void selectDiscoveredPlanets.value;
       void selectSpaceship.value;
@@ -44,9 +44,8 @@ export class StarmapPanel {
     // Compute hash of starmap state to skip re-render when unchanged
     const hasShip = state.spaceship.level > 0;
     const planetsHash = state.discoveredPlanets.join(',');
-    const shipsHash = state.spaceships
-      .filter((s) => s.status === 'exploring' || s.status === 'returning')
-      .map((s) => `${s.id}:${s.status}:${s.destinationName}:${s.missionTicksRemaining}:${s.type}:${s.level}`)
+    const shipsHash = state.spaceExplorations
+      .map((e) => `${e.id}:${e.destination}:${Math.ceil(e.remainingMs / 60_000)}`)
       .join(',');
     const probesHash = state.spaceProbes
       .map((p) => `${p.destination}:${p.scouts}:${Math.ceil(p.remainingMs / 1000)}`)
@@ -110,39 +109,29 @@ export class StarmapPanel {
     planetSection.appendChild(grid);
     this.container.appendChild(planetSection);
 
-    // --- Active Spaceships on Missions ---
-    const shipsOnMission = state.spaceships.filter(
-      (s) => s.status === 'exploring' || s.status === 'returning',
-    );
-
-    if (shipsOnMission.length > 0) {
+    // --- Explorations out (Story 7.2: the one fleet) ---
+    if (state.spaceExplorations.length > 0) {
       const shipSection = document.createElement('div');
       shipSection.className = 'starmap-section';
       const shipTitle = document.createElement('div');
       shipTitle.className = 'expedition-list-title';
-      shipTitle.textContent = 'Spaceships on Mission';
+      shipTitle.textContent = 'Explorations out';
       shipSection.appendChild(shipTitle);
 
-      for (const ship of shipsOnMission) {
+      for (const exp of state.spaceExplorations) {
         const row = document.createElement('div');
         row.className = 'expedition-row';
-        const typeLabel = ship.type.replace('_', ' ');
-        const timeLabel = ship.status === 'exploring'
-          ? `Arriving in ${ship.missionTicksRemaining}`
-          : `Returning — ${ship.missionTicksRemaining} left`;
-
         row.innerHTML = `<div class="expedition-row-info">
-          <strong>${ship.destinationName || 'Deep Space'}</strong>
-          <span class="text-muted">${typeLabel} Lv.${ship.level}</span>
+          <strong>${exp.destination}</strong>
         </div>
-        <div class="expedition-row-status">${timeLabel}</div>`;
+        <div class="expedition-row-status">back in ${Math.max(1, Math.ceil(exp.remainingMs / 60_000))}m</div>`;
         shipSection.appendChild(row);
       }
       this.container.appendChild(shipSection);
     } else if (hasShip) {
       const noMissions = document.createElement('div');
       noMissions.className = 'exploration-hint';
-      noMissions.textContent = 'No active missions. Launch a spaceship from the Exploration panel.';
+      noMissions.textContent = 'No explorations out. Explore a planet from the Exploration panel.';
       this.container.appendChild(noMissions);
     }
 
@@ -169,7 +158,7 @@ export class StarmapPanel {
     }
 
     // --- Infrastructure (no ship) ---
-    if (!hasShip && shipsOnMission.length === 0 && state.spaceProbes.length === 0) {
+    if (!hasShip && state.spaceExplorations.length === 0 && state.spaceProbes.length === 0) {
       const hint = document.createElement('div');
       hint.className = 'exploration-hint';
       hint.textContent = 'Build a spaceship to begin exploring the cosmos.';

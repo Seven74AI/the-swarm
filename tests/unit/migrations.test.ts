@@ -223,10 +223,10 @@ describe('migrateSave', () => {
     };
 
     const v5Data = migrateSave(v4Data, 4, 5);
-    const gs = v5Data.gameState;
+    const gs = v5Data.gameState as unknown as { spaceships: unknown[] };
     expect(v5Data.version).toBe(5);
 
-    // spaceships array should exist and be empty
+    // spaceships array should exist and be empty (v54 removes it again, Story 7.2)
     expect(Array.isArray(gs.spaceships)).toBe(true);
     expect(gs.spaceships.length).toBe(0);
   });
@@ -254,7 +254,7 @@ describe('migrateSave', () => {
     };
 
     const v5Data = migrateSave(v4Data, 4, 5);
-    const gs = v5Data.gameState;
+    const gs = v5Data.gameState as unknown as { spaceships: { id: string; fuel: number }[] };
     expect(v5Data.version).toBe(5);
     expect(gs.spaceships.length).toBe(1);
     expect(gs.spaceships[0].id).toBe('ship_test');
@@ -336,7 +336,7 @@ describe('migrateSave', () => {
     expect(resources.voidCrystals).toBe(0);
     expect(resources.antimatter).toBe(0);
 
-    const gs = v6Data.gameState;
+    const gs = v6Data.gameState as unknown as { spaceships: unknown[] };
     expect(Array.isArray(gs.spaceships)).toBe(true);
     expect(gs.spaceships.length).toBe(0);
 
