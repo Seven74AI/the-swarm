@@ -65,7 +65,8 @@ export const territoryBalance = {
    * claim reveals only its ring tiles of depth `claimRevealsUpTo` or less and
    * adds one survey point to deeper ones; a trip to hidden ground takes
    * `perDepthMs` more for each step of its ring's depth past the first, so a
-   * party sent at night is still out in the morning.
+   * party sent to the deepest ground at night is still out in the morning
+   * (the Trail Network cuts this time too, like every trip's).
    */
   survey: { depthByRing: [1, 1, 2, 3, 5] as readonly number[], rivalTrail: 1, claimRevealsUpTo: 3, perDepthMs: 150 * MINUTE_MS },
   /**

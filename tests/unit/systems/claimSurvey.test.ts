@@ -34,7 +34,7 @@ function land(claimed: number[], rival: number | null = null): GameState {
 
 describe('a claim surveys deep ground instead of revealing it (Story 11.6)', () => {
   it('reveals the ring tiles shallow enough, and adds one point to the deeper ones', () => {
-    // A chain of claimed land from home east to the map's edge ring, so the next claim touches the deepest ground.
+    // A chain of claimed land from home east (home, +1, +2); the next claim, at x = 6, borders the edge ring at x = 7.
     const chain = [0, 1, 2].map((k) => at(HOME.x + k, HOME.y));
     const s = land(chain);
     const tx = 7 - 1;
@@ -54,12 +54,24 @@ describe('a claim surveys deep ground instead of revealing it (Story 11.6)', () 
         if (d <= S.claimRevealsUpTo) expect(after.mapTiles[i].discovered, `${x},${y}`).toBe(true);
         else {
           deep += 1;
-          expect(after.mapTiles[i].discovered, `${x},${y}`).toBe(d <= 1);
+          expect(after.mapTiles[i].discovered, `${x},${y}`).toBe(false);
           expect(after.mapTiles[i].surveyed, `${x},${y}`).toBe(1);
         }
       }
     }
     expect(deep).toBeGreaterThan(0);
+  });
+
+  it('a claim brings a deep tile one point short out of the fog', () => {
+    const chain = [0, 1, 2].map((k) => at(HOME.x + k, HOME.y));
+    const base = land(chain);
+    const edge = at(7, HOME.y);
+    const depth = surveyDepth(base, edge);
+    expect(depth).toBeGreaterThan(S.claimRevealsUpTo);
+    const s = { ...base, mapTiles: base.mapTiles.map((t, i) => (i === edge ? { ...t, surveyed: depth - 1 } : i === at(6, HOME.y) ? { ...t, discovered: true } : t)) };
+    const after = claim(s, 6, HOME.y);
+    expect(after.mapTiles[edge].discovered).toBe(true);
+    expect(after.mapTiles[edge].surveyed).toBe(depth);
   });
 
   it("home's own ring is still all revealed when Expansion opens", () => {
