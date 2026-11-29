@@ -54,6 +54,7 @@ import {
 import { getOfflineCapMs, getOfflineEfficiency } from '../systems/OfflineProgression';
 import { dampenerCost, dampenerRefusal, entropyMeter, entropyPrestigeBonusAtMax, entropyProductionShare, isEntropyWarn } from '../systems/EntropySystem';
 import { entropyBalance } from '../data/balance/entropy';
+import { prestigeBalance } from '../data/balance/prestige';
 import {
   automationBlock,
   automationCount,
@@ -1063,6 +1064,32 @@ export const selectDampenerCard = computed<DampenerCard>(() => {
   if (lastDampener && lastDampener.key === key) return lastDampener.card;
   lastDampener = { key, card };
   return card;
+});
+
+/**
+ * The Transcendence loop on the prestige card (Story 7.9): the count, the one
+ * this prestige would make (a prestige from Transcendence adds one), and the
+ * share of Legacy Points each adds to every later prestige, whole percents.
+ */
+export interface TranscendenceReward {
+  readonly shown: boolean;
+  readonly count: number;
+  readonly next: number;
+  readonly nowPercent: number;
+  readonly nextPercent: number;
+}
+
+let lastReward: { key: string; r: TranscendenceReward } | null = null;
+export const selectTranscendenceReward = computed<TranscendenceReward>(() => {
+  const s = gameState.value;
+  const count = s.prestige.transcendences ?? 0;
+  const next = count + (s.phase === Phase.TRANSCENDENCE ? 1 : 0);
+  const share = prestigeBalance.lp.transcendenceShare;
+  const r: TranscendenceReward = { shown: next > 0, count, next, nowPercent: Math.round(count * share * PERCENT), nextPercent: Math.round(next * share * PERCENT) };
+  const key = JSON.stringify(r);
+  if (lastReward && lastReward.key === key) return lastReward.r;
+  lastReward = { key, r };
+  return r;
 });
 
 /** The bonus Legacy Points a prestige earns at full entropy (Story 7.4: named on the prestige card). */

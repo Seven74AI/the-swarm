@@ -18,6 +18,7 @@ import {
   selectProjectedLegacyPoints,
   selectEntropyBonusAtMax,
   selectEntropyView,
+  selectTranscendenceReward,
 } from '../../state/selectors';
 import { PRESTIGE_REQUIREMENTS, type PrestigeRequirement } from '../../state/queries';
 import { colonyLine } from '../../data/content/colonyLines';
@@ -71,6 +72,17 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
         <Stat label="Offline Efficiency" value={`${percent(efficiency)}%`} />
         <Stat label="Offline Cap" value={`${capHours} h`} />
         <Stat class="projected" label="Next Reset" value={available ? `+${selectProjectedLegacyPoints.value} LEGACY POINTS` : '—'} />
+        {selectTranscendenceReward.value.shown && (
+          <Stat
+            class="transcendences"
+            label="Transcendences"
+            value={
+              selectTranscendenceReward.value.next > selectTranscendenceReward.value.count
+                ? `${selectTranscendenceReward.value.count} → ${selectTranscendenceReward.value.next} · LATER PRESTIGES +${selectTranscendenceReward.value.nextPercent}% LEGACY POINTS`
+                : `${selectTranscendenceReward.value.count} · PRESTIGES +${selectTranscendenceReward.value.nowPercent}% LEGACY POINTS`
+            }
+          />
+        )}
         {selectEntropyView.value.shown && (
           <Stat class="entropy-bonus" label="Full Entropy" value={`+${selectEntropyBonusAtMax.value} LEGACY POINTS AT 100%`} />
         )}

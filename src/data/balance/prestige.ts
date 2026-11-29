@@ -25,6 +25,8 @@ export const prestigeBalance = {
     minFood: 10,
     phaseScoreDivisor: 10,
     entropyLpPerPoint: 2,
+    /** Story 7.9 (decision #91): each Transcendence behind a prestige adds this share to its Legacy Points. */
+    transcendenceShare: 0.1,
   },
   royalCache: { eggs: 50, food: 25 },
 } as const;

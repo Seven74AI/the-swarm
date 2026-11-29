@@ -51,7 +51,8 @@ const migrated = (d: SaveData): GameState => migrateSave(d, FROM, TO).gameState;
 
 /** What the step must never touch: LP, Legacy upgrades, lifetime stats, the victory record. */
 function expectRecordKept(before: GameState, after: GameState): void {
-  expect(after.prestige).toEqual(before.prestige);
+  // Story 7.9 (v57) adds the Transcendence count, at 0 for a save that has none.
+  expect(after.prestige).toEqual({ ...before.prestige, transcendences: before.prestige.transcendences ?? 0 });
   expect(after.prestigeTree).toEqual(before.prestigeTree);
   // Later steps may add a stat (v33: the lifetime battles tally); none the save held changes.
   expect(after.stats).toMatchObject(before.stats);

@@ -366,6 +366,12 @@ export interface GameState {
      * an upgrade never lowers it.
      */
     lifetimeLpEarned: number;
+    /**
+     * Prestiges made from Transcendence (Story 7.9, decision #91): each adds
+     * `prestigeBalance.lp.transcendenceShare` to the Legacy Points of every
+     * later prestige. Kept across prestige, as the whole record is.
+     */
+    transcendences: number;
     /** Lifetime total food produced (never reset). */
     totalFoodProduced: number;
     /** Lifetime total wood produced (never reset). */
@@ -641,6 +647,7 @@ export function createInitialState(): GameState {
       count: 0,
       legacyPoints: 0,
       lifetimeLpEarned: 0,
+      transcendences: 0,
       totalFoodProduced: 0,
       totalWoodProduced: 0,
       totalStoneProduced: 0,

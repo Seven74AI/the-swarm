@@ -247,3 +247,25 @@ describe('PrestigeTree', () => {
     expect(cardOf(upgrade.name).querySelector('.prestige-tree-purchased-badge')).not.toBeNull();
   });
 });
+
+describe('the Transcendence loop on the prestige card (Story 7.9)', () => {
+  afterEach(() => {
+    cleanup();
+    gameState.value = createInitialState();
+  });
+
+  const card = () => render(<PrestigeCard actions={testActions(new EventBus())} confirmSettings={confirmSettings()} />).container;
+
+  it('before the press, in Transcendence, it shows the count this prestige makes and the share every later prestige gets', () => {
+    const s = createInitialState();
+    gameState.value = { ...s, phase: 'transcendence', prestige: { ...s.prestige, transcendences: 1 } };
+    const text = card().querySelector('.transcendences')!.textContent!;
+    expect(text).toContain('1 → 2');
+    expect(text).toContain(`+${Math.round(2 * prestigeBalance.lp.transcendenceShare * PERCENT)}% LEGACY POINTS`);
+  });
+
+  it('is not shown before the first Transcendence', () => {
+    gameState.value = { ...createInitialState(), phase: 'space' };
+    expect(card().querySelector('.transcendences')).toBeNull();
+  });
+});
