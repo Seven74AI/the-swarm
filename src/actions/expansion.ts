@@ -1,6 +1,7 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { expeditionRefusal, launchExpedition } from '../systems/ExpeditionSystem';
+import { forayRefusal, sendForay as send } from '../systems/Forays';
 
 const GRID = 8;
 import { claim, claimRefusal, post, postRefusal } from '../systems/TerritorySystem';
@@ -73,4 +74,22 @@ export function raidNest(deps: ActionDeps, tile: { readonly x: number; readonly 
   const r = commit(deps, s, result.victory ? takeNest(newState, index) : newState);
   if (r.ok) deps.bus.emit('nest_raided', { x: tile.x, y: tile.y, victory: result.victory });
   return r.ok ? { ok: true, value: result } : r;
+}
+
+/**
+ * Send a foray of `party` workers from the outpost on `tile` (Story 10.2,
+ * ADR 0053): a short trip that spends a charge. Refusals: `locked` (before
+ * Expansion, off the map or unclaimed), `already_running` (one is out),
+ * `not_ready` (no charge), `none_assigned` (not that many posted there, or
+ * bare ground), `unavailable` (not whole).
+ */
+export function sendForay(deps: ActionDeps, tile: { readonly x: number; readonly y: number }, party: number): ActionResult {
+  const s = current(deps);
+  const inMap = tile.x >= 0 && tile.x < GRID && tile.y >= 0 && tile.y < GRID;
+  const index = inMap ? tile.y * GRID + tile.x : -1;
+  const why = forayRefusal(s, index, party);
+  if (why) return refuse(why);
+  const r = commit(deps, s, send(s, index, party));
+  if (r.ok) deps.bus.emit('foray_launch', { target: index, party });
+  return r;
 }

@@ -21,6 +21,14 @@ export const simBalance = {
   checkInActiveMs: 300_000,
   /** While playing, the player looks and acts this often; the time between goes through resume. */
   activeStepMs: 5_000,
+  /** Workers the simulated player sends on each foray, at most (Story 10.2). */
+  forayParty: 10,
+  /**
+   * Story 10.2 (decision #97): a measured check-in does not end on a look that
+   * lands nothing while a foray the player sent this check-in is due back
+   * within this long. Hours-long trips (expeditions, explorations) are never waited for.
+   */
+  waitForReturnMs: 30_000,
   /** Sustained LAY EGG taps a second while playing (hold-to-repeat counts as taps). */
   tapsPerSec: 4,
   /** At most this many moves (taps excluded) in one look, so a policy can never spin. */

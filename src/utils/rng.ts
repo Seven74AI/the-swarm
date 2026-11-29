@@ -94,6 +94,8 @@ export const STREAM_KEYS = {
   probePlanet: 4,
   /** Finds when a room opens (Story 9.22). */
   find: 5,
+  /** A foray's return (Story 10.2). */
+  foray: 6,
 } as const;
 
 /** A 32-bit hash of a string (an id), for `keyedStream`. */

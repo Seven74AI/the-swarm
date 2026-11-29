@@ -1,3 +1,4 @@
+import { forayBalance } from '../data/balance/forays';
 import type { SaveData } from './SaveManager';
 import { initialAutomation, TileType, type GameState, type OpenDecision, type PhaseGoal, type Tile } from '../state/GameState';
 import { isDecisionId } from '../data/content/decisions';
@@ -1205,6 +1206,18 @@ function migrateV56toV57(data: SaveData): SaveData {
   return { ...data, version: 57, gameState: { ...gs, prestige: { ...p, transcendences: n } } as unknown as GameState };
 }
 
+/** v57 → v58 (Story 10.2, ADR 0053): the foray pool, full and with none out, and its id counter. */
+function migrateV57toV58(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const ids = (gs.nextIds !== null && typeof gs.nextIds === 'object' ? gs.nextIds : {}) as Record<string, unknown>;
+  const foray = typeof ids.foray === 'number' && Number.isFinite(ids.foray) ? Math.max(1, Math.floor(ids.foray)) : 1;
+  return {
+    ...data,
+    version: 58,
+    gameState: { ...gs, forays: { charges: forayBalance.maxCharges, refillMs: 0, out: null }, nextIds: { ...ids, foray } } as unknown as GameState,
+  };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1262,6 +1275,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   54: migrateV54toV55,
   55: migrateV55toV56,
   56: migrateV56toV57,
+  57: migrateV57toV58,
 };
 
 /**

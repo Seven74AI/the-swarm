@@ -544,7 +544,11 @@ export function getNextAction(state: GameState): NextAction {
   const spendsGoal = (ref: ItemRef) => Object.keys(itemPrice(state, ref)).some((k) => saved.has(k));
   const goal = goalFor(state.phase);
   const saving = goal !== null && saved.size > 0 && goalPercent(goal, state) >= narrativeBalance.nearGoalPercent;
-  const path = (CRITICAL_PATH[state.phase as Phase] ?? []).find((ref) => useful(ref) && isItemAffordable(state, ref) && !(saving && spendsGoal(ref)));
+  // Story 10.2: nor one buy that spends more than a share of a goal stock's target (a ×2.5 building level eats the goal).
+  const targets = new Map((goal?.conditions ?? []).filter((c) => saved.has(c.id)).map((c) => [c.id, c.target(state)]));
+  const tooDear = (ref: ItemRef) =>
+    Object.entries(itemPrice(state, ref)).some(([k, v]) => targets.has(k) && (v ?? 0) > Math.floor((targets.get(k)! * nextActionBalance.maxGoalSpendPercent) / PERCENT));
+  const path = (CRITICAL_PATH[state.phase as Phase] ?? []).find((ref) => useful(ref) && isItemAffordable(state, ref) && !(saving && spendsGoal(ref)) && !tooDear(ref));
   if (path) return suggestItem(state, path, 'critical_path');
   const any = listItems().find((ref) => useful(ref) && isItemAffordable(state, ref) && !spendsGoal(ref));
   if (any) return suggestItem(state, any, 'affordable');

@@ -135,3 +135,24 @@ describe('near Space’s goal the critical path saves too (Story 7.12)', () => {
     expect(spends).toBe(false);
   });
 });
+
+describe('no single buy takes back the goal (Story 10.2)', () => {
+  it('the critical path never suggests an item that spends more than the cap share of a goal stock’s target', async () => {
+    const { nextActionBalance } = await import('../../src/data/balance/nextAction');
+    const { itemPrice } = await import('../../src/systems/NextAction');
+    const targets = Object.fromEntries(SPACE_TO_TRANSCENDENCE.conditions.map((c) => [c.id, c.target(createInitialState())]));
+    // Far below the near-goal mark, but rich enough to afford high building levels.
+    const rich = Object.fromEntries(SPACE_KEYS.map((k) => [k, Math.floor(targets[k] * 0.7)]));
+    let st = inSpace({ spaceship: { ...createInitialState().spaceship, level: 3 }, resources: { ...createInitialState().resources, ...rich, voidCrystals: Math.floor(targets.voidCrystals * 0.6) } });
+    let buys = 0;
+    for (let i = 0; i < 60; i++) {
+      const n = getNextAction(st);
+      if (n.kind !== 'act' || n.intent.action !== 'buyBuilding') break;
+      const price = itemPrice(st, { kind: 'building', id: n.intent.id } as never) as Record<string, number>;
+      for (const k of SPACE_KEYS) expect(price[k] ?? 0).toBeLessThanOrEqual(Math.floor((targets[k] * nextActionBalance.maxGoalSpendPercent) / 100));
+      st = { ...st, buildings: { ...st.buildings, [n.intent.id]: { level: st.buildings[n.intent.id].level + 1 } } };
+      buys++;
+    }
+    expect(buys).toBeGreaterThan(0);
+  });
+});

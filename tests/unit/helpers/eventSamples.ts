@@ -67,6 +67,8 @@ export const EVENT_SAMPLES: { [K in keyof SwarmEvents]: SwarmEvents[K] } = {
     warriorsReturned: 0,
     tilesDiscovered: 0,
   },
+  foray_launch: { target: 0, party: 1 },
+  foray_return: { target: 0, party: 1, lost: 0, result: 'success', loot: {} },
   exploration_return: { destination: 'sample', result: 'failure', voidCrystals: 0, antimatter: 0, darkMatter: 0 },
   probe_launch: { destination: 'sample' },
   spaceship_build: { level: 1 },

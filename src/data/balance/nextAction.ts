@@ -17,4 +17,9 @@ export const nextActionBalance = {
    * While the nest is capacity-critical the rule skips an item whose every effect is one of these (#495).
    */
   broodEffects: ['eggsPerTap', 'hatchPercent', 'hatchRate'] as readonly string[],
+  /**
+   * Story 10.2: the rule never suggests a buy that spends more than this % of a goal stock's target (Space's
+   * space resources) in one go: a building level that costs half the goal takes the goal back by a day.
+   */
+  maxGoalSpendPercent: 25,
 } as const;

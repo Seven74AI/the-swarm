@@ -559,6 +559,8 @@ export interface PacingReport {
   readonly expeditions: readonly { readonly day: number; readonly sent: number; readonly seen: number }[];
   /** Space's critical moments (Story 7.12). */
   readonly endgame: EndgameMoments;
+  /** The foray pool after the first week (Story 10.2). */
+  readonly forays: ForayPoolReport;
   /** Explorations and probes launched per day (Story 7.1). */
   readonly launches: readonly { readonly day: number; readonly explorations: number; readonly probes: number }[];
   /** The space resources held at the end of each day from Space on (Story 7.1). */
@@ -732,6 +734,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     tiles: tilesPerDay(probes.checkIns),
     expeditions: expeditionsPerDay(probes.checkIns),
     endgame: endgameMoments(probes.checkIns, targets.endgameMoments),
+    forays: forayPoolReport(probes.checkIns, targets.gates.postWeek.afterDay, targets.forayPool),
     launches: launchesPerDay(probes.checkIns),
     spaceStock: spaceResourcesPerDay(probes.checkIns),
     transcendencePrestiges: transcendencePrestiges(probes.checkIns),
@@ -853,6 +856,23 @@ export interface EndgameMoments {
 }
 
 /** Count Space's critical moments (Story 7.12): entropy above the warn mark on arrival, and the longest run of check-ins with no exploration out. Pure. */
+/** The foray pool across post-week check-ins (Story 10.2): forays sent a check-in (median), and the share that started full. */
+export interface ForayPoolReport {
+  readonly checkIns: number;
+  readonly medianSent: number | null;
+  readonly fullAtStartPercent: number | null;
+  readonly verdict: GateVerdict;
+}
+
+/** Judge the foray pool over the check-ins after day `afterDay` (Story 10.2). Pure. */
+export function forayPoolReport(checkIns: readonly CheckInRecord[], afterDay: number, bounds: PacingTargets['forayPool']): ForayPoolReport {
+  const late = checkIns.filter((c) => c.startMs >= afterDay * DAY_MS);
+  if (late.length === 0) return { checkIns: 0, medianSent: null, fullAtStartPercent: null, verdict: 'open' };
+  const full = Math.floor((late.filter((c) => c.forayPoolFull).length * PERCENT) / late.length);
+  const ok = full >= bounds.fullAtStartPercent.min && full <= bounds.fullAtStartPercent.max;
+  return { checkIns: late.length, medianSent: median(late.map((c) => c.byAction.sendForay ?? 0)), fullAtStartPercent: full, verdict: ok ? 'pass' : 'fail' };
+}
+
 export function endgameMoments(checkIns: readonly CheckInRecord[], bounds: PacingTargets['endgameMoments']): EndgameMoments {
   const inPhase = checkIns.filter((c) => c.phase === bounds.phase);
   const entropyWarn = inPhase.filter((c) => c.entropyAtStart > entropyBalance.warnAbove).length;
@@ -1026,6 +1046,7 @@ export function formatPacingReport(r: PacingReport): string {
     `Check-ins with nothing affordable within ${formatTime(t.idleCheckInMaxMs)} (pacing defects): ${r.idle.length}`,
     ...r.idle.map((c) => `  - check-in ${c.index + 1} (day ${Math.floor(c.startMs / DAY_MS) + 1}, ${c.phase}): ${c.waitMs === null ? 'nothing ever affordable at current rates' : `next in ${span(c.waitMs)}`}`),
     `Endgame critical moments (Story 7.12): entropy above ${entropyBalance.warnAbove}% in ${r.endgame.entropyWarn} of ${r.endgame.checkIns} Space check-ins (target ≥ ${t.endgameMoments.entropyWarn.min}, ≤ ${t.endgameMoments.entropyWarn.maxSharePercent}%); longest stretch with no exploration out ${r.endgame.longestIdleStretch} (target ≤ ${t.endgameMoments.maxIdleExplorationStretchCheckIns})  ${GATE[r.endgame.verdict]}`,
+    `Forays after day ${t.gates.postWeek.afterDay} (Story 10.2): ${r.forays.medianSent === null ? 'none played' : `median ${r.forays.medianSent} a check-in; pool full at the start of ${r.forays.fullAtStartPercent}% of ${r.forays.checkIns}`} (target ${t.forayPool.fullAtStartPercent.min}–${t.forayPool.fullAtStartPercent.max}%)  ${GATE[r.forays.verdict]}`,
     ...(r.secondRun ? [formatSecondRun(r.secondRun, t.secondRun.maxSharePercent)] : []),
     ...(r.army ? ['', ...formatArmyComparison(r.army)] : []),
   ];
