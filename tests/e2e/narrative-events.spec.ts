@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { NARRATIVE_BEATS } from '../../src/data/content/narrative';
 
 test.describe('Narrative Event Log', () => {
   test('shows narrative flavor text after phase change', async ({ page }) => {
@@ -15,8 +16,8 @@ test.describe('Narrative Event Log', () => {
       bus.emit('phase_committed', { from: 'expansion', to: 'space' });
     });
 
-    // EventLog says "THE SWARM LOOKS TO THE STARS." on space phase
-    await expect(log).toContainText('THE SWARM LOOKS TO THE STARS');
+    // Story 7.6: Space is a beat phase, so the log writes its entry beat.
+    await expect(log).toContainText(NARRATIVE_BEATS.space.entry.text);
   });
 
   test('shows narrative flavor text for worker count changes', async ({ page }) => {

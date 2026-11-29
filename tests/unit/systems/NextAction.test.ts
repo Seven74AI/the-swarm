@@ -5,6 +5,7 @@ import {
   isBroodOnly,
   isCapacityCritical,
   itemCost,
+  itemPrice,
   itemKey,
   isItemAffordable,
   listItems,
@@ -350,6 +351,13 @@ describe('getNextAction (Story 1.21)', () => {
           const s = withCost(colony({ phase }), r);
           if (!isItemAffordable(s, r)) continue;
           if (CRITICAL_PATH[phase].some((t) => isItemAffordable(s, t))) continue;
+          // Story 7.6: off the path the rule never spends a stock the phase goal counts (Space's space resources).
+          const goalStocks = new Set((goalFor(phase)?.conditions ?? []).map((c) => c.id));
+          if (Object.keys(itemPrice(s, r)).some((k) => goalStocks.has(k))) {
+            const n = getNextAction(s);
+            expect(n.kind === 'act' && n.key === itemKey(r)).toBe(false);
+            continue;
+          }
           const n = act(getNextAction(s));
           expect(n.rule).toBe('affordable');
           perform(s, n);

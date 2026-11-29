@@ -90,7 +90,8 @@ export const CRITICAL_PATH: Readonly<Record<Phase, readonly ItemRef[]>> = {
   ],
   // Void crystals, antimatter and dark matter (Story 7.5): the research chain and the ship first, then the Refinery
   // (more of every step's output), the Observatory (shorter trips, more loot an hour), the Shield Array (fewer
-  // empty returns); the Cryo Vault last, as it pays only at the prestige.
+  // empty returns). The Cryo Vault is not on the path (Story 7.6): it pays only at a prestige, and buying it spends
+  // the very stocks the goal counts, so the next-action rule leaves it to the player.
   [Phase.SPACE]: [
     { kind: 'research', id: 'voidCrystalSynthesis' },
     { kind: 'research', id: 'antimatterContainment' },
@@ -99,7 +100,6 @@ export const CRITICAL_PATH: Readonly<Record<Phase, readonly ItemRef[]>> = {
     { kind: 'building', id: 'refinery' },
     { kind: 'building', id: 'observatory' },
     { kind: 'building', id: 'shield_array' },
-    { kind: 'building', id: 'cryo_vault' },
   ],
   // The automation tree, in unlock order.
   [Phase.TRANSCENDENCE]: [

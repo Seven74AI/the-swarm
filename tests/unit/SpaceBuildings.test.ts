@@ -71,10 +71,12 @@ describe('Space has its own purchasables (Story 7.5)', () => {
     }
   });
 
-  it('the next-action rule offers them in Space, after the research chain and the ship', () => {
+  it('the next-action rule offers the ones that serve the goal in Space, after the research chain and the ship; never the Cryo Vault', () => {
     const row = CRITICAL_PATH[Phase.SPACE];
     const at = (id: string) => row.findIndex((r) => r.kind === 'building' && r.id === id);
-    for (const b of SPACE_BUILDINGS) expect(at(b)).toBeGreaterThan(row.findIndex((r) => r.kind === 'ship'));
+    for (const b of ['refinery', 'observatory', 'shield_array']) expect(at(b)).toBeGreaterThan(row.findIndex((r) => r.kind === 'ship'));
+    // Story 7.6: it pays only at a prestige and spends what the goal counts.
+    expect(at('cryo_vault')).toBe(-1);
   });
 });
 

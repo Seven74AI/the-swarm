@@ -269,7 +269,8 @@ describe('EventLog', () => {
       bus.emit('panel_revealed', { panelId: 'spaceship_panel' });
       bus.emit('panel_revealed', { panelId: 'expedition_panel' });
       bus.emit('panel_revealed', { panelId: 'soldier_panel' });
-      expect(getLatestEntry()).toBe(COLONY_LINES.phase_space.text);
+      // Story 7.6: Space is a beat phase, so its phase line is its entry beat.
+      expect(getLatestEntry()).toBe(NARRATIVE_BEATS[Phase.SPACE].entry.text);
       expect(log.entries()).toHaveLength(5);
     });
 

@@ -1,3 +1,4 @@
+import { goalFor } from '../state/queries';
 import type { GameState, ResearchProjectId } from '../state/GameState';
 import { Phase, PHASE_ORDER } from '../phases/phases';
 import { CRITICAL_PATH, type ItemRef } from '../data/content/criticalPath';
@@ -537,10 +538,20 @@ export function getNextAction(state: GameState): NextAction {
   const useful = (ref: ItemRef) => !full || !isBroodOnly(state, ref);
   const path = (CRITICAL_PATH[state.phase as Phase] ?? []).find((ref) => useful(ref) && isItemAffordable(state, ref));
   if (path) return suggestItem(state, path, 'critical_path');
-  const any = listItems().find((ref) => useful(ref) && isItemAffordable(state, ref));
+  // Story 7.6: off the critical path, never spend a stock the phase goal counts (Space's goal is the space
+  // resources held): the fallback would otherwise eat the goal it is meant to serve.
+  const saved = goalStocks(state);
+  const spendsGoal = (ref: ItemRef) => Object.keys(itemPrice(state, ref)).some((k) => saved.has(k));
+  const any = listItems().find((ref) => useful(ref) && isItemAffordable(state, ref) && !spendsGoal(ref));
   if (any) return suggestItem(state, any, 'affordable');
   const next = nextAffordable(state, full ? useful : undefined);
   return { kind: 'none', key: next ? `none:${next.key}:${next.inSec}` : 'none', nextAffordable: next };
+}
+
+/** The resources the phase goal counts as held amounts (Story 7.6: only Space's, today). */
+function goalStocks(state: GameState): ReadonlySet<string> {
+  const ids = (goalFor(state.phase)?.conditions ?? []).map((c) => c.id);
+  return new Set(ids.filter((id) => id in state.resources));
 }
 
 /**

@@ -51,7 +51,10 @@ const BAR = { decisionEvents: 3, purchasables: 4, enemyTypes: 3 } as const;
 const currenciesOf = (phase: MvpPhase): string[] =>
   phase === Phase.EXPANSION
     ? [...new Set(Object.values(territoryBalance.yields).map((y) => y!.resource as string))]
-    : (Object.keys(FIRST_PRODUCED_IN) as ProducedResource[]).filter((k) => FIRST_PRODUCED_IN[k] === phase);
+    : // Decision #90 (Story 7.5): Space's own currencies are the space resources, first produced in Expansion.
+      phase === Phase.SPACE
+      ? ['voidCrystals', 'antimatter', 'darkMatter']
+      : (Object.keys(FIRST_PRODUCED_IN) as ProducedResource[]).filter((k) => FIRST_PRODUCED_IN[k] === phase);
 
 /**
  * The phase's purchasables that spend at least one of its own currencies. In Expansion, whose currencies the
@@ -60,7 +63,9 @@ const currenciesOf = (phase: MvpPhase): string[] =>
 function competingIn(phase: MvpPhase): ItemRef[] {
   const s = freshIn(phase);
   const own = new Set(currenciesOf(phase));
-  const opensHere = (ref: ItemRef) => phase !== Phase.EXPANSION || (ref.kind === 'building' && BUILDING_UNLOCK_PHASE[ref.id] === Phase.EXPANSION);
+  // Expansion and Space (decision #90): only the purchasables that open in the phase count.
+  const opensHere = (ref: ItemRef) =>
+    (phase !== Phase.EXPANSION && phase !== Phase.SPACE) || (ref.kind === 'building' && BUILDING_UNLOCK_PHASE[ref.id] === phase);
   return purchasablesIn(phase, s).filter((ref) => opensHere(ref) && Object.keys(itemCost(s, ref) ?? {}).some((k) => own.has(k)));
 }
 
@@ -69,7 +74,7 @@ function pastEveryGoal(phase: MvpPhase): GameState {
   const lots = 1e9;
   const s = makeState({
     phase,
-    resources: { workers: lots, food: lots, nestCapacity: lots, wood: lots, stone: lots, nectar: lots },
+    resources: { workers: lots, food: lots, nestCapacity: lots, wood: lots, stone: lots, nectar: lots, voidCrystals: lots, antimatter: lots, darkMatter: lots },
     workersAssigned: { gather: lots, forage: lots, tend: lots, dig: lots, guard: lots },
     battlesWon: lots,
   });

@@ -49,7 +49,8 @@ const CEILING_FACTOR = 10;
  * and the last day it should end on.
  */
 // Story 6.8: the beat phases widen to Expansion, and so does this test (its ceiling read from `pacingTargets` too).
-type MvpPhase = Phase.EGG_LAYING | Phase.COLONY | Phase.COMBAT | Phase.EXPANSION;
+// Story 7.6: and to Space, whose goal commits into Transcendence.
+type MvpPhase = Phase.EGG_LAYING | Phase.COLONY | Phase.COMBAT | Phase.EXPANSION | Phase.SPACE;
 function gddTarget(phase: MvpPhase): { readonly activeMs?: number; readonly realMs?: number } {
   const t = pacingTargets.phases.find((p) => p.phase === phase)!;
   return {
@@ -133,7 +134,7 @@ for (const [name, policy] of POLICIES) describe(`every MVP phase goal is reachab
   const runs = new Map<MvpPhase, Reach>();
   const entryOf = (phase: MvpPhase): GameState => {
     if (phase === Phase.EGG_LAYING) return createInitialState();
-    const before = phase === Phase.COLONY ? Phase.EGG_LAYING : phase === Phase.COMBAT ? Phase.COLONY : Phase.COMBAT;
+    const before = phase === Phase.COLONY ? Phase.EGG_LAYING : phase === Phase.COMBAT ? Phase.COLONY : phase === Phase.EXPANSION ? Phase.COMBAT : Phase.EXPANSION;
     const prev = runOf(before);
     if (!prev.reached) throw new Error(`${before} never reached ${phase}: no entry state`);
     return prev.end;
@@ -147,7 +148,7 @@ for (const [name, policy] of POLICIES) describe(`every MVP phase goal is reachab
     return r;
   };
 
-  for (const phase of [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION] as const) {
+  for (const phase of [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION, Phase.SPACE] as const) {
     // Story 9.18 stretched Combat over the first week, and Expansion spans weeks (Story 6.8): the early phases
     // finish in seconds, but Expansion simulates weeks and the max-army player took ~140s on CI (235s locally)
     // before reaching its goal, so a 120s timeout flakes. Give it headroom.
@@ -167,7 +168,7 @@ for (const [name, policy] of POLICIES) describe(`every MVP phase goal is reachab
   }
 
   it('each entry state after Egg Laying is where the previous phase committed', () => {
-    for (const [before, phase] of [[Phase.EGG_LAYING, Phase.COLONY], [Phase.COLONY, Phase.COMBAT], [Phase.COMBAT, Phase.EXPANSION]] as const) {
+    for (const [before, phase] of [[Phase.EGG_LAYING, Phase.COLONY], [Phase.COLONY, Phase.COMBAT], [Phase.COMBAT, Phase.EXPANSION], [Phase.EXPANSION, Phase.SPACE]] as const) {
       const prev = runOf(before);
       expect(prev.commits).toEqual([{ from: before, to: phase }]);
       expect(entryOf(phase)).toBe(prev.end);

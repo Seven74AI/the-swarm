@@ -27,8 +27,10 @@ export const spaceBalance = {
   ship: {
     /** One row per level (level 1 first): its name and the price of reaching it from the level below. */
     levels: [
-      // Level 1 costs only what Phases 1–3 produce, so the first ship never waits on a space resource (FR49's bootstrap).
-      { name: 'SCOUT SHIP', cost: { food: 2000, wood: 500, stone: 500, nectar: 200, voidCrystals: 0, antimatter: 0, darkMatter: 0 } },
+      // Level 1 costs only what Expansion's outposts bring in (food, wood, stone), so the first ship waits on no space
+      // resource (FR49's bootstrap) and on no nectar: a colony with no forager would otherwise sit in Space unable to
+      // start (Story 7.6, the reachability run without finds).
+      { name: 'SCOUT SHIP', cost: { food: 2000, wood: 500, stone: 500, nectar: 0, voidCrystals: 0, antimatter: 0, darkMatter: 0 } },
       // Upgrades cost only the space resources, which Expansion's expedition drops and the converter first produce.
       { name: 'CRUISER', cost: { food: 0, wood: 0, stone: 0, nectar: 0, voidCrystals: 40, antimatter: 20, darkMatter: 4 } },
       { name: 'CAPITAL SHIP', cost: { food: 0, wood: 0, stone: 0, nectar: 0, voidCrystals: 120, antimatter: 60, darkMatter: 12 } },
