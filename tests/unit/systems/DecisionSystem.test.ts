@@ -222,7 +222,7 @@ describe('applyChoice (pure)', () => {
   it('closes the event, never mutates its input, and leaves resources whole and non-negative', () => {
     for (const roll of [0, 0.99]) {
       for (const [def, choice] of allOutcomes) {
-        const s = withOpen(def, { soldiers: { scouts: 3 }, workersAssigned: { guard: 4 }, resources: { stone: 1000, wood: 1000, workers: 20 }, combatSoldiers: 10 }, def.timerMs ?? null, roll);
+        const s = withOpen(def, { soldiers: { scouts: 3 }, workersAssigned: { guard: 4 }, resources: { stone: 1000, wood: 1000, workers: 20, voidCrystals: 1000, antimatter: 1000, darkMatter: 1000 }, combatSoldiers: 10 }, def.timerMs ?? null, roll);
         const frozen = JSON.stringify(s);
         const out = applyChoice(s, def, choice);
         expect(JSON.stringify(s)).toBe(frozen);
@@ -259,10 +259,10 @@ describe('applyChoice (pure)', () => {
     const paid = DECISIONS.flatMap((d) => d.choices.filter((c) => c.requires).map((c) => [d, c] as const));
     expect(paid.length).toBeGreaterThan(0);
     for (const [def, c] of paid) {
-      const broke = withOpen(def, { resources: { food: 0, stone: 0, wood: 0, workers: 0 }, soldiers: { scouts: 0 }, workersAssigned: { guard: 0 }, combatSoldiers: 0 });
+      const broke = withOpen(def, { resources: { food: 0, stone: 0, wood: 0, workers: 0, voidCrystals: 0, antimatter: 0, darkMatter: 0 }, soldiers: { scouts: 0 }, workersAssigned: { guard: 0 }, combatSoldiers: 0 });
       expect(canChoose(broke, def, c.id)).toBe(false);
       expect(applyChoice(broke, def, c.id)).toBe(broke);
-      expect(canChoose(withOpen(def, { resources: { stone: 1000, wood: 1000, workers: 20 }, soldiers: { scouts: 3 }, workersAssigned: { guard: 4 }, combatSoldiers: 10 }), def, c.id)).toBe(true);
+      expect(canChoose(withOpen(def, { resources: { stone: 1000, wood: 1000, workers: 20, voidCrystals: 1000, antimatter: 1000, darkMatter: 1000 }, soldiers: { scouts: 3 }, workersAssigned: { guard: 4 }, combatSoldiers: 10 }), def, c.id)).toBe(true);
     }
   });
 });

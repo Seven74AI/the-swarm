@@ -123,7 +123,7 @@ describe('decision outcomes on random states (Story 4.5)', () => {
 
   it('every event and outcome is reached: each choice and each ignore, at both ends of the roll', () => {
     const rich = createInitialState();
-    rich.resources = { ...rich.resources, workers: 100, food: 1e6, wood: 1e6, stone: 1e6, nectar: 1e6, eggs: 100, larvae: 100, nestCapacity: 100 };
+    rich.resources = { ...rich.resources, workers: 100, food: 1e6, wood: 1e6, stone: 1e6, nectar: 1e6, eggs: 100, larvae: 100, nestCapacity: 100, voidCrystals: 1e6, antimatter: 1e6, darkMatter: 1e6 };
     rich.eggPipeline = { count: 100, progress: 0 };
     rich.larvaPipeline = { count: 100, progress: 0 };
     rich.workersAssigned = { ...rich.workersAssigned, guard: 10, gather: 10 };
