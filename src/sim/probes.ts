@@ -74,6 +74,24 @@ export interface CheckInRecord {
   /** Expeditions out, and tiles still hidden, when the check-in started (Story 6.13). */
   readonly expeditionsOut: number;
   readonly hiddenAtStart: number;
+  /** The run's explorations and probes launched so far, when the check-in ended (Story 7.1, from `nextIds`, which start at 1). */
+  readonly explorationsStarted: number;
+  readonly probesStarted: number;
+  /** The space resources held when the check-in ended (Story 7.1). */
+  readonly space: SpaceStock;
+  /** Prestiges made so far, when the check-in ended (Story 7.1: Transcendence is a loop). */
+  readonly prestiges: number;
+}
+
+/** The three space resources held at one moment (Story 7.1). */
+export interface SpaceStock {
+  readonly voidCrystals: number;
+  readonly antimatter: number;
+  readonly darkMatter: number;
+}
+
+function spaceStock(s: GameState): SpaceStock {
+  return { voidCrystals: s.resources.voidCrystals, antimatter: s.resources.antimatter, darkMatter: s.resources.darkMatter };
 }
 
 /** Eggs laid since the previous sample (Story 3.9): `tapped` of the `laid` came from LAY EGG taps. */
@@ -183,6 +201,10 @@ interface OpenCheckIn {
   tilesSeen: number;
   expeditionsOut: number;
   hiddenAtStart: number;
+  explorationsStarted: number;
+  probesStarted: number;
+  space: SpaceStock;
+  prestiges: number;
 }
 
 /**
@@ -226,6 +248,7 @@ export class Probes {
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
       foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s), tilesSeen: s.mapTiles.filter((t) => t.discovered).length, expeditionsOut: s.expeditions.length, hiddenAtStart: s.mapTiles.filter((t) => !t.discovered).length,
+      explorationsStarted: s.nextIds.exploration - 1, probesStarted: s.nextIds.probe - 1, space: spaceStock(s), prestiges: s.prestige.count,
     };
     this.critical(s);
   }
@@ -241,6 +264,10 @@ export class Probes {
     o.intruderHarm = s.intrusions.taken;
     o.tilesOwned = claimedCount(s);
     o.tilesSeen = s.mapTiles.filter((t) => t.discovered).length;
+    o.explorationsStarted = s.nextIds.exploration - 1;
+    o.probesStarted = s.nextIds.probe - 1;
+    o.space = spaceStock(s);
+    o.prestiges = s.prestige.count;
     if (!o.starving && isStarvingNow(s)) o.starving = true;
     if (s.phase !== o.phase) return;
     if (!o.foodCritical && isFoodCritical(s)) o.foodCritical = true;

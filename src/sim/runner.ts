@@ -262,6 +262,8 @@ export class SimRunner {
         return this.actions.startExpedition(move.scouts, move.warriors, { x: move.x, y: move.y });
       case 'postWorkers':
         return this.actions.postWorkers({ x: move.x, y: move.y }, move.delta);
+      case 'launchProbe':
+        return this.actions.launchProbe(move.destination);
     }
   }
 
