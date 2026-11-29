@@ -1,5 +1,6 @@
 import { computed, effect, signal, untracked, type ReadonlySignal } from '@preact/signals-core';
 import type { Phase } from '../../phases/phases';
+import { CONTINUE_VERBS } from '../../data/content/phaseReveal';
 import {
   isUnlocked,
   placementOf,
@@ -29,6 +30,8 @@ export interface TabShell {
   readonly dots: ReadonlySignal<ReadonlySet<TabId>>;
   /** The phase goal is latched: NEST's primary action is CONTINUE (Story 1.19). */
   readonly goalMet: ReadonlySignal<boolean>;
+  /** The CONTINUE primary's verb in this phase (Story 7.7: `TRANSCEND` from Space, UX-DR46). */
+  readonly continueVerb: ReadonlySignal<string>;
   /**
    * Desktop columns (Story 1.29, UX-DR6): a wide viewport once there is more
    * than NEST. NEST stays in column 1 and `columnTab` fills columns 2–3.
@@ -151,6 +154,7 @@ export function createTabShell({ phase: rawPhase, affordable, goalMet: rawGoalMe
   return {
     tabs,
     showBar,
+    continueVerb: computed(() => CONTINUE_VERBS[phase.value] ?? 'CONTINUE'),
     active,
     segments,
     segment,
