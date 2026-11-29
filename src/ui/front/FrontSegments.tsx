@@ -2,22 +2,17 @@ import type { Actions } from '../../actions';
 import type { EventBus } from '../../engine/EventBus';
 import type { GameState } from '../../state/GameState';
 import { ExpeditionsSection } from './ExpeditionsSection';
-import { SpaceshipPanel } from '../panels/SpaceshipPanel';
-import { ExplorationPanel } from '../panels/ExplorationPanel';
-import { CosmicPanel } from '../panels/CosmicPanel';
-import { StarmapPanel } from '../panels/StarmapPanel';
-import { LegacyPanel } from './LegacyPanel';
 import { RecruitSection } from './RecruitSection';
 import { MapView } from './MapView';
+import { StarsView } from './StarsView';
 import { Panel } from '../shell/Panel';
 import type { SheetController } from '../shell/SheetController';
 import type { OnRaid } from './tileActions';
 
 /**
- * FRONT → MAP and STARS (Story 1.36): the Phase 4–5 panels are still the
- * legacy vanilla-DOM ones, and these segments mount them directly (UIRoot is
- * gone). Epic 6 rebuilds them as Preact views; until then they read state
- * through `getState` inside their selector effects (#186) and act through `actions`.
+ * FRONT → MAP and STARS: both are Preact views (Story 6.4's map, Story 7.3's
+ * star map) that read only `select*` selectors and act through `actions`.
+ * `bus` and `getState` stay for hosts that still pass them.
  */
 export interface FrontSegmentDeps {
   bus: EventBus;
@@ -46,37 +41,7 @@ export function MapSegment({ actions, sheets, onRaid }: FrontSegmentDeps) {
   );
 }
 
-/** STARS: ships, explorations, cosmic discoveries, then the star map (a tapped planet goes to the event log). */
-export function StarsSegment({ bus, getState, actions }: FrontSegmentDeps) {
-  return (
-    <>
-      <LegacyPanel id="spaceship_panel" create={() => new SpaceshipPanel(bus, getState, actions).getElement()} />
-      <LegacyPanel id="exploration_panel" create={() => new ExplorationPanel(bus, getState, actions).getElement()} />
-      <LegacyPanel id="cosmic_panel" create={() => new CosmicPanel(bus, getState).getElement()} />
-      <LegacyPanel
-        id="starmap_panel"
-        create={() => {
-          const starmap = new StarmapPanel(bus, getState);
-          starmap.onPlanetClick = (planet, discovered) => {
-            if (discovered) {
-              bus.emit('planet_clicked', {
-                name: planet.name,
-                type: planet.type,
-                yields: planet.yields,
-                accessibility: planet.accessibility,
-              });
-            } else {
-              bus.emit('planet_clicked', {
-                name: planet.name,
-                type: planet.type,
-                requirement: planet.requirement,
-                discovered: false,
-              });
-            }
-          };
-          return starmap.getElement();
-        }}
-      />
-    </>
-  );
+/** STARS (Story 7.3): the ship card, the star map (a tapped planet opens its peek), what is out and the cosmic discoveries. */
+export function StarsSegment({ actions, sheets }: FrontSegmentDeps) {
+  return <StarsView actions={actions} sheets={sheets} />;
 }

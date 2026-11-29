@@ -55,22 +55,14 @@ const LEGACY_GAME_STATE_READERS: readonly string[] = [];
 const LEGACY_READER_SCOPE = /^ui\/panels\//;
 
 /**
- * The legacy vanilla-DOM panels still in the game (Story 1.36). `UIRoot` and
- * `ui/components/` are gone; every other panel is a Preact component mounted
- * by its tab. What is left are the Phase 4–5 panels that FRONT → MAP and
- * STARS mount directly, until Epic 6 rebuilds them, and the refusal helper
- * only they use. The list may only shrink: migrate a panel, then remove it.
+ * The legacy vanilla-DOM panels still in the game (Story 1.36). Story 7.3
+ * rebuilt the last of them (FRONT → STARS) as a Preact view, so the list is
+ * empty and must stay so: `ui/panels/` and the legacy mounts are gone.
  */
-const LEGACY_PANELS: readonly string[] = [
-  'ui/panels/SpaceshipPanel.ts', // FRONT → STARS, Epic 6
-  'ui/panels/ExplorationPanel.ts', // FRONT → STARS, Epic 6
-  'ui/panels/CosmicPanel.ts', // FRONT → STARS, Epic 6
-  'ui/panels/StarmapPanel.ts', // FRONT → STARS, Epic 6
-  'ui/panels/refusal.ts', // `explain()`, used only by the panels above
-];
+const LEGACY_PANELS: readonly string[] = [];
 /** Files and folders of the old panel system that must not come back (Story 1.36). */
 // The tooltip onboarding is replaced by the title cinematic and the LAY EGG coach mark (Story 8.10).
-const REMOVED_LEGACY_UI = ['ui/UIRoot.ts', 'ui/components', 'ui/shell/hosts.ts', 'ui/OnboardingManager.ts', 'ui/OnboardingTooltip.ts'];
+const REMOVED_LEGACY_UI = ['ui/UIRoot.ts', 'ui/components', 'ui/shell/hosts.ts', 'ui/OnboardingManager.ts', 'ui/OnboardingTooltip.ts', 'ui/panels', 'ui/front/LegacyPanel.tsx'];
 
 /**
  * Known `Math.random` uses in `systems/`, with how many each file has.

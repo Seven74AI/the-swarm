@@ -245,6 +245,8 @@ export interface GameState {
   /** Space explorations in flight (AR23 lifecycle, game-time ms). */
   spaceExplorations: SpaceExploration[];
   discoveredPlanets: string[];
+  /** Planets an exploration has come back from (Story 7.3: the star map's `explored` state). */
+  exploredPlanets: string[];
   upgrades: Record<string, number>;
   stats: {
     totalEggsLaid: number;
@@ -564,6 +566,7 @@ export function createInitialState(): GameState {
     expeditions: [],
     spaceExplorations: [],
     discoveredPlanets: [],
+    exploredPlanets: [],
     upgrades: {},
     stats: {
       totalEggsLaid: 0,

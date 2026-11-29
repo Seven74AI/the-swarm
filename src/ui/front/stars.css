@@ -1,0 +1,88 @@
+/* FRONT → STARS (Story 7.3, UX-DR45): planets as buttons of at least 44 px (the tap target), the phase palette only (ADR 0043). */
+.stars-ship {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+}
+
+.stars-ship__name,
+.stars-ship__top,
+.stars-hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stars-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.stars-planet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  --glyph-size: 1.6rem;
+  cursor: pointer;
+}
+
+/* States by line, not colour: explored solid edge, discovered dashed, unknown dotted. */
+.stars-planet[data-state='explored'] {
+  border: 2px solid var(--color-accent);
+}
+
+.stars-planet[data-state='discovered'] {
+  border: 1px dashed var(--color-edge);
+}
+
+.stars-planet[data-state='unknown'] {
+  color: var(--color-dim);
+  border: 1px dotted var(--color-line);
+}
+
+/* The selected planet is drawn in inverse video. */
+.stars-planet[aria-pressed='true'] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.stars-planet:focus-visible {
+  outline: 2px solid var(--color-warn);
+  outline-offset: 1px;
+}
+
+.stars-planet__name {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.stars-planet__unknown {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.stars-planet__out {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.75rem;
+}
+
+.stars-out,
+.stars-discoveries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}

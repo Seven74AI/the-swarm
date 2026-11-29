@@ -1178,6 +1178,13 @@ function migrateV53toV54(data: SaveData): SaveData {
   return { ...data, version: 54, gameState: next as unknown as GameState };
 }
 
+/** v54 → v55 (Story 7.3): the planets explored, for the star map's `explored` state; an old save has explored none it can name. */
+function migrateV54toV55(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const explored = Array.isArray(gs.exploredPlanets) ? gs.exploredPlanets.filter((p): p is string => typeof p === 'string') : [];
+  return { ...data, version: 55, gameState: { ...gs, exploredPlanets: explored } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1232,6 +1239,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   51: migrateV51toV52,
   52: migrateV52toV53,
   53: migrateV53toV54,
+  54: migrateV54toV55,
 };
 
 /**

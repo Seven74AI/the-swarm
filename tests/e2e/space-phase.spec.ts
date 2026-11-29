@@ -165,46 +165,28 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
     expect(hasClass).toBe(true);
   });
 
-  // ─── Spaceship Panel ────────────────────────────────────────────
+  // ─── The ship card (Story 7.3: STARS is a Preact view; the ship's levels are the fleet, Story 7.2) ───
 
-  test('spaceship panel shows Build button when ship level is 0', async ({ page }) => {
+  const shipButton = (page: import('@playwright/test').Page) => page.locator('[data-ship-card] [data-action="ship"]');
+
+  test('the ship card offers BUILD when there is no ship', async ({ page }) => {
     await seedAndWaitForSpace(page);
-
-    const spaceshipPanel = page.locator('#spaceship-panel');
-    await expect(spaceshipPanel).toBeVisible();
-
-    // Should show a build button since we have voidCrystals/antimatter/darkMatter
-    const buildBtn = spaceshipPanel.locator('button').filter({ hasText: 'Build' });
-    await expect(buildBtn).toBeVisible();
-    await expect(buildBtn).toBeEnabled();
+    await expect(page.locator('#spaceship-panel')).toBeVisible();
+    await expect(shipButton(page)).toContainText('BUILD');
+    await expect(shipButton(page)).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  test('build spaceship consumes resources and shows Lv.1', async ({ page }) => {
+  test('BUILD pays for the scout ship and the card shows it with its fuel', async ({ page }) => {
     await seedAndWaitForSpace(page);
-
-    // Verify initial state
-    // Verify initial food (Lv.0 spaceship costs food, wood, stone, nectar — NOT voidCrystals)
     const foodBefore = await readGameState(page, 'resources.food') as number;
-    expect(foodBefore).toBeGreaterThan(0);
-
-    // Click Build button via dispatchEvent to avoid DOM detachment
-    const buildBtn = page.locator('#spaceship-panel button').filter({ hasText: 'Build' }).first();
-    await expect(buildBtn).toBeEnabled({ timeout: 3000 });
-    await buildBtn.dispatchEvent('click');
-
-    // Wait for UI update
+    await shipButton(page).click();
     await page.clock.runFor(500);
-
-    // Should now show Lv.1 and fuel display
-    await expect(page.locator('#spaceship-panel')).toContainText('Lv.1', { timeout: 3000 });
-    await expect(page.locator('#spaceship-panel')).toContainText('Fuel');
-
-    // Resources deducted (Lv.0 build costs 2000 food)
-    const foodAfter = await readGameState(page, 'resources.food') as number;
-    expect(foodAfter).toBeLessThan(foodBefore);
+    await expect(page.locator('[data-ship-card]')).toContainText('SCOUT SHIP', { timeout: 3000 });
+    await expect(page.locator('[data-ship-card]')).toContainText('FUEL');
+    expect(await readGameState(page, 'resources.food') as number).toBeLessThan(foodBefore);
   });
 
-  test('spaceship upgrade button available when resources sufficient', async ({ page }) => {
+  test('UPGRADE takes the ship to its next named level when affordable', async ({ page }) => {
     await seedAndWaitForSpace(page, {
       spaceship: { level: 1, fuel: 80, maxFuel: 100 },
       resources: {
@@ -213,24 +195,14 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
         voidCrystals: 200, antimatter: 50, darkMatter: 10,
       },
     });
-
-    const spaceshipPanel = page.locator('#spaceship-panel');
-    await expect(spaceshipPanel).toContainText('Lv.1');
-    await expect(spaceshipPanel).toContainText('Fuel');
-
-    // Should show Upgrade button
-    const upgradeBtn = spaceshipPanel.locator('button').filter({ hasText: 'Upgrade' });
-    await expect(upgradeBtn).toBeVisible();
-    await expect(upgradeBtn).toBeEnabled();
-
-    // Click Upgrade button via dispatchEvent
-    await upgradeBtn.dispatchEvent('click');
+    await expect(shipButton(page)).toContainText('UPGRADE');
+    await shipButton(page).click();
     await page.clock.runFor(500);
-
-    await expect(spaceshipPanel).toContainText('Lv.2', { timeout: 3000 });
+    await expect(page.locator('[data-ship-card]')).toHaveAttribute('data-ship-level', '2', { timeout: 3000 });
+    await expect(page.locator('[data-ship-card]')).toContainText('CRUISER');
   });
 
-  test('spaceship build button disabled without resources', async ({ page }) => {
+  test('BUILD says why when the colony cannot afford it', async ({ page }) => {
     await seedAndWaitForSpace(page, {
       resources: {
         eggs: 5, larvae: 3, workers: goalTarget('expansion', 'workers'), food: 5000,
@@ -238,74 +210,31 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
         voidCrystals: 0, antimatter: 0, darkMatter: 0,
       },
     });
-
-    const buildBtn = page.locator('#spaceship-panel button').filter({ hasText: 'Build' });
-    // Lv.0 spaceship costs 2000 food, 500 wood, 500 stone, 200 nectar
-    // With 0 resources, button should be disabled
-    await expect(buildBtn).toBeDisabled({ timeout: 5000 });
+    await expect(shipButton(page)).toHaveAttribute('aria-disabled', 'true', { timeout: 5000 });
+    await expect(shipButton(page)).toContainText(/can't afford/i);
   });
 
-  // ─── Exploration Panel ──────────────────────────────────────────
+  // ─── Explorations and probes (Story 7.3: from a planet's peek) ───
 
-  test('exploration panel shows destinations and launch button', async ({ page }) => {
-    // Seed with spaceship built so exploration works
-    await seedAndWaitForSpace(page, {
-      spaceship: { level: 1, fuel: 100, maxFuel: 100 },
-    });
-
-    const explorationPanel = page.locator('#exploration-panel');
-    await expect(explorationPanel).toBeVisible();
-
-    // Should show title
-    await expect(explorationPanel).toContainText('Exploration');
-
-    // Should show planet destination cards (one per planet)
-    const planetCards = explorationPanel.locator('.expedition-card');
-    const count = await planetCards.count();
-    expect(count).toBeGreaterThanOrEqual(2);
-
-    // Launch button should be enabled (ships > 1, scouts > 0)
-    // Use .first() — one Launch button per planet (4 destinations)
-    const launchBtn = explorationPanel.locator('button').filter({ hasText: 'Launch' }).first();
-    await expect(launchBtn).toBeVisible();
-    await expect(launchBtn).toBeEnabled();
-  });
-
-  test('exploration launch button disabled without spaceship', async ({ page }) => {
+  test('without a ship, EXPLORE in a planet’s peek says it is locked', async ({ page }) => {
     await seedAndWaitForSpace(page);
-
-    // When no spaceship, the exploration panel shows a hint, no Launch buttons
-    await expect(page.locator('#exploration-panel')).toContainText('Build a spaceship first');
+    await page.locator('[data-planet="MARS"]').click();
+    await expect(page.locator('[data-planet-peek="MARS"] [data-action="explore"]')).toContainText(/locked/i);
   });
 
-  test('launch probe — scouts deducted, probe row appears', async ({ page }) => {
+  test('PROBE sends one scout and the probe shows among what is out', async ({ page }) => {
     await seedAndWaitForSpace(page, {
       spaceship: { level: 1, fuel: 100, maxFuel: 100 },
       soldiers: { scouts: 10, warriors: 5, totalKilled: 0 },
+      discoveredPlanets: [],
     });
-
     const scoutsBefore = await readGameState(page, 'soldiers.scouts') as number;
-
-    // Click Launch button via evaluate to avoid DOM detachment + strict mode issues
-    await page.evaluate(() => {
-      const btns = document.querySelectorAll('#exploration-panel button');
-      for (const btn of btns) {
-        if (btn.textContent?.includes('Launch')) {
-          (btn as HTMLButtonElement).click();
-          break;
-        }
-      }
-    });
+    await page.locator('[data-planet="MARS"]').click();
+    await page.locator('[data-planet-peek="MARS"] [data-action="probe"]').click();
     await page.clock.runFor(500);
-
-    // Scouts deducted (always 1 scout per probe)
-    const scoutsAfter = await readGameState(page, 'soldiers.scouts') as number;
-    expect(scoutsAfter).toBe(scoutsBefore - 1);
-
-    // Probe row should appear
-    const probeRows = page.locator('#exploration-panel .expedition-row');
-    await expect(probeRows).toHaveCount(1, { timeout: 3000 });
-    await expect(probeRows.first()).toContainText(/\d+s left/);
+    expect(await readGameState(page, 'soldiers.scouts') as number).toBe(scoutsBefore - 1);
+    await expect(page.locator('[data-stars-out] [data-out-kind="probe"]')).toHaveCount(1, { timeout: 3000 });
+    await expect(page.locator('[data-stars-out]')).toContainText('PROBE TO MARS');
   });
 
   // ─── Theme Persistence ──────────────────────────────────────────
