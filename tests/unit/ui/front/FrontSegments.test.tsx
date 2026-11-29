@@ -52,16 +52,16 @@ describe('FRONT segments', () => {
     expect(view.container.querySelector('[data-seg="map"] #expedition-panel')?.classList.contains('panel-revealed')).toBe(true);
   });
 
-  it('STARS mounts ships, explorations, discoveries and the star map, in that order', () => {
+  it('STARS mounts the ship card, the star map, what is out and the discoveries, in that order (Story 7.3)', () => {
     const { panels, view, ids } = setup();
     act(() => panels.reveal(['spaceship_panel', 'exploration_panel', 'cosmic_panel', 'starmap_panel']));
-    expect(ids('stars')).toEqual(['spaceship_panel', 'exploration_panel', 'cosmic_panel', 'starmap_panel']);
+    expect(ids('stars')).toEqual(['spaceship_panel', 'starmap_panel', 'exploration_panel', 'cosmic_panel']);
     for (const id of ['#spaceship-panel', '#exploration-panel', '#cosmic-panel', '#starmap-panel']) {
       expect(view.container.querySelector(`[data-seg="stars"] ${id}`), id).not.toBeNull();
     }
   });
 
-  it('creates each legacy panel once, however often it is revealed', () => {
+  it('creates each STARS panel once, however often it is revealed', () => {
     const { panels, view } = setup();
     act(() => panels.reveal(['spaceship_panel']));
     const ship = view.container.querySelector('#spaceship-panel');
@@ -70,14 +70,15 @@ describe('FRONT segments', () => {
     expect(view.container.querySelector('#spaceship-panel')).toBe(ship);
   });
 
-  it('a tapped planet card is announced as planet_clicked (the event log writes it)', () => {
+  it('a tapped planet is selected and announces nothing: its peek holds the actions (Story 7.3)', () => {
     const { bus, panels, view } = setup();
     const seen: unknown[] = [];
     bus.subscribe('planet_clicked', (p) => void seen.push(p));
     act(() => panels.reveal(['starmap_panel']));
-    const card = view.container.querySelector<HTMLElement>('#starmap-panel .expedition-card');
-    expect(card).not.toBeNull();
-    card!.click();
-    expect(seen.length).toBe(1);
+    const planet = view.container.querySelector<HTMLElement>('#starmap-panel [data-planet="MARS"]');
+    expect(planet).not.toBeNull();
+    act(() => planet!.click());
+    expect(planet!.getAttribute('aria-pressed')).toBe('true');
+    expect(seen).toEqual([]);
   });
 });
