@@ -1,6 +1,7 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { MAX_SHIP_LEVEL, buildShip as build, canAffordShipCost, getShipCost, upgradeShip as upgrade } from '../systems/SpaceshipSystem';
+import { buildEntropyDampener, dampenerRefusal } from '../systems/EntropySystem';
 import { exploreRefusal, launchExploration, launchProbe as launch, probeRefusal } from '../systems/ExplorationSystem';
 
 /** Build the colony ship. */
@@ -42,4 +43,12 @@ export function explore(deps: ActionDeps, destination: string): ActionResult {
   const r = commit(deps, s, launchExploration(s, destination));
   if (r.ok) deps.bus.emit('exploration_launch', { destination });
   return r;
+}
+
+/** Build the Entropy Dampener's next level (Story 7.4): each one slows entropy's rise. */
+export function buildDampener(deps: ActionDeps): ActionResult {
+  const s = current(deps);
+  const why = dampenerRefusal(s);
+  if (why) return refuse(why);
+  return commit(deps, s, buildEntropyDampener(s));
 }

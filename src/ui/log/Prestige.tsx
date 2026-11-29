@@ -16,6 +16,8 @@ import {
   selectPrestigeRequirementMet,
   selectPrestigeTree,
   selectProjectedLegacyPoints,
+  selectEntropyBonusAtMax,
+  selectEntropyView,
 } from '../../state/selectors';
 import { PRESTIGE_REQUIREMENTS, type PrestigeRequirement } from '../../state/queries';
 import { colonyLine } from '../../data/content/colonyLines';
@@ -69,6 +71,9 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
         <Stat label="Offline Efficiency" value={`${percent(efficiency)}%`} />
         <Stat label="Offline Cap" value={`${capHours} h`} />
         <Stat class="projected" label="Next Reset" value={available ? `+${selectProjectedLegacyPoints.value} LEGACY POINTS` : '—'} />
+        {selectEntropyView.value.shown && (
+          <Stat class="entropy-bonus" label="Full Entropy" value={`+${selectEntropyBonusAtMax.value} LEGACY POINTS AT 100%`} />
+        )}
       </div>
       <div class="prestige-confirm">
         <HoldToConfirm

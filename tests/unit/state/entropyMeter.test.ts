@@ -36,8 +36,9 @@ describe('entropy is a meter (Story 3.3)', () => {
   });
 
   it('the selector gives the rounded meter', () => {
-    const s = createInitialState();
-    s.resources.darkMatter = 7;
+    // Story 7.4: entropy rises from Space on.
+    const s = { ...createInitialState(), phase: 'space' };
+    s.resources.darkMatter = 7000;
     const ticked = tickEntropy(s, 0.37);
     expect(Number.isInteger(ticked.entropy)).toBe(false);
     gameState.value = ticked;

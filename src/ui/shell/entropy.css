@@ -1,0 +1,23 @@
+/* The entropy meter (Story 7.4, UX-DR45): a label, the meter and the cut on one wrapping line; `warn` above 75 %. */
+.entropy-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.entropy-meter[data-warn] .entropy-meter__label,
+.entropy-meter[data-warn] .entropy-meter__cut,
+.resource-sheet__entropy[data-warn] {
+  color: var(--color-warn);
+}
+
+.resource-sheet__entropy {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.entropy-meter--strip {
+  margin: 0;
+}
