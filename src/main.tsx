@@ -59,6 +59,7 @@ import { createWarSession } from './ui/war/warSession';
 import { openBattleSummary } from './ui/sheets/BattleSummarySheet';
 import { openExpeditionResult } from './ui/sheets/ExpeditionResultSheet';
 import { openExplorationResult } from './ui/sheets/ExplorationResultSheet';
+import { bindTranscendence } from './ui/overlays/TranscendenceEnding';
 import { createLineJump } from './ui/log/jump';
 import { withFoodLedger } from './ui/sheets/foodLedger';
 import { createChronicle, type Chronicle } from './state/chronicle';
@@ -635,6 +636,21 @@ export function bootstrap(): {
     onVictory: (run) => {
       bus.subscribe('victory', run);
       return () => bus.unsubscribe('victory', run);
+    },
+  });
+
+  // The Transcendence ending (Story 7.8, FR51): every commit into Transcendence plays it (a loop: each one earns it);
+  // once it closes, LOG → LEGACY opens with prestige offered (decision #66). It writes no state.
+  bindTranscendence({
+    overlays,
+    reducedMotion: platform.settings.reducedMotion,
+    afterEnd: () => jump.jump('prestige_panel'),
+    onTranscend: (run) => {
+      const on = (e: { to: string }) => {
+        if (e.to === Phase.TRANSCENDENCE) run();
+      };
+      bus.subscribe('phase_committed', on);
+      return () => bus.unsubscribe('phase_committed', on);
     },
   });
 

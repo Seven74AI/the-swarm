@@ -14,6 +14,8 @@
  * title cinematic is Phase 1 amber only (Story 8.10), a replay included.
  * `[data-palette="expansion"]` pins the Expansion palette on the ending
  * (Story 6.12): it plays as the colony steps into Space.
+ * `[data-palette="transcendence"]` pins the Transcendence palette on its
+ * ending (Story 7.8), which plays on the commit into Transcendence.
  */
 
 :root {
@@ -78,6 +80,7 @@
   --color-on-accent: #050a0f;
 }
 
+[data-palette="transcendence"],
 :root[data-phase="transcendence"] {
   --color-bg: #000000;
   --color-raised: #141414;

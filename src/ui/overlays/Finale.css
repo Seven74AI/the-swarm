@@ -1,0 +1,64 @@
+/* The Transcendence ending (Story 7.8): the phase palette only (ADR 0043). */
+.transcend {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1rem;
+  overflow: hidden auto;
+  background: var(--color-bg);
+  color: var(--color-accent);
+  outline: none;
+}
+
+.transcend__scene {
+  display: flex;
+  gap: 0.1em;
+  font-size: var(--type-display);
+}
+
+.transcend__char {
+  display: inline-block;
+  transition:
+    transform 3s ease-out,
+    opacity 3s ease-out;
+}
+
+/* The colony breaks apart: each character flies its own way and fades. */
+.transcend[data-stage='scatter'] .transcend__char,
+.transcend[data-stage='lines'] .transcend__char,
+.transcend[data-stage='end'] .transcend__char {
+  transform: translate(var(--dx), var(--dy)) rotate(1turn);
+  opacity: 0;
+}
+
+/* Reduced motion: a still frame, the colony already gone. */
+.transcend[data-reduced] .transcend__char {
+  transition: none;
+}
+
+.transcend__lines {
+  max-width: 36rem;
+  text-align: center;
+}
+
+.transcend__line {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.transcend__skip,
+.transcend__close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: var(--color-accent);
+  background: transparent;
+  border: 1px solid var(--color-edge);
+  cursor: pointer;
+}
