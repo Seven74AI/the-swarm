@@ -43,3 +43,31 @@ describe('the prestige player (Story 7.10)', () => {
     expect(prestigePolicy(2)(withLp(0, { phase: Phase.SPACE }), turn)).not.toContainEqual({ kind: 'prestige' });
   });
 });
+
+describe('the prestige player and the limits (Story 10.5)', () => {
+  it('buys the three limit nodes before the rest of the tree', async () => {
+    const { PRESTIGE_UPGRADES } = await import('../../src/data/prestigeTree');
+    const first = legacyToBuy(withLp(1000))!;
+    expect(PRESTIGE_UPGRADES.find((u) => u.id === first)!.type).toBe('limit');
+  });
+
+  it('never waits on a claim reserve the food store could not hold', async () => {
+    const { tileToClaim } = await import('../../src/sim/policy');
+    const { getClaimCost, frontier } = await import('../../src/systems/TerritorySystem');
+    const { getFoodLimit } = await import('../../src/systems/FoodLimit');
+    const { TileType } = await import('../../src/state/GameState');
+    const s0 = createInitialState();
+    const tiles = s0.mapTiles.map((t, i) => ({ ...t, discovered: true, type: TileType.MEADOW, claimed: i < 15 }));
+    const base: GameState = { ...s0, phase: Phase.EXPANSION, mapTiles: tiles, territory: { ...s0.territory, ownedTiles: 15 } };
+    // A store whose limit is under twice the claim's food, filled to the limit, with wood to spare.
+    const cost = getClaimCost(base);
+    const limit = getFoodLimit(base);
+    expect(frontier(base).length).toBeGreaterThan(0);
+    const full = { ...base, resources: { ...base.resources, food: Math.max(cost.food, limit), wood: cost.wood * 2 } };
+    expect(2 * cost.food).toBeGreaterThan(getFoodLimit(full));
+    expect(tileToClaim(full)).not.toBeNull();
+    // It still keeps the reserve when the store could hold it.
+    const short = { ...full, resources: { ...full.resources, food: cost.food } };
+    expect(tileToClaim({ ...short, dig: { ...short.dig, roomsDug: 1e6 } })).toBeNull();
+  });
+});

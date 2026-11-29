@@ -295,8 +295,10 @@ const CLAIM_ORDER: readonly TileType[] = [TileType.MEADOW, TileType.FOREST, Tile
 /** The frontier tile the simulated player claims now (Story 6.2): the best terrain it can afford, or null. */
 export function tileToClaim(s: GameState): { readonly x: number; readonly y: number } | null {
   // A reserve: never spend more than half the food on land that brings nothing until it is worked.
+  // Story 10.5: never a reserve the food store can't hold, only the price and what fits under the limit.
   const cost = getClaimCost(s);
-  if (s.resources.food < 2 * cost.food || s.resources.wood < 2 * cost.wood) return null;
+  const foodNeeded = Math.max(cost.food, Math.min(2 * cost.food, getFoodLimit(s)));
+  if (s.resources.food < foodNeeded || s.resources.wood < 2 * cost.wood) return null;
   const open = frontier(s).filter((t) => claimRefusal(s, t.x, t.y) === null);
   // Story 6.13: the land grows toward the rival queen's nest (Expansion's goal takes it): nearest it first
   // within each terrain, and straight at it once the rest of the goal's tiles are held.
@@ -587,9 +589,14 @@ export const maxArmyPolicy: PlayerPolicy = (s, turn) => [...maxArmyCombatMoves(s
 /**
  * The order the prestige player buys Legacy upgrades in (Story 7.10): the
  * production bonuses first (they speed every phase), then the head start, then
- * the offline ones. It buys the first it can pay for, one a look.
+ * the offline ones; the limit nodes (Story 10.5) before all of them. It buys the first it can pay for, one a look.
  */
 const LEGACY_ORDER: readonly PrestigeUpgradeId[] = [
+  // Story 10.5: the limits that held a second run back come first (production is already far ahead of them).
+  'old_tunnels',
+  'old_borders',
+  'deep_stores',
+  'star_charts',
   'food_bonus',
   'worker_efficiency_bonus',
   'hatching_bonus',

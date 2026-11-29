@@ -1,3 +1,5 @@
+import { hasPurchased } from './PrestigeBonusSystem';
+import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 import { TileType, type GameState, type Tile } from '../state/GameState';
 import { territoryBalance } from '../data/balance/territory';
 import type { RefusalReason } from '../actions/result';
@@ -61,7 +63,9 @@ export function settleHome(s: GameState, inExpansion: boolean): GameState {
 /** What the next claim costs: it rises with the tiles owned (Story 6.2). */
 export function getClaimCost(s: GameState): { readonly food: number; readonly wood: number } {
   const owned = Math.max(1, claimedCount(s));
-  const k = territoryBalance.claim.growth ** (owned - 1);
+  // Old Borders (Story 10.5): the land gets dearer more slowly (never below no growth at all).
+  const growth = hasPurchased(s, 'old_borders') ? Math.max(1, territoryBalance.claim.growth - legacyLimitBalance.claimGrowthCut) : territoryBalance.claim.growth;
+  const k = growth ** (owned - 1);
   return { food: Math.floor(territoryBalance.claim.food * k), wood: Math.floor(territoryBalance.claim.wood * k) };
 }
 

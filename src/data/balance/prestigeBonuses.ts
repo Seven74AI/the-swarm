@@ -10,3 +10,22 @@ export const prestigeBonusBalance = {
   soldier_training: 0.25,
   worker_efficiency: 0.5,
 } as const;
+
+/**
+ * The limit nodes (Story 10.5, FR52, decision #98): each acts on one limit of
+ * a run after a prestige, never skipping anything. Costs in Legacy Points (a
+ * first run's LP buys them on seeds 1–4 after the rest of the tree), and the
+ * effects: Deep Stores raises the food limit by `foodLimitShare`; Old Borders
+ * takes `claimGrowthCut` off the claim cost's growth; Star Charts raises the
+ * space resources explorations and space forays bring by `spaceLootShare`;
+ * Old Tunnels (decision #100: workers, capped by rooms dug, held the second
+ * run's Expansion) digs `digShare` faster.
+ */
+export const legacyLimitBalance = {
+  costs: { deep_stores: 25, old_borders: 30, star_charts: 25, old_tunnels: 30 },
+  /** Old Tunnels (decision #100): the diggers and auto-dig dig this share faster. */
+  digShare: 2.0,
+  foodLimitShare: 2.0,
+  claimGrowthCut: 0.2,
+  spaceLootShare: 1.0,
+} as const;

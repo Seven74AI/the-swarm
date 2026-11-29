@@ -1,3 +1,5 @@
+import { hasPurchased } from './PrestigeBonusSystem';
+import { legacyLimitBalance } from '../data/balance/prestigeBonuses';
 import type { GameState } from '../state/GameState';
 import { digBalance } from '../data/balance/dig';
 import { getEffects } from './BuildingSystem';
@@ -89,13 +91,18 @@ export function diggerPointsPerSec(s: GameState): number {
   const diggers = s.workersAssigned.dig;
   if (diggers <= 0) return 0;
   const speed = 1 + (getEffects('tunnels', s.buildings.tunnels?.level ?? 0).digSpeedBonus ?? 0);
-  return diggers * digBalance.diggerPointsPerSec * speed * getCrowding(s).multiplier;
+  return diggers * digBalance.diggerPointsPerSec * speed * getCrowding(s).multiplier * oldTunnels(s);
+}
+
+/** Old Tunnels (Story 10.5, decision #100): a Legacy share on everything that digs on its own; 1 without it. */
+function oldTunnels(s: GameState): number {
+  return hasPurchased(s, 'old_tunnels') ? 1 + legacyLimitBalance.digShare : 1;
 }
 
 /** Dig points auto-dig presses a second (Story 9.5): `pressesPerSec` chunks, once bought, while anyone is on DIG. */
 export function autoDigPointsPerSec(s: GameState): number {
   if (!s.dig.auto || s.workersAssigned.dig <= 0) return 0;
-  return automationBalance.autoDig.pressesPerSec * pressChunk(s);
+  return automationBalance.autoDig.pressesPerSec * pressChunk(s) * oldTunnels(s);
 }
 
 /** Everything that digs on its own a second: the diggers, plus auto-dig's presses. */

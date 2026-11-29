@@ -16,7 +16,8 @@ import { PHASE_ORDER } from '../../src/phases/phases';
 const FROM = 30;
 const TO = 31;
 
-const IDS = PRESTIGE_UPGRADES.map((u) => u.id);
+// The nodes a v30 save could hold: every node but Story 10.5's limit nodes, which came long after v31.
+const IDS = PRESTIGE_UPGRADES.filter((u) => u.type !== 'limit').map((u) => u.id);
 
 /** A save from before the step: the prestige block has no lifetimeLpEarned. */
 function oldSave(legacyPoints: unknown, purchased: unknown, over: Record<string, unknown> = {}): SaveData {

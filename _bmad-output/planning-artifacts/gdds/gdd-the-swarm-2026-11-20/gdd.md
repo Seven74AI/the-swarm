@@ -223,6 +223,7 @@ Each check-in must offer **at least one decision worth making** (an allocation c
 ### Meta-Progression
 
 - **Legacy tree (baseline, 8 nodes):** egg-laying bonus (3 LP), hatching bonus (3), food bonus (3), soldier-training bonus (5), worker-efficiency bonus (5; with crowding it scales the work multiplier), starting resources (8), Auto Egg Laying (10), Phase Skip (12).
+- **Limit nodes (Story 10.5, decisions #98 and #100):** four one-off nodes, each loosening one limit that held a second run back, never skipping anything. **Deep Stores** raises the food limit, **Old Borders** slows the claim cost's growth, **Star Charts** raises the space loot from explorations and forays, and **Old Tunnels** digs faster (workers are capped by rooms dug). The simulated prestige player buys them first. A first run's LP buys them on seeds 1–4, so a second run takes about a third of the first run's time (FR52: at most half).
 - **Offline efficiency chain (decided):**
   - **Step 1, 50% → 75%: run research**, available in Phases 2–3 and paid in that phase's currencies, so the first run benefits. It is wiped on prestige like other research and re-bought cheaply each run. [ASSUMPTION: research cost tuned in pacing pass]
   - **Step 2, 75% → 100%: Legacy upgrade** (replaces the baseline Temporal Resonance / Chrono Synchronization pair). It survives prestige.
