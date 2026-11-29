@@ -3690,6 +3690,25 @@ So that every post-week check-in lasts 90–120 s and then stops, and a second r
 
 **Covers:** FR52, FR65 · #570, #596 (both close with this story)
 
+**Tuning record (Story 10.6, `pnpm sim` default schedule and length, seeds 1–4):**
+- **Values:**
+  - Foray pool: a charge every 30 min → **20 min**, cap 6 → **7**. A check-in after a day gap now finds the pool full and plays 7 trips.
+  - `SPACE_TO_TRANSCENDENCE` void crystals: 7,000 → **7,500**, to keep Space off its window's low edge.
+- **Gate 3** (median after day 7): 75 s → **1m 45s on every seed, PASS** (it was 20–45 s before Epic 10).
+- **Expansion** median / p90: 75 s / 90 s → **1m 45s / 1m 50s, PASS**.
+- **Space** median / p90: 75 s / 1m 35s–1m 55s → **1m 45s / 1m 50s–2m 30s, PASS**.
+- **Second run:** 34 / 34 / 33 / 35 % → **32 / 35 / 35 / 36 %, PASS** (was 63–69 % before Epic 10).
+- **Held on every seed:**
+  - gates 1 and 2 (1m 40s, day 7);
+  - Expansion ends on days 38 / 38 / 36 / 36 and Space on days 61 / 60 / 58 / 59;
+  - the Combat, starvation, flavour and endgame bounds (entropy above 75 % in 19–24 % of Space check-ins);
+  - Expansion food-critical in 19–30 % of its check-ins;
+  - 0 pacing defects.
+- **Still missed, closest result kept:** the longest stretch of check-ins starting with every expedition slot idle while a tile is hidden is 2 on every seed (target ≤ 1).
+  - It happens on days 7–8: parties lost or home within a day gap, then home again overnight.
+  - A longer trip base (1 h → 2 h) didn't move it and pushed Space to its edge, so it was reverted.
+  - Filed for triage with #561, since the map is still all seen by day 9–10.
+
 **Done when (Epic 10):** every Epic 10 story is closed, and the Story 10.6 sim run on seeds 1–4 passes:
 - gate 3 and both post-week phases' check-in medians and p90 bounds;
 - a second run at most half the first run's time;

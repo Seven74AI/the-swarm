@@ -17,8 +17,8 @@ const MINUTE_MS = 60 * MS_PER_SEC;
  * risks more.
  */
 export const forayBalance = {
-  maxCharges: 6,
-  refillMs: 30 * MINUTE_MS,
+  maxCharges: 7,
+  refillMs: 20 * MINUTE_MS,
   /** One trip, real time: seconds, so the player watches it come back. */
   tripMs: 15 * MS_PER_SEC,
   lootSecondsOfYield: 300,
