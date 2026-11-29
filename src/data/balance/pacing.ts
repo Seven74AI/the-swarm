@@ -81,6 +81,12 @@ export interface PacingTargets {
    */
   readonly secondRun: { readonly maxSharePercent: number; readonly maxDays: number };
   /**
+   * When the fog lifts (Story 11.1, #561): the day the first run's last hidden
+   * tile was revealed, from `minDay` to `maxDay` and no later than the day
+   * Expansion ended, so scouting lasts into Expansion's later weeks.
+   */
+  readonly lastReveal: { readonly phase: Phase; readonly minDay: number; readonly maxDay: number };
+  /**
    * The endgame's critical moments (Story 7.12): Space check-ins that start
    * with entropy above the warn mark (at least `min`, at most a share, so a
    * wall can't pass as one), and no stretch longer than
@@ -156,6 +162,8 @@ export const pacingTargets: PacingTargets = {
   expansionMoments: { phase: Phase.EXPANSION, foodCritical: { min: 1, maxSharePercent: 80 }, maxIdleSlotStretchCheckIns: 1 },
   // Story 7.10 (FR52): a second run in at most half the first one's time; two runs fit in 200 days.
   secondRun: { maxSharePercent: 50, maxDays: 200 },
+  // Story 11.1 (decision #105): the last tile falls in weeks 4–6 (from day 22 to day 42), within Expansion.
+  lastReveal: { phase: Phase.EXPANSION, minDay: 22, maxDay: 42 },
   // Story 7.12: entropy bites in Space at least once and in at most a third of its check-ins; the ships keep flying.
   endgameMoments: { phase: Phase.SPACE, entropyWarn: { min: 1, maxSharePercent: 33 }, maxIdleExplorationStretchCheckIns: 1 },
   starvation: { session1MaxDeaths: 0, fromDay: 2, toDay: 7, maxStretchCheckIns: 1 },

@@ -9,6 +9,7 @@ import { firstWeekSchedule, type CheckInSchedule } from './schedule';
 import { defaultPolicy, maxArmyPolicy, prestigePolicy, type PlayerPolicy, type SimRhythm } from './policy';
 import type { CheckInRecord, EggSample, Payoff, ProbeReport, SpaceStock, StoneSink } from './probes';
 import { MUTATIONS } from '../systems/MutationSystem';
+import { MapSystem } from '../systems/MapSystem';
 import { entropyBalance } from '../data/balance/entropy';
 import { isPrestigeAvailable, prestige } from '../systems/PrestigeSystem';
 import type { BuildingType } from '../systems/BuildingSystem';
@@ -402,6 +403,63 @@ export function expansionMoments(checkIns: readonly CheckInRecord[], bounds: Pac
   };
 }
 
+/** When the fog lifts (Story 11.1), judged against `pacingTargets.lastReveal`. */
+export interface FogReport {
+  /** The day (from 1) of the first check-in, from Expansion on, that started with no hidden tile; null while any is hidden. */
+  readonly revealDay: number | null;
+  /** The day Expansion ended on; null while open. */
+  readonly expansionEndDay: number | null;
+  /** The day the rival queen's nest was first seen; null if never. */
+  readonly rivalSeenDay: number | null;
+  /** Tiles still hidden at the end of each week the run reached, from week 2 on. */
+  readonly hiddenByWeek: readonly { readonly week: number; readonly hidden: number }[];
+  readonly verdict: GateVerdict;
+  /** Why the gate failed, when that isn't plain from the days. */
+  readonly reason: string | null;
+}
+
+const dayOfMs = (ms: number): number => Math.floor(ms / DAY_MS) + 1;
+const WEEK_DAYS = 7;
+
+/** The first run's map from Expansion on (a prestige draws a new map): when its last tile fell, and the gate. Pure. */
+export function fogReport(checkIns: readonly CheckInRecord[], spans: readonly PhaseSpan[], run: { readonly atMs: number }, target: PacingTargets['lastReveal']): FogReport {
+  const firstRun = checkIns.filter((c) => c.prestiges === (checkIns[0]?.prestiges ?? 0));
+  const from = PHASE_ORDER.indexOf(target.phase);
+  const onMap = firstRun.filter((c) => PHASE_ORDER.indexOf(c.phase as Phase) >= from);
+  const revealed = onMap.find((c) => c.hiddenAtStart === 0);
+  const revealDay = revealed ? dayOfMs(revealed.startMs) : null;
+  const expansionEndDay = spans.find((sp) => sp.phase === target.phase)?.endedOnDay ?? null;
+  const rival = onMap.find((c) => c.rivalSeen);
+  const rivalSeenDay = rival ? dayOfMs(rival.startMs) : null;
+  const lastDay = dayOfMs(run.atMs);
+  const tiles = MapSystem.GRID_SIZE * MapSystem.GRID_SIZE;
+  const hiddenByWeek: { week: number; hidden: number }[] = [];
+  for (let week = 2; week * WEEK_DAYS <= lastDay; week++) {
+    const upTo = onMap.filter((c) => dayOfMs(c.startMs) <= week * WEEK_DAYS);
+    if (upTo.length > 0) hiddenByWeek.push({ week, hidden: Math.max(0, tiles - upTo[upTo.length - 1].tilesSeen) });
+  }
+  const base = { revealDay, expansionEndDay, rivalSeenDay, hiddenByWeek };
+  const windowPassed = lastDay >= target.maxDay;
+  if (onMap.length === 0) return { ...base, verdict: 'open', reason: null };
+  if (revealDay !== null && revealDay < target.minDay) return { ...base, verdict: 'fail', reason: null };
+  if (revealDay === null) return windowPassed ? { ...base, verdict: 'fail', reason: 'the map was never fully revealed' } : { ...base, verdict: 'open', reason: null };
+  if (revealDay > target.maxDay) return { ...base, verdict: 'fail', reason: null };
+  if (expansionEndDay === null) return windowPassed ? { ...base, verdict: 'fail', reason: 'Expansion never ended' } : { ...base, verdict: 'open', reason: null };
+  return revealDay <= expansionEndDay ? { ...base, verdict: 'pass', reason: null } : { ...base, verdict: 'fail', reason: `revealed after Expansion ended (day ${expansionEndDay})` };
+}
+
+/** The fog line (Story 11.1). */
+export function formatFog(r: FogReport, target: PacingTargets['lastReveal']): string {
+  const v = r.verdict === 'open' ? 'n/a' : r.verdict.toUpperCase();
+  const day = (d: number | null) => (d === null ? 'not yet' : `day ${d}`);
+  const weeks = r.hiddenByWeek.map((w) => `week ${w.week} ${w.hidden}`).join(', ') || 'none';
+  const why = r.reason ? ` (${r.reason})` : '';
+  return [
+    `Fog (Story 11.1): last hidden tile revealed ${day(r.revealDay)}, Expansion ended ${day(r.expansionEndDay)} (target day ${target.minDay}–${target.maxDay}, within Expansion)  ${v}${why}`,
+    `  rival nest first seen ${day(r.rivalSeenDay)}; tiles hidden at the end of each week: ${weeks}`,
+  ].join('\n');
+}
+
 /**
  * The longest stretch of play in `[0, windowMs]` of time played with no
  * payoff, counted from 0 and to the window's end (Story 9.1). Pure.
@@ -555,6 +613,8 @@ export interface PacingReport {
   readonly flavour: FlavourReport;
   /** Tiles claimed at the end of each day that has check-ins (Story 6.2). */
   readonly tiles: readonly { readonly day: number; readonly tiles: number }[];
+  /** When the fog lifts (Story 11.1). */
+  readonly fog: FogReport;
   /** Expeditions sent and tiles seen, per day (Story 6.5). */
   readonly expeditions: readonly { readonly day: number; readonly sent: number; readonly seen: number }[];
   /** Space's critical moments (Story 7.12). */
@@ -728,6 +788,7 @@ export function buildPacingReport(result: SimResult, opts: { readonly seed: numb
     crowded: crowdedShares(probes.checkIns),
     combat: combatMoments(probes.checkIns, targets.combatMoments),
     expansion: expansionMoments(probes.checkIns, targets.expansionMoments),
+    fog: fogReport(probes.checkIns, spans, { atMs: result.elapsedMs }, targets.lastReveal),
     foodLost: foodLostPerDay(probes.checkIns),
     finds: findsPerDay(probes.checkIns),
     intruders: intrudersPerDay(probes.checkIns),
@@ -1041,6 +1102,7 @@ export function formatPacingReport(r: PacingReport): string {
     `  Each bought by day ${t.flavour.sinksByDay}: ${GATE[r.flavour.sinksVerdict]}`,
     combatMomentsLine(r),
     expansionMomentsLine(r),
+    formatFog(r.fog, r.targets.lastReveal),
     `Check-ins that started crowded (Story 9.13): ${r.crowded.map((x) => `${x.phase} ${x.percent}% (${x.crowded} of ${x.checkIns})`).join(', ') || 'none'}`,
     ...starvationLines(r),
     ...(phaseCheckInLines(r).length > 0 ? [`Check-ins by phase after day ${t.gates.postWeek.afterDay} (Story 6.1):`, ...phaseCheckInLines(r)] : []),

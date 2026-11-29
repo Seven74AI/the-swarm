@@ -75,6 +75,8 @@ export interface CheckInRecord {
   /** Expeditions out, and tiles still hidden, when the check-in started (Story 6.13). */
   readonly expeditionsOut: number;
   readonly hiddenAtStart: number;
+  /** The rival queen's nest (Story 6.6) was seen when the check-in ended (Story 11.1). */
+  readonly rivalSeen: boolean;
   /** The run's explorations and probes launched so far, when the check-in ended (Story 7.1, from `nextIds`, which start at 1). */
   readonly explorationsStarted: number;
   readonly probesStarted: number;
@@ -207,6 +209,7 @@ interface OpenCheckIn {
   tilesSeen: number;
   expeditionsOut: number;
   hiddenAtStart: number;
+  rivalSeen: boolean;
   explorationsStarted: number;
   probesStarted: number;
   space: SpaceStock;
@@ -223,6 +226,11 @@ interface OpenCheckIn {
  * egg laid, tapped or not (Story 3.9). The runner feeds
  * them; they never change the game.
  */
+/** The rival queen's nest is on the map and seen (Story 11.1). */
+function rivalSeen(s: GameState): boolean {
+  return s.rivalNest !== null && s.mapTiles[s.rivalNest]?.discovered === true;
+}
+
 export class Probes {
   private readonly entries: PhaseEntry[] = [];
   private readonly records: CheckInRecord[] = [];
@@ -256,7 +264,7 @@ export class Probes {
     this.lastCheckIn = index;
     this.open = {
       index, startMs: atMs, startActiveMs: this.nowActiveMs, phase: s.phase, decisionsAvailable: decisionsAvailable(s), waitMs: waitMs(s), actions: 0, taps: 0, digs: 0, feeds: 0, refused: 0, byAction: {},
-      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s), tilesSeen: s.mapTiles.filter((t) => t.discovered).length, expeditionsOut: s.expeditions.length, hiddenAtStart: s.mapTiles.filter((t) => !t.discovered).length,
+      foodCritical: false, capacityCritical: false, startCrowded: crowdingBites(s), startAtFloor: getCrowding(s).multiplier <= crowdingBalance.floor, starving: false, foodLostAtLimit: s.foodLostAtLimit, finds: totalFinds(s), intruders: s.intrusions.arrived, intruderHarm: s.intrusions.taken, tilesOwned: claimedCount(s), tilesSeen: s.mapTiles.filter((t) => t.discovered).length, expeditionsOut: s.expeditions.length, hiddenAtStart: s.mapTiles.filter((t) => !t.discovered).length, rivalSeen: rivalSeen(s),
       explorationsStarted: s.nextIds.exploration - 1, probesStarted: s.nextIds.probe - 1, space: spaceStock(s), prestiges: s.prestige.count,
       entropyAtStart: s.entropy, explorationsOut: s.spaceExplorations.length,
       forayPoolFull: s.forays.charges >= forayBalance.maxCharges,
@@ -275,6 +283,7 @@ export class Probes {
     o.intruderHarm = s.intrusions.taken;
     o.tilesOwned = claimedCount(s);
     o.tilesSeen = s.mapTiles.filter((t) => t.discovered).length;
+    o.rivalSeen = rivalSeen(s);
     o.explorationsStarted = s.nextIds.exploration - 1;
     o.probesStarted = s.nextIds.probe - 1;
     o.space = spaceStock(s);
