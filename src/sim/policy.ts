@@ -418,7 +418,7 @@ export function spaceMoves(s: GameState): SimMove[] {
  * A foray (Story 10.2): with a charge and none out, from Expansion on, send
  * `simBalance.forayParty` workers (or all there are) from the outpost whose
  * resource the next claim lacks most (food or wood, by the share of its price
- * held; else stone). Null when nothing can go.
+ * held; every other resource ties last, in map order). Null when nothing can go.
  */
 export function forayToSend(s: GameState): { readonly x: number; readonly y: number; readonly party: number } | null {
   if (!foraysOpen(s) || s.forays.out || s.forays.charges < 1) return null;

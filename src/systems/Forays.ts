@@ -7,6 +7,7 @@ import type { RefusalReason } from '../actions/result';
 import { STREAM_KEYS, hashString, keyedStream, type RngStream } from '../utils/rng';
 import { clamp } from '../utils/math';
 import { postedOn } from './TerritorySystem';
+import { capFood, getFoodLimit } from './FoodLimit';
 import type { LootResource } from './ExpeditionSystem';
 
 /**
@@ -109,12 +110,21 @@ export function forayOutcome(s: GameState, foray: Foray, rng: RngStream = forayR
 export function applyForay(s: GameState, foray: Foray, o: ForayOutcome): GameState {
   if (s.forays.out?.id !== foray.id) return s;
   const r = { ...s.resources };
-  for (const [k, v] of Object.entries(o.loot) as [LootResource, number][]) r[k] = r[k] + v;
+  let lostAtLimit = 0;
+  for (const [k, v] of Object.entries(o.loot) as [LootResource, number][]) {
+    if (k === 'food') {
+      // Food goes through the store's limit like every other income (Story 9.15).
+      const capped = capFood(r.food, r.food + v, getFoodLimit(s));
+      r.food = capped.food;
+      lostAtLimit += capped.lost;
+    } else r[k] = r[k] + v;
+  }
   r.workers = Math.max(0, r.workers - o.lost);
   const tiles = [...s.mapTiles];
   const t = tiles[foray.target];
-  if (t) tiles[foray.target] = { ...t, posted: postedOn(t) + foray.party - o.lost };
-  return { ...s, resources: r, mapTiles: tiles, forays: { ...s.forays, out: null } };
+  // Survivors go back to their outpost while the colony still holds it; else they come home free.
+  if (t && t.claimed) tiles[foray.target] = { ...t, posted: postedOn(t) + foray.party - o.lost };
+  return { ...s, resources: r, mapTiles: tiles, forays: { ...s.forays, out: null }, foodLostAtLimit: s.foodLostAtLimit + lostAtLimit };
 }
 
 /** Resolve the foray out: its outcome, applied. */

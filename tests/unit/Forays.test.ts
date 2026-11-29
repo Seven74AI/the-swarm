@@ -139,15 +139,27 @@ describe('a bigger party is a trade-off (Story 10.2)', () => {
 
 describe('a foray comes back (Story 10.2)', () => {
   it('after its trip, with every member home and the loot on a good roll', () => {
-    const s = sendForay(withCharges(colony(20), 3), MEADOW, 5);
+    const s = sendForay(withCharges(colony(20), 3), FOREST, 5);
     const out = s.forays.out!;
     const o = forayOutcome(s, out, fixedRng(0.999));
     expect(o.lost).toBe(0);
     const back = resolveForay(s, out, fixedRng(0.999));
     expect(back.forays.out).toBeNull();
-    expect(back.mapTiles[MEADOW].posted).toBe(20);
-    expect(back.resources.food).toBe(s.resources.food + (o.loot.food ?? 0));
-    expect(Number.isInteger(back.resources.food)).toBe(true);
+    expect(back.mapTiles[FOREST].posted).toBe(20);
+    expect(back.resources.wood).toBe(s.resources.wood + (o.loot.wood ?? 0));
+    expect(Number.isInteger(back.resources.wood)).toBe(true);
+  });
+
+  it('food loot stops at the store limit, and a tile no longer held takes no one back', async () => {
+    const { getFoodLimit } = await import('../../src/systems/FoodLimit');
+    const sent = sendForay(withCharges(colony(20), 3), MEADOW, 20);
+    const full = { ...sent, resources: { ...sent.resources, food: getFoodLimit(sent) } };
+    const back = resolveForay(full, full.forays.out!, fixedRng(0.999));
+    expect(back.resources.food).toBeLessThanOrEqual(Math.max(full.resources.food, getFoodLimit(full)));
+    expect(back.foodLostAtLimit).toBeGreaterThan(full.foodLostAtLimit);
+    const lostTile = { ...sent, mapTiles: sent.mapTiles.map((t, i) => (i === MEADOW ? { ...t, claimed: false } : t)) };
+    const home = resolveForay(lostTile, lostTile.forays.out!, fixedRng(0.999));
+    expect(home.mapTiles[MEADOW].posted ?? 0).toBe(lostTile.mapTiles[MEADOW].posted ?? 0);
   });
 
   it('short on a bad roll: part of the party is lost, never more than went', () => {
