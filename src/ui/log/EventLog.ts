@@ -1,6 +1,9 @@
 import { formatFull } from '../../utils/format';
 import { intruderArrivedLine, intruderLeftLine, type IntruderKind } from '../../data/content/intruders';
 import { findLine, type Find } from '../../data/content/finds';
+import { MAP_COPY, TERRAIN_NAMES } from '../../data/content/territory';
+import type { TileType } from '../../state/GameState';
+import type { SwarmEvents } from '../../engine/events';
 import { getDecision, timeoutLine, type DecisionId } from '../../data/content/decisions';
 import type { EventBus } from '../../engine/EventBus';
 import type { PanelId } from '../../data/content/tabs';
@@ -159,6 +162,10 @@ export class EventLog {
       if (result === 'success' || result === 'partial') {
         const id = result === 'success' ? 'expedition_success' : 'expedition_partial';
         this.addEntry(colonyLine(id, { destination: dest, party, loot: lootStr }), { target: 'expedition_panel' });
+        // Story 11.3: how far the survey of a hidden target got, in the peek's words.
+        const note = payload as Pick<SwarmEvents['expedition_return'], 'survey' | 'found'>;
+        if (note.survey) this.addEntry(colonyLine('expedition_surveyed', { destination: dest, survey: MAP_COPY.surveyed(note.survey.points, note.survey.of) }), { target: 'map_panel' });
+        else if (note.found) this.addEntry(colonyLine('expedition_found', { destination: dest, found: MAP_COPY.found(TERRAIN_NAMES[note.found as TileType] ?? note.found) }), { target: 'map_panel' });
       } else {
         this.addEntry(colonyLine('expedition_lost', { destination: dest }), { target: 'expedition_panel' });
       }

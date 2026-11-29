@@ -14,7 +14,7 @@ export function tileName(type: string | null, x: number, y: number): string {
  * A tile's peek (Story 6.4, UX-DR44): terrain, state, yield and risk, then
  * every action of `TILE_ACTIONS` that applies, each with its price or why it
  * can't be done. A peek: no scrim, the map stays live, and tapping another
- * tile replaces it. Hooks: `[data-tile-peek="<index>"]`, `[data-tile-fact="state|yield|risk"]`,
+ * tile replaces it. Hooks: `[data-tile-peek="<index>"]`, `[data-tile-fact="state|yield|risk|survey"]`,
  * `[data-tile-action="<id>"]`.
  */
 export function TilePeekSheet({ index, actions, onRaid }: { index: number; actions: TileActions; onRaid?: OnRaid }) {
@@ -31,6 +31,11 @@ export function TilePeekSheet({ index, actions, onRaid }: { index: number; actio
         <Sep />
         <span data-tile-fact="risk">RISK: {MAP_COPY.risks[p.risk]}</span>
       </p>
+      {p.survey && (
+        <p class="tile-peek__line" data-tile-fact="survey">
+          {MAP_COPY.surveyed(p.survey.points, p.survey.of)}
+        </p>
+      )}
       <ul class="tile-peek__actions">
         {TILE_ACTIONS.filter((a) => a.applies(p)).map((a) => (
           <li key={a.id} data-tile-action={a.id}>

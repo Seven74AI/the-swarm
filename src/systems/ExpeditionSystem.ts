@@ -127,13 +127,46 @@ export interface ExpeditionOutcome {
  * makes it `rivalTrail` shallower, never below 1. Pure.
  */
 export function surveyDepth(s: GameState, index: number): number {
+  const byRing = shownDepth(s, index);
+  return Math.max(1, index === s.rivalNest ? byRing - territoryBalance.survey.rivalTrail : byRing);
+}
+
+/**
+ * The depth a hidden tile's survey is shown against (Story 11.3): its ring's,
+ * never the rival nest's shallower trail, so `SURVEYED n OF m` never gives the
+ * nest away; the nest just comes out of the fog a trip early (#621). Pure.
+ */
+export function shownDepth(s: GameState, index: number): number {
   const S = territoryBalance.survey;
   const t = s.mapTiles[index];
   const x = t ? t.x : index % GRID;
   const y = t ? t.y : Math.floor(index / GRID);
   const ring = Math.max(Math.abs(x - territoryBalance.home.x), Math.abs(y - territoryBalance.home.y));
-  const byRing = S.depthByRing[Math.min(ring, S.depthByRing.length - 1)];
-  return Math.max(1, index === s.rivalNest ? byRing - S.rivalTrail : byRing);
+  return Math.max(1, S.depthByRing[Math.min(ring, S.depthByRing.length - 1)]);
+}
+
+/**
+ * What a return did to its target (Story 11.3), read from the tile before and
+ * after the outcome was applied, so it can't disagree with `applyOutcome`:
+ * `found` with the terrain for the trip that brought it out of the fog,
+ * `survey` for a good trip that added a point and left it hidden (against
+ * `shownDepth`), nothing otherwise (a lost party, a tile already seen). Pure.
+ */
+export function returnNote(
+  before: GameState,
+  after: GameState,
+  exp: Expedition,
+  o: ExpeditionOutcome,
+): { readonly survey?: { readonly points: number; readonly of: number }; readonly found?: TileType } {
+  const target = targetOf(exp);
+  const was = before.mapTiles[target];
+  const now = after.mapTiles[target];
+  if (o.result === 'failure' || !was || !now || was.discovered) return {};
+  if (now.discovered) return { found: now.type };
+  const points = now.surveyed ?? 0;
+  if (points <= (was.surveyed ?? 0)) return {};
+  const of = shownDepth(after, target);
+  return { survey: { points: Math.min(points, of), of } };
 }
 
 /** The expedition's target tile (a save from before Story 6.5 that lost its target goes nowhere: home). */

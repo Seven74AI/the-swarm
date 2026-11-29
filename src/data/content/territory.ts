@@ -26,4 +26,8 @@ export const MAP_COPY = {
   hiddenName: 'UNKNOWN',
   onlyHomeRing: 'SEND SCOUTS TO SEE.',
   noYield: 'BRINGS IN NOTHING',
+  /** Story 11.3: a hidden tile's survey (Story 11.2), on its peek and on a return that left it hidden. */
+  surveyed: (points: number, of: number): string => `SURVEYED ${points} OF ${of}`,
+  /** Story 11.3: the return that brought a tile out of the fog. */
+  found: (terrain: string): string => `OUT OF THE FOG: ${terrain}`,
 } as const;

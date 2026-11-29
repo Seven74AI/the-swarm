@@ -7,7 +7,7 @@ import type { ResourceSystem } from '../systems/ResourceSystem';
 import type { SoldierSystem } from '../systems/SoldierSystem';
 import type { MapSystem } from '../systems/MapSystem';
 import type { TerritorySystem } from '../systems/TerritorySystem';
-import { tickExpeditions, expeditionOutcome, applyOutcome, tileLabel } from '../systems/ExpeditionSystem';
+import { tickExpeditions, expeditionOutcome, applyOutcome, returnNote, tileLabel } from '../systems/ExpeditionSystem';
 import { tickForays } from '../systems/Forays';
 import { explorationResult, explorationRolls, resolveExploration, resolveProbe, tickExplorations, tickProbeSwarm, tickProbes } from '../systems/ExplorationSystem';
 import { tickResearch } from '../systems/ResearchSystem';
@@ -96,7 +96,9 @@ export function processTick(
   for (const exp of newState.expeditions) {
     if (exp.remainingMs <= 0) {
       const o = expeditionOutcome(newState, exp);
+      const before = newState;
       newState = applyOutcome(newState, exp, o);
+      const note = returnNote(before, newState, exp, o);
       events.emit('expedition_return', {
         destination: exp.destination,
         target: exp.target,
@@ -112,6 +114,7 @@ export function processTick(
         warriorsLost: o.warriorsLost,
         revealed: o.revealed,
         tilesDiscovered: o.revealed.length,
+        ...note,
       });
       workingState = newState;
     }
