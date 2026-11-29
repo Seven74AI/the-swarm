@@ -1,3 +1,4 @@
+import { getEffects } from './BuildingSystem';
 import type { GameState, ConversionState } from '../state/GameState';
 import type { ResearchProjectId } from '../state/GameState';
 import { isProjectCompleted } from './ResearchSystem';
@@ -84,6 +85,12 @@ const CONVERSIONS: ConversionDef[] = [
   },
 ];
 
+/** A step's runs a second, with the Refinery's bonus (Story 7.5): its share more runs on every step. */
+function rateCapOf(def: (typeof CONVERSIONS)[number], state: GameState): number {
+  const bonus = getEffects('refinery', state.buildings.refinery?.level ?? 0).converterRunBonus ?? 0;
+  return def.getRateCap(state) * (1 + bonus);
+}
+
 const NO_REMAINDER: Record<ConversionId, number> = {
   voidCrystalSynthesis: 0,
   antimatterContainment: 0,
@@ -118,7 +125,7 @@ export function getConversionRate(state: GameState, id: ConversionId): number {
   if (!isConversionUnlocked(state, id)) return 0;
 
   const def = CONVERSIONS.find((c) => c.id === id)!;
-  const cap = def.getRateCap(state);
+  const cap = rateCapOf(def, state);
   if (cap <= 0) return 0;
 
   // Check if we have enough input resources for at least 1 conversion
@@ -199,7 +206,7 @@ export function tickConversions(state: GameState, dtSec: number = 1): GameState 
 
   for (const def of CONVERSIONS) {
     // Runs a second while unlocked and staffed; inputs are checked per run below.
-    const rate = isConversionUnlocked(state, def.id) ? def.getRateCap(state) : 0;
+    const rate = isConversionUnlocked(state, def.id) ? rateCapOf(def, state) : 0;
     if (rate <= 0) {
       // A stopped conversion keeps no progress: it restarts from zero.
       remainder[def.id] = 0;

@@ -132,6 +132,10 @@ export const arbState: fc.Arbitrary<GameState> = fc
       trail_network: { level: trails },
       watchtower: { level: tower },
       granary: { level: granary },
+      observatory: { level: 0 },
+      refinery: { level: 0 },
+      shield_array: { level: 0 },
+      cryo_vault: { level: 0 },
     };
     s.starvation = { ...s.starvation, order: r.starveOrder };
     s.equipment = { weapon: r.equipment[0], armor: r.equipment[1] };

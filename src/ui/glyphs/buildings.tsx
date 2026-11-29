@@ -145,3 +145,43 @@ export function GlyphGranary(p: GlyphProps) {
     </GlyphFrame>
   );
 }
+
+/** OBSERVATORY (Story 7.5): a dome with its slit and a telescope. */
+export function GlyphObservatory(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M4 19h16M6 19v-5a6 6 0 0 1 12 0v5" />
+      <path d="M12 8l5-4" />
+    </GlyphFrame>
+  );
+}
+
+/** REFINERY (Story 7.5): a vessel with a flame under it and a pipe out. */
+export function GlyphRefinery(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M7 4h8v10a4 4 0 0 1-8 0z" />
+      <path d="M15 8h4v8M9 21c0-1 1-2 2-2s2 1 2 2" />
+    </GlyphFrame>
+  );
+}
+
+/** SHIELD ARRAY (Story 7.5): a shield with a ring of rays. */
+export function GlyphShieldArray(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M12 4l6 2v5c0 4-3 7-6 9-3-2-6-5-6-9V6z" />
+      <path d="M3 4l2 2M21 4l-2 2" />
+    </GlyphFrame>
+  );
+}
+
+/** CRYO VAULT (Story 7.5): a vault door with a frost star. */
+export function GlyphCryoVault(p: GlyphProps) {
+  return (
+    <GlyphFrame {...p}>
+      <path d="M4 4h16v16H4z" />
+      <path d="M12 8v8M8 12h8M9 9l6 6M15 9l-6 6" />
+    </GlyphFrame>
+  );
+}

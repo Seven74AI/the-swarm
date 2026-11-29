@@ -27,6 +27,11 @@ export const BUILDING_UNLOCK_PHASE: Readonly<Record<BuildingType, Phase>> = {
   trail_network: Phase.EXPANSION,
   watchtower: Phase.EXPANSION,
   granary: Phase.EXPANSION,
+  // Story 7.5: Space's buildings, priced in the space resources.
+  observatory: Phase.SPACE,
+  refinery: Phase.SPACE,
+  shield_array: Phase.SPACE,
+  cryo_vault: Phase.SPACE,
 };
 
 /**
@@ -38,4 +43,7 @@ export const BUILDING_MAX_LEVEL: Readonly<Partial<Record<BuildingType, number>>>
   silk_weaving: 1,
   chitin_armory: 1,
   mess_hall: 1,
+  // Story 7.5: the level that reaches each cut's maximum (`buildingBalance`); past it the soft cap would shrink the cut.
+  observatory: 5,
+  shield_array: 6,
 };

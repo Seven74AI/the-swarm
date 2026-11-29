@@ -1,6 +1,7 @@
 import type { GameState, SpaceExploration, SpaceProbe } from '../state/GameState';
 import { PLANETS, type PlanetDef } from '../data/planets';
 import { spaceBalance, type SpaceCost } from '../data/balance/space';
+import { getEffects } from './BuildingSystem';
 import { MS_PER_SEC, TICK_MS } from '../data/constants';
 import { STREAM_KEYS, hashString, intBetween, keyedStream, pick, type RngStream } from '../utils/rng';
 
@@ -35,9 +36,12 @@ export function planetOf(destination: string): PlanetDef | null {
   return PLANETS.find((p) => p.name === destination) ?? null;
 }
 
-function riskOf(destination: string): number {
+/** An exploration's risk (Story 7.2), cut by the Shield Array's share (Story 7.5). */
+export function explorationRisk(state: GameState, destination: string): number {
   const type = planetOf(destination)?.type;
-  return type ? B.risk[type] : B.risk.gas;
+  const base = type ? B.risk[type] : B.risk.gas;
+  const cut = getEffects('shield_array', state.buildings.shield_array?.level ?? 0).explorationRiskCut ?? 0;
+  return base * (1 - cut);
 }
 
 /**
@@ -51,7 +55,9 @@ export function explorationLengthMs(state: GameState, destination: string): numb
   const level = Math.max(1, state.spaceship.level);
   const ship = Math.pow(t.perShipLevel, level - 1);
   const survey = 1 + state.resources.surveyData * t.surveySpeedUp;
-  return Math.max(t.minMs, Math.floor(((t.baseMs + distance * t.perDistanceMs) * ship) / survey));
+  // Story 7.5: the Observatory shortens every trip.
+  const observatory = 1 - (getEffects('observatory', state.buildings.observatory?.level ?? 0).tripCut ?? 0);
+  return Math.max(t.minMs, Math.floor(((t.baseMs + distance * t.perDistanceMs) * ship * observatory) / survey));
 }
 
 /** Pure factory: a new running exploration with the next sequential id. */
@@ -63,7 +69,7 @@ export function createExploration(state: GameState, destination: string): SpaceE
     destination,
     remainingMs: durationMs,
     durationMs,
-    risk: riskOf(destination),
+    risk: explorationRisk(state, destination),
   };
 }
 

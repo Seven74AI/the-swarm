@@ -27,6 +27,11 @@ export const buildingBalance = {
     trail_network: { food: 3000, wood: 0, stone: 3000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
     watchtower: { food: 0, wood: 3000, stone: 4000, nectar: 0, chitin: 0, silk: 0, venom: 0 },
     granary: { food: 5000, wood: 2000, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0 },
+    // Story 7.5: Space's buildings, priced only in the space resources, each a different pair (none dominant).
+    observatory: { food: 0, wood: 0, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0, voidCrystals: 60, antimatter: 20, darkMatter: 0 },
+    refinery: { food: 0, wood: 0, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0, voidCrystals: 0, antimatter: 40, darkMatter: 15 },
+    shield_array: { food: 0, wood: 0, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0, voidCrystals: 50, antimatter: 0, darkMatter: 20 },
+    cryo_vault: { food: 0, wood: 0, stone: 0, nectar: 0, chitin: 0, silk: 0, venom: 0, voidCrystals: 0, antimatter: 30, darkMatter: 30 },
   },
   /** From this level on, barracks, walls and warehouse also cost combat resources. */
   advancedFromLevel: 5,
@@ -60,4 +65,17 @@ export const buildingBalance = {
   watchtowerRaidLevelCutPerLevel: 1,
   /** Granary (Story 6.7): food limit added per tile owned, per level. */
   granaryFoodPerTilePerLevel: 200,
+  /** Observatory (Story 7.5): share cut from every exploration's and probe's trip, per level, up to the max. */
+  observatoryTripCutPerLevel: 0.1,
+  observatoryTripCutMax: 0.5,
+  /** Refinery (Story 7.5): share added to every converter step's runs, per level. */
+  refineryRunBonusPerLevel: 0.25,
+  /** Shield Array (Story 7.5): share cut from every exploration's risk, per level, up to the max. */
+  shieldRiskCutPerLevel: 0.05,
+  shieldRiskCutMax: 0.3,
+  /**
+   * Cryo Vault (Story 7.5, within FR30: only Legacy Points cross a prestige): Legacy Points a
+   * prestige earns per space resource held (void crystals, antimatter, dark matter), per level.
+   */
+  cryoLpPerSpaceResourcePerLevel: 0.002,
 } as const;
