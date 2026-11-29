@@ -27,6 +27,8 @@ export interface Tile {
   claimed: boolean;
   /** Workers posted to this tile's outpost (Story 6.3): whole, at most its cap (`outpostCapOf`, Story 6.6). */
   posted?: number;
+  /** Survey points from good trips while hidden (Story 11.2): whole, at most the tile's depth (`surveyDepth`). */
+  surveyed?: number;
 }
 
 /**
@@ -538,7 +540,7 @@ export function createEmptyMap(): Tile[] {
   // Row by row, the `y * 8 + x` index every system reads (Story 6.2).
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
-      tiles.push({ x, y, type: TileType.EMPTY, discovered: false, claimed: false, posted: 0 });
+      tiles.push({ x, y, type: TileType.EMPTY, discovered: false, claimed: false, posted: 0, surveyed: 0 });
     }
   }
   return tiles;

@@ -61,6 +61,7 @@ export class MapSystem {
           discovered: false,
           claimed: false,
           posted: 0,
+          surveyed: 0,
         });
       }
     }

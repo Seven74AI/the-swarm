@@ -115,23 +115,25 @@ export interface ExpeditionOutcome {
   readonly scoutsLost: number;
   readonly warriorsLost: number;
   readonly loot: Readonly<Partial<Record<LootResource, number>>>;
-  /** Map indices this expedition revealed (none already seen). */
+  /** Map indices this expedition revealed (none already seen): at most its target (Story 11.2). */
   readonly revealed: readonly number[];
+  /** The target's survey after the trip (Story 11.2): points and depth; null when nothing was surveyed (lost, or already seen). */
+  readonly survey: { readonly points: number; readonly depth: number } | null;
 }
 
-/** The target and the tiles around it (8-directional), inside the map. */
-function around(index: number): number[] {
-  const x = index % GRID;
-  const y = Math.floor(index / GRID);
-  const out: number[] = [];
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) out.push(ny * GRID + nx);
-    }
-  }
-  return out;
+/**
+ * The good trips a hidden tile takes to come out of the fog (Story 11.2): by
+ * its ring from home, never shallower farther out; the rival nest's trail
+ * makes it `rivalTrail` shallower, never below 1. Pure.
+ */
+export function surveyDepth(s: GameState, index: number): number {
+  const S = territoryBalance.survey;
+  const t = s.mapTiles[index];
+  const x = t ? t.x : index % GRID;
+  const y = t ? t.y : Math.floor(index / GRID);
+  const ring = Math.max(Math.abs(x - territoryBalance.home.x), Math.abs(y - territoryBalance.home.y));
+  const byRing = S.depthByRing[Math.min(ring, S.depthByRing.length - 1)];
+  return Math.max(1, index === s.rivalNest ? byRing - S.rivalTrail : byRing);
 }
 
 /** The expedition's target tile (a save from before Story 6.5 that lost its target goes nowhere: home). */
@@ -142,15 +144,16 @@ function targetOf(exp: Expedition): number {
 /**
  * What the expedition finds, from its own rolls: lost (under its risk), back
  * with losses and half the loot (within the partial band), or all back with
- * the full loot. Success reveals the target and the tiles around it; a
- * partial return the target only. Pure; the same for any step length.
+ * the full loot. A good trip (success or partial) adds a survey point to a
+ * hidden target and reveals it at its depth (Story 11.2); a target still
+ * hidden brings no terrain loot. Pure; the same for any step length.
  */
 export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStream = expeditionRolls(state, exp)): ExpeditionOutcome {
   const roll = rng.float();
   const target = targetOf(exp);
   const tile = state.mapTiles[target];
   const sent = exp.scouts + exp.warriors;
-  if (roll < exp.risk) return { result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [] };
+  if (roll < exp.risk) return { result: 'failure', scoutsLost: exp.scouts, warriorsLost: exp.warriors, loot: {}, revealed: [], survey: null };
   const partial = roll < exp.risk + E.partialBand;
   let scoutsLost = 0;
   let warriorsLost = 0;
@@ -160,8 +163,13 @@ export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStr
     warriorsLost = Math.min(exp.warriors, killed - scoutsLost);
   }
   const loot: Partial<Record<LootResource, number>> = {};
-  // A nest's stores are taken by a raid (Story 6.6), never by scouts.
-  const y = tile && tile.type !== TileType.ENEMY_NEST ? territoryBalance.yields[tile.type] : undefined;
+  // Story 11.2: a good trip adds one survey point to a hidden target only; the tile comes out of the fog at its depth.
+  const hidden = tile !== undefined && !tile.discovered;
+  const depth = hidden ? surveyDepth(state, target) : 0;
+  const points = hidden ? Math.min(depth, (tile.surveyed ?? 0) + 1) : 0;
+  const stillHidden = hidden && points < depth;
+  // A nest's stores are taken by a raid (Story 6.6), never by scouts; a tile still hidden brings no terrain loot (its type stays secret).
+  const y = tile && tile.type !== TileType.ENEMY_NEST && !stillHidden ? territoryBalance.yields[tile.type] : undefined;
   const share = partial ? E.partialLoot : 1;
   if (y) {
     const amount = Math.floor(E.lootPerMember * sent * share);
@@ -169,9 +177,8 @@ export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStr
   }
   // Rare space drops (the first void crystals, antimatter and dark matter come from here, in Expansion).
   for (const r of ['voidCrystals', 'antimatter', 'darkMatter'] as const) if (chance(rng, E.spaceDropChance)) loot[r] = 1;
-  const reach = partial ? [target] : around(target);
-  const revealed = tile ? reach.filter((i) => !state.mapTiles[i].discovered) : [];
-  return { result: partial ? 'partial' : 'success', scoutsLost, warriorsLost, loot, revealed };
+  const revealed = hidden && !stillHidden ? [target] : [];
+  return { result: partial ? 'partial' : 'success', scoutsLost, warriorsLost, loot, revealed, survey: hidden ? { points, depth } : null };
 }
 
 /** Apply an outcome: the survivors come home, the loot is added, the tiles revealed, the expedition removed. One spread write. */
@@ -179,7 +186,11 @@ export function applyOutcome(state: GameState, exp: Expedition, o: ExpeditionOut
   if (!state.expeditions.some((e) => e.id === exp.id)) return state;
   const r = { ...state.resources };
   for (const [k, v] of Object.entries(o.loot) as [LootResource, number][]) r[k] = r[k] + v;
-  const reveal = new Set(o.revealed);
+  const target = targetOf(exp);
+  // The point is added to the tile as it is now, so two returns scored against the same state each count (Story 11.2).
+  const t = state.mapTiles[target];
+  const surveyed = o.survey && t && !t.discovered ? Math.min(o.survey.depth, (t.surveyed ?? 0) + 1) : undefined;
+  const reveal = new Set(surveyed !== undefined && o.survey && surveyed >= o.survey.depth ? [...o.revealed, target] : o.revealed);
   return {
     ...state,
     resources: r,
@@ -189,7 +200,13 @@ export function applyOutcome(state: GameState, exp: Expedition, o: ExpeditionOut
       warriors: state.soldiers.warriors + exp.warriors - o.warriorsLost,
       totalKilled: state.soldiers.totalKilled + o.scoutsLost + o.warriorsLost,
     },
-    mapTiles: reveal.size === 0 ? state.mapTiles : state.mapTiles.map((t, i) => (reveal.has(i) ? { ...t, discovered: true } : t)),
+    mapTiles:
+      reveal.size === 0 && surveyed === undefined
+        ? state.mapTiles
+        : state.mapTiles.map((t, i) => {
+            const marked = i === target && surveyed !== undefined ? { ...t, surveyed } : t;
+            return reveal.has(i) ? { ...marked, discovered: true } : marked;
+          }),
     expeditions: state.expeditions.filter((e) => e.id !== exp.id),
   };
 }
