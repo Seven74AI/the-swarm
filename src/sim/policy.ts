@@ -294,8 +294,8 @@ const CLAIM_ORDER: readonly TileType[] = [TileType.MEADOW, TileType.FOREST, Tile
 
 /** The frontier tile the simulated player claims now (Story 6.2): the best terrain it can afford, or null. */
 export function tileToClaim(s: GameState): { readonly x: number; readonly y: number } | null {
-  // A reserve: never spend more than half the food on land that brings nothing until it is worked.
-  // Story 10.5: never a reserve the food store can't hold, only the price and what fits under the limit.
+  // A reserve: twice the price in hand before claiming land that brings nothing until it is worked;
+  // Story 10.5: never more food than the store can hold (then the price and what fits under the limit).
   const cost = getClaimCost(s);
   const foodNeeded = Math.max(cost.food, Math.min(2 * cost.food, getFoodLimit(s)));
   if (s.resources.food < foodNeeded || s.resources.wood < 2 * cost.wood) return null;

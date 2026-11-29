@@ -3638,18 +3638,19 @@ So that the next run is clearly faster without skipping the main game.
 **Acceptance Criteria:**
 
 **Given** `data/prestigeTree.ts`
-**When** three one-off nodes are added
-**Then** the tree has:
+**When** the one-off limit nodes are added
+**Then** the tree has four limit nodes:
 - **Deep Stores**, which raises the food limit (`getFoodLimit`) by a share;
 - **Old Borders**, which lowers the claim cost's growth (`getClaimCost`'s `growth`) in every run while it is owned;
-- **Star Charts**, which raises the loot of explorations and space forays.
+- **Star Charts**, which raises the loot of explorations and space forays;
+- **Old Tunnels** (added while building, decision #100: with claims cheap, the second run waited on workers, which rooms dug cap), which speeds the diggers and auto-dig.
 
 Each node acts on its one limit only, and none skips, claims or unlocks anything. They show in the Legacy panel like the other nodes, and their costs and effects are in `data/balance/`. Tests assert the direction of each effect, never its size.
 
 **Given** the simulated player's claim reserve (`tileToClaim`)
 **When** twice a claim's cost is more than the food limit can hold
 **Then** the reserve is capped at what the store can hold. A player claims once the store has the price and the reserve that fits, and never waits for a reserve it could never store.
-**And** the prestige player buys the three nodes as soon as it can (`LEGACY_ORDER`), and their prices let one first run's LP buy them on seeds 1–4.
+**And** the prestige player buys the limit nodes as soon as it can (`LEGACY_ORDER`), and their prices let one first run's LP buy them on seeds 1–4.
 
 **Given** the PR
 **When** it lands

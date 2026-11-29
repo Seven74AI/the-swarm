@@ -1,7 +1,8 @@
 /**
- * Story 10.5 (FR52, decision #98): three one-off Legacy nodes, each acting on
- * one limit of a second run: Deep Stores (the food limit), Old Borders (the
- * claim cost's growth), Star Charts (Space loot). Directions only, never sizes.
+ * Story 10.5 (FR52, decisions #98 and #100): four one-off Legacy nodes, each
+ * acting on one limit of a second run: Deep Stores (the food limit), Old
+ * Borders (the claim cost's growth), Star Charts (Space loot), Old Tunnels
+ * (digging). Directions only, never sizes.
  */
 import { describe, it, expect } from 'vitest';
 import { createInitialState, type GameState } from '../../src/state/GameState';
@@ -35,6 +36,9 @@ describe('the three limit nodes are in the tree (Story 10.5)', () => {
       expect(u.cost).toBeGreaterThan(0);
       expect(Number.isInteger(u.cost)).toBe(true);
       expect(u.type).toBe('limit');
+      // Nothing it skips, claims or unlocks: no phase rule, and none of the head-start effects.
+      expect(u.phaseRequired).toBeUndefined();
+      expect(['phase_skip', 'starting_resources', 'auto_egg_laying']).not.toContain(u.effect);
     }
     const rich = { ...createInitialState(), prestige: { ...createInitialState().prestige, legacyPoints: 10_000 } };
     for (const id of NEW) {
@@ -98,5 +102,27 @@ describe('Old Tunnels digs the nest faster (Story 10.5, decision #100)', () => {
     expect(autoDigPointsPerSec(owning(digging, 'old_tunnels'))).toBeGreaterThan(autoDigPointsPerSec(digging));
     const idle = { ...base, workersAssigned: { ...base.workersAssigned, dig: 0 } };
     expect(diggerPointsPerSec(owning(idle, 'old_tunnels'))).toBe(0);
+  });
+});
+
+describe('each node acts on its one limit only (Story 10.5)', () => {
+  it('owning one leaves the other limits as they were', () => {
+    const base = colony();
+    const digging = { ...base, workersAssigned: { ...base.workersAssigned, dig: 20 }, dig: { ...base.dig, auto: true } };
+    const limits = (s: GameState) => ({
+      food: getFoodLimit(s),
+      claim: getClaimCost(s),
+      loot: explorationLoot(s, 'EUROPA', 'success'),
+      dig: diggerPointsPerSec(s) + autoDigPointsPerSec(s),
+    });
+    const plain = limits(digging);
+    const touches: Record<string, keyof ReturnType<typeof limits>> = { deep_stores: 'food', old_borders: 'claim', star_charts: 'loot', old_tunnels: 'dig' };
+    for (const id of NEW) {
+      const owned = limits(owning(digging, id));
+      for (const k of Object.keys(plain) as (keyof typeof plain)[]) {
+        if (k === touches[id]) expect(owned[k]).not.toEqual(plain[k]);
+        else expect(owned[k]).toEqual(plain[k]);
+      }
+    }
   });
 });

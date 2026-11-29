@@ -14,7 +14,8 @@ export const prestigeBonusBalance = {
 /**
  * The limit nodes (Story 10.5, FR52, decision #98): each acts on one limit of
  * a run after a prestige, never skipping anything. Costs in Legacy Points (a
- * first run's LP buys them on seeds 1–4 after the rest of the tree), and the
+ * first run's LP buys them and the rest of the tree on seeds 1–4; the prestige
+ * player buys them first), and the
  * effects: Deep Stores raises the food limit by `foodLimitShare`; Old Borders
  * takes `claimGrowthCut` off the claim cost's growth; Star Charts raises the
  * space resources explorations and space forays bring by `spaceLootShare`;

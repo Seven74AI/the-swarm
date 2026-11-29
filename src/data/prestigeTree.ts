@@ -197,7 +197,7 @@ export const PRESTIGE_UPGRADES: PrestigeUpgrade[] = [
     depth: 1,
     offlineCapRaiseMs: OFFLINE_CAP_RAISE_MS,
   },
-  // ── Limit Upgrades (3, Story 10.5): each loosens one limit that held a second run back ──
+  // ── Limit Upgrades (4, Story 10.5): each loosens one limit that held a second run back ──
   {
     id: 'deep_stores',
     name: 'Deep Stores',
@@ -231,7 +231,7 @@ export const PRESTIGE_UPGRADES: PrestigeUpgrade[] = [
   {
     id: 'old_tunnels',
     name: 'Old Tunnels',
-    description: `Digging +${legacyLimitBalance.digShare * 100}%`,
+    description: `Diggers and auto-dig +${legacyLimitBalance.digShare * 100}%`,
     cost: legacyLimitBalance.costs.old_tunnels,
     effect: 'dig_speed',
     type: 'limit',
