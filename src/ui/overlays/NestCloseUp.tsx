@@ -185,6 +185,8 @@ export interface NestCloseUpProps {
   readonly done: () => void;
   readonly initial?: NestPart;
   readonly roomJobs?: RoomJobActions;
+  /** Story 11.5: a tap on the intruder chases it; its INTRUDER part button keeps its facts. */
+  readonly chase?: () => { readonly ok: boolean };
 }
 
 /**
@@ -198,7 +200,7 @@ export interface NestCloseUpProps {
  * Hooks: `[data-nest-closeup]`, `button[data-closeup-part=<part>]`
  * (`aria-pressed`), `[data-closeup-panel=<part>]`, `[data-closeup-close]`.
  */
-export function NestCloseUp({ done, initial = 'workers', roomJobs }: NestCloseUpProps) {
+export function NestCloseUp({ done, initial = 'workers', roomJobs, chase }: NestCloseUpProps) {
   const [part, setPart] = useState<NestPart>(initial);
   const view = useThrottledSignal(selectNestView, sceneBalance.viewRefreshMs);
   const intruder = selectIntruderMark.value;
@@ -245,7 +247,11 @@ export function NestCloseUp({ done, initial = 'workers', roomJobs }: NestCloseUp
           onChamber={(id) => setPart(id)}
           find={selectNewestFind.value}
           intruder={phase1 ? null : intruder}
-          onIntruder={() => setPart('intruder')}
+          intruderChases={!!chase}
+          onIntruder={() => {
+            if (chase) chase();
+            setPart('intruder');
+          }}
         />
       </div>
       <div class="nest-closeup__parts" role="group" aria-label="Parts of the nest">
@@ -277,9 +283,13 @@ export function NestCloseUp({ done, initial = 'workers', roomJobs }: NestCloseUp
  * closes first; other sheets wait while it is up (the overlay hold, ADR 0014).
  * Returns the overlay id, or null when it can't open now.
  */
-export function openNestCloseUp(overlays: OverlayController, sheets: SheetController, opts: { part?: NestPart; roomJobs?: RoomJobActions } = {}): number | null {
+export function openNestCloseUp(
+  overlays: OverlayController,
+  sheets: SheetController,
+  opts: { part?: NestPart; roomJobs?: RoomJobActions; chase?: () => { readonly ok: boolean } } = {},
+): number | null {
   const open = sheets.state.peek().open;
   if (open && isModal(open.priority)) return null;
   if (open) sheets.close(open.id);
-  return overlays.show({ kind: 'nest-closeup', render: (done) => <NestCloseUp done={done} initial={opts.part} roomJobs={opts.roomJobs} /> });
+  return overlays.show({ kind: 'nest-closeup', render: (done) => <NestCloseUp done={done} initial={opts.part} roomJobs={opts.roomJobs} chase={opts.chase} /> });
 }

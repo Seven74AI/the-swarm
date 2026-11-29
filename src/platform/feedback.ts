@@ -79,6 +79,8 @@ export const SOUND_EVENTS: readonly SoundEvent[] = Object.freeze([
   { event: 'dig_pressed', cues: ['crunch', 'beat'], visual: 'data-dig-puff', samples: [{}, { rhythm: 1 }] },
   // A room that turned up a find (Story 9.22) also plays the discovery cue.
   { event: 'room_opened', cues: ['breakthrough', 'discovery'], visual: 'data-arrive', samples: [{ roomsDug: 1 }, { roomsDug: 1, finds: [{ kind: 'seed_cache', amount: 1, room: 0 }] }] },
+  // Story 11.5: a chase tap crunches; the tap that drives the intruder out breaks through.
+  { event: 'intruder_chased', cues: ['crunch', 'breakthrough'], visual: 'data-intruder-chase', samples: [{ kind: 'beetle', driven: false, reward: 0, taken: 0 }, { kind: 'beetle', driven: true, reward: 60, taken: 0 }] },
   { event: 'upgrade_purchased', cues: ['key'], visual: 'data-pressed' },
   { event: 'building_complete', cues: ['key'], visual: 'data-pressed' },
   { event: 'mutation_purchased', cues: ['key'], visual: 'data-pressed' },
@@ -155,6 +157,7 @@ export function bindSoundFeedback(bus: EventBus, audio: Audio, start: HatchCount
     audio.play('breakthrough');
     if ((p.finds?.length ?? 0) > 0) audio.play('discovery');
   });
+  on('intruder_chased', (p) => audio.play(p.driven ? 'breakthrough' : 'crunch'));
   on('decision_spawned', cue('decision'));
   on('prestige_triggered', cue('prestige'));
   on('expedition_return', cue('expedition'));

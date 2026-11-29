@@ -1,4 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
+import { intruderBalance } from '../data/balance/intruders';
 import type { SaveData } from './SaveManager';
 import { initialAutomation, TileType, type GameState, type OpenDecision, type PhaseGoal, type Tile } from '../state/GameState';
 import { isDecisionId } from '../data/content/decisions';
@@ -1226,6 +1227,16 @@ function migrateV58toV59(data: SaveData): SaveData {
   return { ...data, version: 59, gameState: { ...gs, mapTiles } as unknown as GameState };
 }
 
+/** v59 → v60 (Story 11.5): an intruder in the nest gets a ready chase (no cooldown running). */
+function migrateV59toV60(data: SaveData): SaveData {
+  const gs = data.gameState as unknown as Record<string, unknown>;
+  const i = gs.intruder;
+  if (i === null || typeof i !== 'object') return { ...data, version: 60 };
+  const old = i as Record<string, unknown>;
+  const chaseMs = typeof old.chaseMs === 'number' && Number.isFinite(old.chaseMs) ? Math.min(intruderBalance.chaseCooldownMs, Math.max(0, old.chaseMs)) : 0;
+  return { ...data, version: 60, gameState: { ...gs, intruder: { ...old, chaseMs } } as unknown as GameState };
+}
+
 const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -1285,6 +1296,7 @@ const MIGRATIONS: Record<number, (data: SaveData) => SaveData> = {
   56: migrateV56toV57,
   57: migrateV57toV58,
   58: migrateV58toV59,
+  59: migrateV59toV60,
 };
 
 /**

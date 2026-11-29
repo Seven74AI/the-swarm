@@ -15,6 +15,17 @@ export const intruderBalance = {
   maxStayMs: 60_000,
   perGuardPercent: 4,
   floorPercent: 20,
+  /**
+   * Story 11.5 (#436): a tap on the intruder cuts its stay by `chaseCutMs`
+   * over the guard factor (more guards, a stronger chase), then waits
+   * `chaseCooldownMs` for the next. Driving it out before its stay ends brings
+   * between `chaseReward.min` and `chaseReward.max` food, from a keyed roll.
+   */
+  chaseCutMs: 15_000,
+  chaseCooldownMs: 600,
+  /** A fresh intruder always takes at least this many taps, however many guards (a cut never passes `maxStayMs / chaseMinTaps`). */
+  chaseMinTaps: 2,
+  chaseReward: { min: 40, max: 120 },
   kinds: {
     beetle: { target: 'food', ratePerSec: 2 },
     centipede: { target: 'larvae', ratePerSec: 0.1 },

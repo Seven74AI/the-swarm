@@ -96,6 +96,8 @@ export const STREAM_KEYS = {
   find: 5,
   /** A foray's return (Story 10.2). */
   foray: 6,
+  /** The reward for chasing an intruder out (Story 11.5). */
+  chase: 7,
 } as const;
 
 /** A 32-bit hash of a string (an id), for `keyedStream`. */

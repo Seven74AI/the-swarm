@@ -11,6 +11,8 @@ import { mandibleBalance } from '../data/balance/mandibles';
 import { reinforceBalance } from '../data/balance/reinforce';
 import { buyReinforcement, canBuyReinforcement, isReinforceOpen } from '../systems/Reinforce';
 import { feedBrood, feedRefusal } from '../systems/Brood';
+import { chaseIntruder as chase, chaseRefusal } from '../systems/Intruders';
+import type { SwarmEvents } from '../engine/events';
 import { applyRoomJob, roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { Phase } from '../phases/phases';
 import { findsBetween } from '../systems/Finds';
@@ -52,6 +54,23 @@ export function feed(deps: ActionDeps): ActionResult {
   const why = feedRefusal(s);
   if (why) return refuse(why);
   return commit(deps, s, feedBrood(s));
+}
+
+/**
+ * Chase the intruder (Story 11.5, #436): one tap cuts its stay; the tap that
+ * ends it drives it out for a small seeded reward. Refused with no intruder
+ * (`unavailable`) or while the last tap's cooldown runs (`not_ready`). Its
+ * events go out after the write, so they arrive after the state they describe.
+ */
+export function chaseIntruder(deps: ActionDeps): ActionResult {
+  const s = current(deps);
+  const why = chaseRefusal(s);
+  if (why) return refuse(why);
+  const sent: { name: keyof SwarmEvents; payload: unknown }[] = [];
+  const next = chase(s, { emit: (name, payload) => void sent.push({ name, payload }) }).state;
+  const r = commit(deps, s, next);
+  if (r.ok) for (const e of sent) deps.bus.emit(e.name, e.payload as never);
+  return r;
 }
 
 /**

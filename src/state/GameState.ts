@@ -176,7 +176,7 @@ export interface GameState {
    * stay left (ms before the guards' cut), the fraction of harm not yet whole
    * (`carry`, so any step length does the same harm) and what it took so far.
    */
-  intruder: { kind: IntruderKind; msLeft: number; carry: number; taken: number } | null;
+  intruder: { kind: IntruderKind; msLeft: number; carry: number; taken: number; /** Story 11.5: real ms until the next chase tap counts (absent: ready). */ chaseMs?: number } | null;
   /** When the next intruder may arrive, on this launch's session clock (Story 9.23); null until drawn, and on every launch. */
   nextIntruderSessionMs: number | null;
   /** The run's intruders (Story 9.23): how many arrived and how much they took in all. Reset by prestige. */

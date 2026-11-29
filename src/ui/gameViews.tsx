@@ -137,7 +137,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
           <PhaseIndicator />
           <EntropyMeter where="nest" />
           <div data-nest-host="scene">
-            <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} sheets={d.sheets} overlays={d.overlays} />
+            <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} chase={d.actions.chaseIntruder} sheets={d.sheets} overlays={d.overlays} />
           </div>
           <Panel id="event_log">
             <EventLines chronicle={d.chronicle} jump={d.jump} />

@@ -21,6 +21,14 @@ export function intruderArrivedLine(kind: IntruderKind): string {
   return `${c.name} ${c.where}. GUARDS DRIVE IT OUT.`;
 }
 
+/** Story 11.5: `THE BEETLE IS CHASED OUT. +60 FOOD.` (or `THE BEETLE IS CHASED OUT.` with nothing to give). */
+export function intruderChasedLine(kind: IntruderKind, reward: number, taken = 0): string {
+  const c = INTRUDER_COPY[kind];
+  const the = c.name.replace(/^AN? /, 'THE ');
+  const harm = taken > 0 ? ` IT ${c.takes} ${taken} ${c.unit}.` : '';
+  return reward > 0 ? `${the} IS CHASED OUT.${harm} +${reward} FOOD.` : `${the} IS CHASED OUT.${harm}`;
+}
+
 /** `THE BEETLE ATE 40 FOOD.` (or `… LEFT. IT TOOK NOTHING.`) */
 export function intruderLeftLine(kind: IntruderKind, taken: number): string {
   const c = INTRUDER_COPY[kind];

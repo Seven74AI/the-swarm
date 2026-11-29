@@ -16,6 +16,7 @@ export const EVENT_SAMPLES: { [K in keyof SwarmEvents]: SwarmEvents[K] } = {
   room_opened: { roomsDug: 1 },
   intruder_arrived: { kind: 'beetle' },
   intruder_left: { kind: 'beetle', taken: 3 },
+  intruder_chased: { kind: 'beetle', driven: true, reward: 60, taken: 0 },
   eggs_changed: { eggs: 1 },
   larvae_changed: { larvae: 1 },
   food_changed: { food: 1 },

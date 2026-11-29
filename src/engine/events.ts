@@ -36,6 +36,8 @@ export interface SwarmEvents {
   intruder_arrived: { kind: IntruderKind };
   /** It left; `taken` is all it took. */
   intruder_left: { kind: IntruderKind; taken: number };
+  /** Story 11.5: a chase tap; `driven` when it drove the intruder out, with the food `reward` and what it had `taken`. */
+  intruder_chased: { kind: IntruderKind; driven: boolean; reward: number; taken: number };
 
   // ── Resources (ResourceSystem) ──
   eggs_changed: { eggs: number };

@@ -43,6 +43,7 @@ export function createActions(deps: ActionDeps) {
     layEgg: () => nest.layEgg(deps),
     dig: (opts?: { readonly rhythmStep?: number }) => nest.dig(deps, opts),
     feed: () => nest.feed(deps),
+    chaseIntruder: () => nest.chaseIntruder(deps),
     buyAutoDig: () => nest.buyAutoDig(deps),
     buyMandibles: () => nest.buyMandibles(deps),
     reinforceRooms: () => nest.reinforceRooms(deps),
