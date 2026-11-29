@@ -145,6 +145,8 @@ export const SPACE_TO_TRANSCENDENCE: Transition = transition({
     eventBus.emit('narrative', {
       message: colonyLine('enter_transcendence'),
     });
+    // Story 7.11: the moment's own cue (feedback.ts), beside the phase cue.
+    eventBus.emit('transcended', {});
     return state;
   },
 });

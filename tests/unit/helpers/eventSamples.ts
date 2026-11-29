@@ -72,6 +72,8 @@ export const EVENT_SAMPLES: { [K in keyof SwarmEvents]: SwarmEvents[K] } = {
   spaceship_build: { level: 1 },
   spaceship_upgrade: { level: 2 },
   probe_return: { destination: 'sample', scouts: 1 },
+  entropy_warn: { entropy: 76 },
+  transcended: {},
   exploration_launch: { destination: 'sample' },
   planet_clicked: { name: 'sample', type: 'sample', discovered: false },
   panel_revealed: { panelId: 'sample_panel' },

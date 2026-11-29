@@ -116,6 +116,10 @@ export interface SwarmEvents {
   exploration_launch: { destination: string };
   spaceship_build: { level: number };
   spaceship_upgrade: { level: number };
+  /** The colony entered Transcendence (Story 7.11: its own cue, beside the phase cue). */
+  transcended: NoPayload;
+  /** Entropy crossed the warn mark (Story 7.11: 75 %, UX-DR45). */
+  entropy_warn: { entropy: number };
   /** A probe came back (Story 7.2): its scouts are home and the planet is discovered. */
   probe_return: { destination: string; scouts: number };
   planet_clicked: {

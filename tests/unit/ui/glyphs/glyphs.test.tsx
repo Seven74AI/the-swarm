@@ -7,12 +7,12 @@
 import { render } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_UNLOCK_PHASE } from '../../../../src/data/content/buildings';
-import { BUILDING_GLYPHS, GLYPH_COUNT, GlyphGear, PLANET_GLYPHS, RESOURCE_GLYPHS, TERRAIN_GLYPHS, type Glyph } from '../../../../src/ui/glyphs';
+import { BUILDING_GLYPHS, GLYPH_COUNT, GlyphGear, PLANET_GLYPHS, RESOURCE_GLYPHS, SHIP_GLYPHS, TERRAIN_GLYPHS, type Glyph } from '../../../../src/ui/glyphs';
 import { BUILDING_CARDS } from '../../../../src/ui/build/buildCatalog';
 import { GEAR_GLYPH, RESOURCES } from '../../../../src/ui/shell/resourceCatalog';
 
 // Story 6.12: the surface's terrain glyphs are in the set too.
-const ALL: readonly Glyph[] = [...Object.values(RESOURCE_GLYPHS), ...Object.values(BUILDING_GLYPHS), ...Object.values(TERRAIN_GLYPHS), ...Object.values(PLANET_GLYPHS), GlyphGear];
+const ALL: readonly Glyph[] = [...Object.values(RESOURCE_GLYPHS), ...Object.values(BUILDING_GLYPHS), ...Object.values(TERRAIN_GLYPHS), ...Object.values(PLANET_GLYPHS), ...SHIP_GLYPHS, GlyphGear];
 
 function svgOf(G: Glyph): SVGSVGElement {
   const { container } = render(<G />);
@@ -32,7 +32,7 @@ describe('the glyph set (Story 8.2)', () => {
   it('has one glyph per resource and per building, plus the gear', () => {
     expect(Object.keys(RESOURCE_GLYPHS).sort()).toEqual(RESOURCES.map((r) => r.id).sort());
     expect(Object.keys(BUILDING_GLYPHS).sort()).toEqual(Object.keys(BUILDING_UNLOCK_PHASE).sort());
-    expect(GLYPH_COUNT).toBe(Object.keys(RESOURCE_GLYPHS).length + Object.keys(BUILDING_GLYPHS).length + Object.keys(TERRAIN_GLYPHS).length + Object.keys(PLANET_GLYPHS).length);
+    expect(GLYPH_COUNT).toBe(Object.keys(RESOURCE_GLYPHS).length + Object.keys(BUILDING_GLYPHS).length + Object.keys(TERRAIN_GLYPHS).length + Object.keys(PLANET_GLYPHS).length + SHIP_GLYPHS.length);
     expect(new Set(ALL).size).toBe(ALL.length);
   });
 
