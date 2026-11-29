@@ -18,6 +18,10 @@ import { skipGameTime } from './helpers/time';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+/** The Legacy Points row's value: its label exactly (Story 6.11: the Next Reset row reads `+N LEGACY POINTS` too). */
+const legacyPointsValue = (page: import('@playwright/test').Page) =>
+  page.locator('#prestige-panel .stat-row').filter({ has: page.locator('.stat-label', { hasText: /^Legacy Points$/ }) }).locator('.stat-value');
+
 function makeMapTiles(): Array<{ x: number; y: number; type: string; discovered: boolean; claimed: boolean }> {
   const tiles: Array<{ x: number; y: number; type: string; discovered: boolean; claimed: boolean }> = [];
   for (let y = 0; y < 8; y++) {
@@ -195,7 +199,7 @@ test.describe('Prestige Integration — Slice 5', () => {
     await expectPrestigeCount(page, 1);
 
     // ── Legacy points earned ──
-    const ptsText = await page.locator('#prestige-panel .stat-row', { hasText: 'Legacy Points' }).locator('.stat-value').textContent();
+    const ptsText = await legacyPointsValue(page).textContent();
     expect(parseInt(ptsText || '0', 10)).toBeGreaterThan(0);
   });
 
@@ -210,7 +214,7 @@ test.describe('Prestige Integration — Slice 5', () => {
 
     // 15 - 3 = 12 LP
     await expect(
-      page.locator('#prestige-panel .stat-row', { hasText: 'Legacy Points' }).locator('.stat-value')
+      legacyPointsValue(page)
     ).toHaveText('12', { timeout: 5000 });
 
     // Prestige
@@ -238,7 +242,7 @@ test.describe('Prestige Integration — Slice 5', () => {
 
     // 20 - 10 = 10 LP
     await expect(
-      page.locator('#prestige-panel .stat-row', { hasText: 'Legacy Points' }).locator('.stat-value')
+      legacyPointsValue(page)
     ).toHaveText('10', { timeout: 5000 });
 
     // Prestige
@@ -271,7 +275,7 @@ test.describe('Prestige Integration — Slice 5', () => {
 
     // 30 - 10 - 8 - 12 = 0 LP
     await expect(
-      page.locator('#prestige-panel .stat-row', { hasText: 'Legacy Points' }).locator('.stat-value')
+      legacyPointsValue(page)
     ).toHaveText('0', { timeout: 5000 });
 
     // Prestige

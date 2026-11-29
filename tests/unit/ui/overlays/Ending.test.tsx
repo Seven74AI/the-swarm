@@ -66,8 +66,10 @@ describe('bindEnding (Story 6.10)', () => {
   it('plays once per save on the victory, marked as it starts (after the event, AR18)', async () => {
     const overlays = createOverlayController();
     let seen = false;
+    let after = 0;
     const listeners: (() => void)[] = [];
     bindEnding({
+      afterEnd: () => void after++,
       overlays,
       reducedMotion: signal(false),
       seen: () => seen,
@@ -84,6 +86,8 @@ describe('bindEnding (Story 6.10)', () => {
     expect(overlays.held.value).toBe(true);
     expect(seen).toBe(true);
     overlays.end(overlays.active.value!.id);
+    // Story 6.11: once it closes, the choice to prestige or keep playing.
+    expect(after).toBe(1);
     listeners.forEach((l) => l());
     await Promise.resolve();
     expect(overlays.active.value).toBeNull();

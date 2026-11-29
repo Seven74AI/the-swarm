@@ -115,6 +115,8 @@ test.describe('Prestige System — Legacy Layer', () => {
     await page.evaluate(() => localStorage.clear());
 
     const data = makeSaveData();
+    // Story 6.11: from Space on a run may always prestige; the thresholds are read in Expansion.
+    (data.gameState as Record<string, unknown>).phase = 'expansion';
     // Override buildings to be below level 5
     (data.gameState as Record<string, unknown>).buildings = {
       barracks: { level: 0, count: 0 },

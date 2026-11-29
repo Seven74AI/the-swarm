@@ -140,6 +140,8 @@ export interface EndingDeps {
   seen: () => boolean;
   /** Records that it played (`actions.markEndingSeen`), as it starts. */
   markSeen: () => void;
+  /** Runs once the ending closes (Story 6.11: the choice to prestige or keep playing). */
+  afterEnd?: () => void;
   /** Subscribe to the victory (the bus's `victory`); returns the unsubscribe. */
   onVictory: (run: () => void) => () => void;
 }
@@ -154,7 +156,7 @@ export function bindEnding(deps: EndingDeps): () => void {
     queueMicrotask(() => {
       if (deps.seen()) return;
       deps.markSeen();
-      deps.overlays.show({ kind: 'ending', render: (done) => <Ending reducedMotion={deps.reducedMotion.peek()} done={done} /> });
+      deps.overlays.show({ kind: 'ending', render: (done) => <Ending reducedMotion={deps.reducedMotion.peek()} done={done} />, onEnd: deps.afterEnd });
     });
   });
 }

@@ -199,6 +199,7 @@ Each check-in must offer **at least one decision worth making** (an allocation c
 ### Prestige and Reset Mechanics
 
 - **Unlock:** Barracks, Walls and Warehouse at Lv.5; lifetime production of 100,000 food, 50,000 wood, 50,000 stone and 25,000 nectar (baseline).
+- **Unlock after the victory (decision #86, Story 6.11):** a run that has passed Expansion (its phase is Space or later in this run) may prestige even if the building and lifetime thresholds above are not met. Once the ending closes, a sheet offers PRESTIGE NOW (a new queen, with the LP this run earned) or KEEP PLAYING (the optional endgame). The rule reads the run's phase, never the victory record: the record unlocks nothing on a later run.
 - **Currency:** Legacy Points (LP) = `floor(log10(totalFoodProduced) × phaseScore / 10)` + entropy bonus (baseline: floor(entropy × 2), only at entropy 100, otherwise 0). phaseScore is the sum of phase indices reached (Space = 1+2+3+4+5 = 15).
 - **Bonus (decided):** +15% production per LP *earned* across all runs. Spending LP on the Legacy tree never lowers the bonus. (The baseline counts LP currently held; this changes.)
 - **Decision (resolves #192): a prestige wipes everything except:**

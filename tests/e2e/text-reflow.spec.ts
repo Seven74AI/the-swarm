@@ -337,8 +337,10 @@ for (const setup of SETUPS) {
 
     test('LOG → LEGACY with what the next prestige needs fits the screen too (Story 5.1)', async ({ page }) => {
       // A run after a prestige: LEGACY stays, and every requirement is short.
+      // Story 6.11: from Space on a run may always prestige, so the needs list is read in Expansion.
       await seed(page, setup, {
         ...SPACE,
+        phase: 'expansion',
         prestige: { count: 1, legacyPoints: 0, totalFoodProduced: 0, totalWoodProduced: 0, totalStoneProduced: 0, totalNectarProduced: 0 },
       });
       await openTab(page, 'log');

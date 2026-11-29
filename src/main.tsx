@@ -68,6 +68,7 @@ import { TRANSITIONS } from './phases/transitions';
 import type { GameState } from './state/GameState';
 import { bindTitleCinematic, type TitleCinematicBinding } from './ui/overlays/TitleCinematic';
 import { bindEnding } from './ui/overlays/Ending';
+import { openVictoryChoice } from './ui/sheets/VictoryChoiceSheet';
 import { createCoach } from './ui/shell/CoachHost';
 import { LAY_EGG_CONCEPT, TITLE_COPY } from './data/content/titleCinematic';
 import { bindPhaseTheme } from './ui/theme/phaseTheme';
@@ -627,7 +628,9 @@ export function bootstrap(): {
     overlays,
     reducedMotion: platform.settings.reducedMotion,
     seen: () => gameState.peek().lifetime?.endingSeen === true,
-    markSeen: () => void actions.markEndingSeen(),
+    markSeen: () => void actions.markEndingSeen(Date.now()),
+    // Story 6.11: once it closes, PRESTIGE NOW or KEEP PLAYING.
+    afterEnd: () => void openVictoryChoice(sheets, actions),
     onVictory: (run) => {
       bus.subscribe('victory', run);
       return () => bus.unsubscribe('victory', run);

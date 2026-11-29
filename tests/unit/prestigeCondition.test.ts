@@ -81,7 +81,7 @@ describe('the prestige condition comes from data/balance/prestige.ts', () => {
     expect(food.current).toBeLessThan(food.target);
   });
 
-  it('property: isPrestigeAvailable(s) === (getUnmetRequirements(s).length === 0)', () => {
+  it('property: before Space, isPrestigeAvailable(s) === (getUnmetRequirements(s).length === 0)', () => {
     const level = (b: Building) => fc.integer({ min: 0, max: buildingLevels[b] * 2 });
     const total = (r: Produced) => fc.integer({ min: 0, max: lifetimeProduced[r] * 2 });
     fc.assert(
@@ -145,3 +145,28 @@ describe('LOG → LEGACY is revealed when the condition is first met, and stays'
 // A compile-time check that the id type covers the table.
 const _ids: readonly PrestigeRequirementId[] = PRESTIGE_REQUIREMENTS.map((r) => r.id);
 void _ids;
+
+describe('a run past Expansion may prestige (Story 6.11, decision #86)', () => {
+  it('is available in Space and Transcendence, whatever the thresholds', () => {
+    for (const phase of [Phase.SPACE, Phase.TRANSCENDENCE]) {
+      const s = { ...createInitialState(), phase };
+      expect(getUnmetRequirements(s).length).toBeGreaterThan(0);
+      expect(isPrestigeAvailable(s)).toBe(true);
+    }
+  });
+
+  it('is not, before Space, on thresholds short', () => {
+    for (const phase of [Phase.EGG_LAYING, Phase.COLONY, Phase.COMBAT, Phase.EXPANSION]) {
+      expect(isPrestigeAvailable({ ...createInitialState(), phase })).toBe(false);
+    }
+  });
+
+  it('the victory record never unlocks it on a later run', async () => {
+    const { prestige: doPrestige } = await import('../../src/systems/PrestigeSystem');
+    const won = { ...createInitialState(), phase: Phase.SPACE, victoryAchieved: true };
+    const next = doPrestige(won);
+    expect(next.victoryAchieved).toBe(true);
+    expect(isPrestigeAvailable(next)).toBe(false);
+    expect(isPrestigeAvailable({ ...createInitialState(), victoryAchieved: true })).toBe(false);
+  });
+});
