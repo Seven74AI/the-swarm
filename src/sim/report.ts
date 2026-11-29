@@ -871,7 +871,7 @@ export function forayPoolReport(checkIns: readonly CheckInRecord[], afterDay: nu
   const full = Math.floor((fullCount * PERCENT) / late.length);
   // Judged on the exact share, so 1 of 150 is not read as 0 %.
   const ok = fullCount * PERCENT >= bounds.fullAtStartPercent.min * late.length && fullCount * PERCENT <= bounds.fullAtStartPercent.max * late.length;
-  return { checkIns: late.length, medianSent: median(late.map((c) => c.byAction.sendForay ?? 0)), fullAtStartPercent: full, verdict: ok ? 'pass' : 'fail' };
+  return { checkIns: late.length, medianSent: median(late.map((c) => (c.byAction.sendForay ?? 0) + (c.byAction.sendSpaceForay ?? 0))), fullAtStartPercent: full, verdict: ok ? 'pass' : 'fail' };
 }
 
 /** Count Space's critical moments (Story 7.12): entropy above the warn mark on arrival, and the longest run of check-ins with no exploration out. Pure. */

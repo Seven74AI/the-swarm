@@ -101,9 +101,14 @@ export function spaceForayResource(planet: string): LootResource | null {
   return SPACE_RESOURCES.find((r) => (loot[r] ?? 0) > 0) ?? null;
 }
 
-/** What a full return of a crew of `party` from `planet` brings: whole units of its space resource. */
-export function spaceForayLoot(planet: string, party: number): number {
-  return spaceForayResource(planet) ? Math.floor(F.spaceLootPerMember * Math.max(0, party)) : 0;
+/**
+ * What a full return of a crew of `party` from `planet` brings on a ship of
+ * `shipLevel`: whole units of its space resource, at least one for any crew
+ * (a better ship brings more, as explorations do).
+ */
+export function spaceForayLoot(planet: string, party: number, shipLevel = 1): number {
+  if (!spaceForayResource(planet) || party < 1) return 0;
+  return Math.max(1, Math.floor(F.spaceLootPerMember * party * Math.max(1, shipLevel)));
 }
 
 export type SpaceForayRefusal = Extract<RefusalReason, 'not_ready' | 'already_running' | 'locked' | 'none_assigned' | 'unavailable' | 'unknown_id'>;
@@ -153,7 +158,7 @@ export function forayOutcome(s: GameState, foray: Foray, rng: RngStream = forayR
   const short = rng.float() < forayRisk(foray.party);
   const lost = short ? Math.min(foray.party, Math.max(1, Math.ceil(foray.party * F.lossShare))) : 0;
   // Story 10.4: a foray to near space brings its planet's space resource; else the tile's own.
-  const full = foray.planet ? spaceForayLoot(foray.planet, foray.party) : forayLoot(s, foray.target, foray.party);
+  const full = foray.planet ? spaceForayLoot(foray.planet, foray.party, s.spaceship.level) : forayLoot(s, foray.target, foray.party);
   const amount = Math.floor(short ? full * F.partialLoot : full);
   const resource = foray.planet ? spaceForayResource(foray.planet) : forayResource(s, foray.target);
   return { result: short ? 'partial' : 'success', lost, loot: resource && amount > 0 ? { [resource]: amount } : {} };

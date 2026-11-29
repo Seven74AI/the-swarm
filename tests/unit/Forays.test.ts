@@ -234,24 +234,35 @@ describe('forays reach near space (Story 10.4)', async () => {
 
   it('spends the same pool, takes its crew from the busiest outpost, and brings a space resource', () => {
     const s = inSpace();
-    const sent = sendSpaceForay(s, MARS, 5);
+    const sent = sendSpaceForay(s, MARS, 15);
     expect(sent).not.toBe(s);
     expect(sent.forays.charges).toBe(s.forays.charges - 1);
-    expect(sent.forays.out).toMatchObject({ planet: MARS, party: 5 });
+    expect(sent.forays.out).toMatchObject({ planet: MARS, party: 15 });
     const posted = (st: GameState) => st.mapTiles.reduce((n, t) => n + (t.posted ?? 0), 0);
-    expect(posted(sent)).toBe(posted(s) - 5);
+    expect(posted(sent)).toBe(posted(s) - 15);
     const resource = spaceForayResource(MARS)!;
     expect(['voidCrystals', 'antimatter', 'darkMatter']).toContain(resource);
     const o = forayOutcome(sent, sent.forays.out!, fixedRng(0.999));
-    expect(o.loot[resource] ?? 0).toBe(spaceForayLoot(MARS, 5));
+    expect(o.loot[resource] ?? 0).toBe(spaceForayLoot(MARS, 15, s.spaceship.level));
+    expect(o.loot[resource] ?? 0).toBeGreaterThan(0);
     const back = resolveForay(sent, sent.forays.out!, fixedRng(0.999));
     expect(back.resources[resource]).toBe(s.resources[resource] + (o.loot[resource] ?? 0));
     expect(posted(back)).toBe(posted(s));
   });
 
-  it('a bigger crew brings more and risks more, as on the surface', () => {
-    for (let n = 1; n < 20; n++) expect(spaceForayLoot(MARS, n + 1)).toBeGreaterThanOrEqual(spaceForayLoot(MARS, n));
-    expect(spaceForayLoot(MARS, 20)).toBeGreaterThan(spaceForayLoot(MARS, 1));
+  it('a bigger crew brings more and risks more, as on the surface; any crew brings something; a better ship more', () => {
+    for (let n = 1; n < 40; n++) {
+      expect(spaceForayLoot(MARS, n + 1)).toBeGreaterThanOrEqual(spaceForayLoot(MARS, n));
+      expect(forayRisk(n + 1)).toBeGreaterThanOrEqual(forayRisk(n));
+    }
+    expect(spaceForayLoot(MARS, 1)).toBeGreaterThan(0);
+    expect(spaceForayLoot(MARS, 40)).toBeGreaterThan(spaceForayLoot(MARS, 1));
+    expect(spaceForayLoot(MARS, 40, 3)).toBeGreaterThan(spaceForayLoot(MARS, 40, 1));
+  });
+
+  it('opens in Transcendence too', () => {
+    const s = inSpace({ phase: Phase.TRANSCENDENCE });
+    expect(spaceForayRefusal(s, MARS, 1)).toBeNull();
   });
 
   it('one foray out across the surface and space, and none before the ship', () => {
