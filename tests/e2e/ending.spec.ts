@@ -60,6 +60,12 @@ test.describe('the ending (Story 6.10)', () => {
     await expect(ending).toHaveAttribute('data-stage', 'end');
     await ending.locator('[data-action="end-ending"]').click();
     await expect(ending).toHaveCount(0);
+    // Story 6.11: then PRESTIGE NOW or KEEP PLAYING; keeping on leaves the colony in Space.
+    const choice = page.locator('[data-victory-choice]');
+    await expect(choice).toBeVisible();
+    await expect(choice.locator('[data-action="prestige-now"]')).toBeVisible();
+    await choice.locator('[data-action="keep-playing"]').click();
+    await expect(choice).toHaveCount(0);
     expect((await state(page)).phase).toBe('space');
 
     // A reload never replays it.

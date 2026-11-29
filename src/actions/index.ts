@@ -94,7 +94,7 @@ export function createActions(deps: ActionDeps) {
     continuePhase: () => continuePhase(deps),
     markRevealSeen: (phase: Phase) => markRevealSeen(deps, phase),
     markTipSeen: (id: TipId) => markTipSeen(deps, id),
-    markEndingSeen: () => markEndingSeen(deps),
+    markEndingSeen: (atMs: number) => markEndingSeen(deps, atMs),
     // Decisions
     chooseDecision: (choice: string) => chooseDecision(deps, choice),
   };

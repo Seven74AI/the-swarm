@@ -68,7 +68,7 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
         {lifetimeLpEarned > 0 && <Stat label="Production Bonus" value={`+${bonusPercent}%`} />}
         <Stat label="Offline Efficiency" value={`${percent(efficiency)}%`} />
         <Stat label="Offline Cap" value={`${capHours} h`} />
-        <Stat class="projected" label="Next Reset" value={available ? `+${selectProjectedLegacyPoints.value} LP` : '—'} />
+        <Stat class="projected" label="Next Reset" value={available ? `+${selectProjectedLegacyPoints.value} LEGACY POINTS` : '—'} />
       </div>
       <div class="prestige-confirm">
         <HoldToConfirm

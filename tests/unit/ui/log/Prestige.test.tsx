@@ -124,7 +124,7 @@ describe('PrestigeCard', () => {
       gameState.value = s;
       const { panel } = card();
       const value = panel().querySelector('.stat-row.projected .stat-value')?.textContent;
-      expect(value).toBe(`+${calculateLegacyPoints(s.prestige.totalFoodProduced, getPhaseScore(phase))} LP`);
+      expect(value).toBe(`+${calculateLegacyPoints(s.prestige.totalFoodProduced, getPhaseScore(phase))} LEGACY POINTS`);
     });
   }
 
@@ -134,7 +134,7 @@ describe('PrestigeCard', () => {
     const { panel } = card();
     const value = panel().querySelector('.stat-row.projected .stat-value')?.textContent;
     expect(legacyPointsAward(s)).toBeGreaterThan(calculateLegacyPoints(s.prestige.totalFoodProduced, getPhaseScore(s.phase)));
-    expect(value).toBe(`+${legacyPointsAward(s)} LP`);
+    expect(value).toBe(`+${legacyPointsAward(s)} LEGACY POINTS`);
   });
 
   describe('the production bonus counts lifetime LP (Story 5.2, FR29)', () => {

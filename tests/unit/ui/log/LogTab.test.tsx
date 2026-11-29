@@ -145,14 +145,15 @@ describe('LegacySection', () => {
     prestige: { totalFoodProduced: 100_000, totalWoodProduced: 50_000, totalStoneProduced: 50_000, totalNectarProduced: 25_000 },
   };
 
+  // Story 6.11: from Space on prestige is always available, so the hidden state is read in Expansion.
   it('hosts the prestige views, hidden until the prestige unlock condition is met', () => {
-    gameState.value = makeState({ phase: Phase.SPACE });
+    gameState.value = makeState({ phase: Phase.EXPANSION });
     const { container } = render(<LegacySection>{panel()}</LegacySection>);
     const section = container.querySelector<HTMLElement>('[data-log-section="legacy"]')!;
     expect(section.querySelector('#prestige-panel')).not.toBeNull();
     expect(section.hidden).toBe(true);
     act(() => {
-      gameState.value = makeState({ phase: Phase.SPACE, ...met });
+      gameState.value = makeState({ phase: Phase.EXPANSION, ...met });
     });
     expect(section.hidden).toBe(false);
   });
@@ -165,5 +166,17 @@ describe('LegacySection', () => {
     gameState.value = makeState({ phase: Phase.TRANSCENDENCE, victoryAchieved: true });
     const second = render(<LegacySection>{panel()}</LegacySection>);
     expect(second.container.querySelector<HTMLElement>('[data-log-section="legacy"]')!.hidden).toBe(false);
+  });
+});
+
+describe('the victory row names its day (Story 6.11)', () => {
+  afterEach(() => cleanup());
+  it('reads THE SURFACE WON ON <day> once the save kept when it came', async () => {
+    const { victoryDay } = await import('../../../../src/ui/log/LifetimeStats');
+    const at = Date.UTC(2026, 10, 29, 12);
+    gameState.value = makeState({ phase: Phase.SPACE, victoryAchieved: true, lifetime: { victoryAtMs: at } });
+    const { container } = render(<LifetimeStats />);
+    expect(container.querySelector('[data-lifetime-stat="victory"] [data-value]')!.textContent).toBe(`THE SURFACE WON ON ${victoryDay(at)}`);
+    expect(victoryDay(at)).toMatch(/^29 NOV 2026$/);
   });
 });

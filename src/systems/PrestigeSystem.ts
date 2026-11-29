@@ -74,12 +74,25 @@ export function isRequirementMet(r: PrestigeRequirement, state: GameState): bool
   return r.current(state) >= r.target;
 }
 
-/** Whether prestige is available: every requirement in `PRESTIGE_REQUIREMENTS` is met. */
-export function isPrestigeAvailable(state: GameState): boolean {
-  return PRESTIGE_REQUIREMENTS.every((r) => isRequirementMet(r, state));
+/**
+ * The run has passed Expansion (Story 6.11, decision #86): its phase is Space
+ * or later. Read from this run's phase, never from the victory record, so a
+ * victory unlocks nothing on a later run (Story 5.5, GDD).
+ */
+export function hasPassedExpansion(state: GameState): boolean {
+  return PHASE_ORDER.indexOf(state.phase as Phase) >= PHASE_ORDER.indexOf(Phase.SPACE);
 }
 
-/** The requirements still short, in table order; empty exactly when prestige is available. */
+/**
+ * Whether prestige is available: every requirement in `PRESTIGE_REQUIREMENTS`
+ * is met, or the run has won the surface and passed Expansion (Story 6.11),
+ * so a player who has won can always begin again with a new queen.
+ */
+export function isPrestigeAvailable(state: GameState): boolean {
+  return hasPassedExpansion(state) || PRESTIGE_REQUIREMENTS.every((r) => isRequirementMet(r, state));
+}
+
+/** The requirements still short, in table order; empty exactly when they are all met (a run past Expansion may prestige anyway). */
 export function getUnmetRequirements(state: GameState): UnmetRequirement[] {
   return PRESTIGE_REQUIREMENTS.filter((r) => !isRequirementMet(r, state)).map((r) => ({
     id: r.id,

@@ -47,9 +47,13 @@ export function markRevealSeen(deps: ActionDeps, phase: Phase): ActionResult {
   return commit(deps, s, { ...s, lifetime: { ...s.lifetime, revealsSeen: [...seen, phase] } });
 }
 
-/** The ending started (Story 6.10): record it in `lifetime.endingSeen`, so it never plays again in this save. */
-export function markEndingSeen(deps: ActionDeps): ActionResult {
+/**
+ * The ending started (Story 6.10): record it in `lifetime.endingSeen`, so it
+ * never plays again in this save, and when the surface was won (`atMs`,
+ * wall-clock ms from the caller, Story 6.11).
+ */
+export function markEndingSeen(deps: ActionDeps, atMs: number): ActionResult {
   const s = current(deps);
   if (s.lifetime?.endingSeen) return refuse('already_owned');
-  return commit(deps, s, { ...s, lifetime: { ...s.lifetime, endingSeen: true } });
+  return commit(deps, s, { ...s, lifetime: { ...s.lifetime, endingSeen: true, victoryAtMs: Math.floor(atMs) } });
 }

@@ -328,6 +328,8 @@ export interface GameState {
     revealsSeen: string[];
     /** The ending has played (Story 6.10, save v53): it plays once per save; prestige keeps it. */
     endingSeen?: boolean;
+    /** When the surface was won, wall-clock ms (Story 6.11): LOG's victory row names its day. Absent for a save that won before it was kept. */
+    victoryAtMs?: number;
     /** First-time lines already written (Story 9.25, save v46): each tip is told once per save; prestige keeps them. */
     tipsSeen?: string[];
     /**
