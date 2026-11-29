@@ -84,6 +84,7 @@ export function createActions(deps: ActionDeps) {
     raidNest: (tile: { readonly x: number; readonly y: number }) => expansion.raidNest(deps, tile),
     postWorkers: (tile: { readonly x: number; readonly y: number }, delta: number) => expansion.postWorkers(deps, tile, delta),
     sendForay: (tile: { readonly x: number; readonly y: number }, party: number) => expansion.sendForay(deps, tile, party),
+    sendSpaceForay: (planet: string, party: number) => expansion.sendSpaceForay(deps, planet, party),
     // Space
     buildShip: () => space.buildShip(deps),
     upgradeShip: () => space.upgradeShip(deps),

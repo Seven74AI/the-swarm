@@ -27,4 +27,11 @@ export const forayBalance = {
   riskCeiling: 0.5,
   lossShare: 0.3,
   partialLoot: 0.5,
+  /**
+   * Story 10.4: from Space on (ship built), the same pool reaches near space.
+   * The crew leaves the busiest outpost for `spaceTripMs` and brings back
+   * `floor(spaceLootPerMember × crew)` of the planet's space resource.
+   */
+  spaceTripMs: 15 * MS_PER_SEC,
+  spaceLootPerMember: 0.1,
 } as const;

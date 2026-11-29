@@ -4,7 +4,8 @@ import { canBuyReinforcement } from '../systems/Reinforce';
 import { roomJobRefusal, type RoomSlot } from '../systems/RoomJobs';
 import { getFoodLimit } from '../systems/FoodLimit';
 import { claimRefusal, frontier, getClaimCost, outpostCapOf, post, postRefusal, postedOn } from '../systems/TerritorySystem';
-import { forayRefusal, forayResource, foraysOpen } from '../systems/Forays';
+import { forayRefusal, forayResource, foraysOpen, spaceForayRefusal } from '../systems/Forays';
+import { busiestOutpost } from '../systems/TerritorySystem';
 import { territoryBalance } from '../data/balance/territory';
 import { netFoodOf } from '../systems/ResourceSystem';
 import { TileType } from '../state/GameState';
@@ -73,6 +74,8 @@ export type SimMove =
   | { readonly kind: 'startExpedition'; readonly scouts: number; readonly warriors: number; readonly x: number; readonly y: number }
   /** Post workers to an outpost (`actions.postWorkers`, Story 6.3). */
   | { readonly kind: 'postWorkers'; readonly x: number; readonly y: number; readonly delta: number }
+  /** Send a crew to near space over a planet (`actions.sendSpaceForay`, Story 10.4). */
+  | { readonly kind: 'sendSpaceForay'; readonly planet: string; readonly party: number }
   /** Send a foray from a claimed tile's outpost (`actions.sendForay`, Story 10.2). */
   | { readonly kind: 'sendForay'; readonly x: number; readonly y: number; readonly party: number }
   /** Send a probe with a scout to a planet (`actions.launchProbe`, Story 7.1). */
@@ -437,6 +440,19 @@ export function forayToSend(s: GameState): { readonly x: number; readonly y: num
 }
 
 /**
+ * A foray to near space (Story 10.4): in Space, with the ship, a charge and
+ * none out, a crew of `simBalance.forayParty` (or all the busiest outpost has)
+ * goes over the planet whose resource the Space goal lacks most. Null otherwise.
+ */
+export function spaceForayToSend(s: GameState): { readonly planet: string; readonly party: number } | null {
+  const planet = planetToExplore(s);
+  const from = busiestOutpost(s);
+  if (!planet || from === null) return null;
+  const party = Math.min(simBalance.forayParty, postedOn(s.mapTiles[from]));
+  return spaceForayRefusal(s, planet, party) === null ? { planet, party } : null;
+}
+
+/**
  * No outpost worked, so no foray can leave (Story 10.2): with a charge, take
  * `simBalance.forayParty` workers (or as many as there are) off a role, food
  * roles last, and post them to the outpost a foray would favour. Two moves; none otherwise.
@@ -508,9 +524,11 @@ function baseMoves(s: GameState, turn: PolicyTurn): SimMove[] {
   const realloc = getReallocation(s);
   if (realloc) moves.push({ kind: 'moveWorkers', from: realloc.from, to: realloc.to, count: realloc.count });
   moves.push(...goalRoleMoves(s));
-  // Forays (Story 10.2): a charge and none out sends one.
-  const foray = forayToSend(s);
-  if (foray) moves.push({ kind: 'sendForay', ...foray });
+  // Forays (Story 10.2): a charge and none out sends one, to near space when the Space goal wants it (Story 10.4).
+  const toSpace = spaceForayToSend(s);
+  const foray = toSpace ? null : forayToSend(s);
+  if (toSpace) moves.push({ kind: 'sendSpaceForay', ...toSpace });
+  else if (foray) moves.push({ kind: 'sendForay', ...foray });
   else moves.push(...forayStaffMoves(s));
   // Outposts last (Story 6.3): the workers no other move wanted go out to the land.
   const postAt = outpostToPost(s);

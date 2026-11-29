@@ -164,12 +164,16 @@ export class EventLog {
       }
     };
     // Forays (Story 10.3): one terse line when the party is home, with the loot and any losses.
-    const onForayReturnCb = (p: { destination?: string; lost: number; loot: Readonly<Partial<Record<string, number>>> }) => {
+    const onForayReturnCb = (p: { destination?: string; planet?: string; lost: number; loot: Readonly<Partial<Record<string, number>>> }) => {
       const destination = p.destination || 'THE LAND';
       const words = (k: string) => k.replace(/([A-Z])/g, ' $1').toUpperCase();
       const loot = Object.entries(p.loot).filter(([, v]) => (v ?? 0) >= 1).map(([k, v]) => `${formatFull(Math.floor(v ?? 0))} ${words(k)}`).join(', ') || 'NOTHING';
       const lost = p.lost === 1 ? '1 WORKER' : `${formatFull(p.lost)} WORKERS`;
-      if (p.lost > 0) this.addEntry(colonyLine('foray_short', { destination, lost, loot }), { target: 'map_panel' });
+      if (p.planet) {
+        // Story 10.4: a crew back from near space.
+        if (p.lost > 0) this.addEntry(colonyLine('foray_space_short', { destination, lost, loot }), { target: 'spaceship_panel' });
+        else this.addEntry(colonyLine('foray_space', { destination, loot }), { target: 'spaceship_panel' });
+      } else if (p.lost > 0) this.addEntry(colonyLine('foray_short', { destination, lost, loot }), { target: 'map_panel' });
       else this.addEntry(colonyLine('foray_back', { destination, loot }), { target: 'map_panel' });
     };
     bus.subscribe('foray_return', onForayReturnCb);

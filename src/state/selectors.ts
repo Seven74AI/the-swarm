@@ -1,5 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
-import { forayLoot, forayRefusal, forayResource, forayRisk } from '../systems/Forays';
+import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
 import { starveOrder } from '../systems/Starvation';
@@ -18,7 +18,7 @@ import { assignedTotal, freeWorkers, getReallocation, netFoodPerSec, workforceTo
 import { nestEnemy, raidRefusal } from '../systems/Raids';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../data/content/enemies';
 import { expeditionDurationMs, expeditionRefusal, expeditionRisk } from '../systems/ExpeditionSystem';
-import { TerritorySystem, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
+import { TerritorySystem, busiestOutpost, claimRefusal, claimedCount, outpostCapOf, frontier, getClaimCost, outposts, postRefusal, postedOn } from '../systems/TerritorySystem';
 import { territoryBalance, type TerritoryResource } from '../data/balance/territory';
 import { PHASE_ORDER, Phase } from '../phases/phases';
 import { getSoldierDefense, getSoldierMaxHp, getSoldierSpeed, getSoldierStrength } from '../systems/SoldierSystem';
@@ -644,6 +644,35 @@ export function selectForayPlan(index: number, party: number): ReadonlySignal<Fo
   return memo(forayPlans, `${index}:${party}`, () => {
     const s = gameState.value;
     const plan = { resource: forayResource(s, index), loot: forayLoot(s, index, party), riskPercent: Math.round(forayRisk(party) * PERCENT), refusal: forayRefusal(s, index, party) };
+    const key = JSON.stringify(plan);
+    if (last && last.key === key) return last.plan;
+    last = { key, plan };
+    return plan;
+  });
+}
+
+/** A foray to near space over `planet` with `party` (Story 10.4): its resource and loot, its risk, the most the busiest outpost can send, and why it can't go now. */
+export interface SpaceForayPlan {
+  readonly resource: string | null;
+  readonly loot: number;
+  readonly riskPercent: number;
+  readonly maxParty: number;
+  readonly refusal: string | null;
+}
+
+const spaceForayPlans = new Map<string, ReadonlySignal<SpaceForayPlan>>();
+export function selectSpaceForayPlan(planet: string, party: number): ReadonlySignal<SpaceForayPlan> {
+  let last: { key: string; plan: SpaceForayPlan } | null = null;
+  return memo(spaceForayPlans, `${planet}:${party}`, () => {
+    const s = gameState.value;
+    const from = busiestOutpost(s);
+    const plan = {
+      resource: spaceForayResource(planet),
+      loot: spaceForayLoot(planet, party),
+      riskPercent: Math.round(forayRisk(party) * PERCENT),
+      maxParty: from === null ? 0 : postedOn(s.mapTiles[from]),
+      refusal: spaceForayRefusal(s, planet, party),
+    };
     const key = JSON.stringify(plan);
     if (last && last.key === key) return last.plan;
     last = { key, plan };

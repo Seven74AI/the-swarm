@@ -1,7 +1,7 @@
 import type { ActionDeps } from './context';
 import { commit, current, refuse, type ActionResult } from './result';
 import { expeditionRefusal, launchExpedition } from '../systems/ExpeditionSystem';
-import { forayRefusal, sendForay as send } from '../systems/Forays';
+import { forayRefusal, sendForay as send, sendSpaceForay as sendToSpace, spaceForayRefusal } from '../systems/Forays';
 
 const GRID = 8;
 import { claim, claimRefusal, post, postRefusal } from '../systems/TerritorySystem';
@@ -91,5 +91,21 @@ export function sendForay(deps: ActionDeps, tile: { readonly x: number; readonly
   if (why) return refuse(why);
   const r = commit(deps, s, send(s, index, party));
   if (r.ok) deps.bus.emit('foray_launch', { target: index, party });
+  return r;
+}
+
+/**
+ * Send a crew of `party` to near space over `planet` (Story 10.4): the same
+ * foray pool, the crew from the busiest outpost. Refusals: `locked` (before
+ * Space or with no ship), `unknown_id` (no such planet), `already_running`,
+ * `not_ready` (no charge), `none_assigned` (the busiest outpost has fewer), `unavailable`.
+ */
+export function sendSpaceForay(deps: ActionDeps, planet: string, party: number): ActionResult {
+  const s = current(deps);
+  const why = spaceForayRefusal(s, planet, party);
+  if (why) return refuse(why);
+  const next = sendToSpace(s, planet, party);
+  const r = commit(deps, s, next);
+  if (r.ok) deps.bus.emit('foray_launch', { target: next.forays.out!.target, party, planet });
   return r;
 }

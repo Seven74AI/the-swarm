@@ -103,12 +103,14 @@ export interface SwarmEvents {
     tilesDiscovered: number;
   };
   /** Story 10.2: a foray sent from `target`. */
-  foray_launch: { target: number; party: number };
+  foray_launch: { target: number; party: number; planet?: string };
   /** Story 10.2: a foray came home to `target`; `lost` of its `party` didn't. */
   foray_return: {
     target: number;
-    /** The tile's name as the log says it (`MEADOW 5,4`). */
+    /** The tile's name as the log says it (`MEADOW 5,4`), or the planet's for a foray to near space. */
     destination: string;
+    /** Story 10.4: set for a foray to near space. */
+    planet?: string;
     party: number;
     lost: number;
     result: 'success' | 'partial';

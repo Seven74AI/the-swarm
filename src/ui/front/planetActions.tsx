@@ -2,6 +2,9 @@ import type { ComponentChildren } from 'preact';
 import type { ActionResult } from '../../actions';
 import type { PlanetPeek } from '../../state/selectors';
 import { formatDuration, formatFull } from '../../utils/format';
+import { useState } from 'preact/hooks';
+import { selectForayCharges, selectForayPool, selectSpaceForayPlan } from '../../state/selectors';
+import { Stepper } from '../primitives/Stepper';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { refusalReason } from './refusalText';
@@ -10,6 +13,7 @@ import { refusalReason } from './refusalText';
 export interface PlanetActions {
   explore(planet: string): ActionResult;
   launchProbe(planet: string): ActionResult;
+  sendSpaceForay(planet: string, party: number): ActionResult;
 }
 
 /**
@@ -24,6 +28,70 @@ export interface PlanetActionDef {
 }
 
 const back = (ms: number) => `BACK IN ${formatDuration(ms).toUpperCase()}`;
+
+const RESOURCE_WORDS: Readonly<Record<string, string>> = { voidCrystals: 'VOID CRYSTALS', antimatter: 'ANTIMATTER', darkMatter: 'DARK MATTER' };
+
+/**
+ * FORAY to near space (Story 10.4, decision #96): the same pool as MAP's
+ * forays; a crew from the busiest outpost goes into orbit over the planet for
+ * a few seconds and brings back its space resource. A crew stepper, then SEND
+ * with the loot and the risk, or the reason it can't go (the plan stays in view).
+ */
+function SpaceForayAction({ p, actions }: { p: PlanetPeek; actions: PlanetActions }) {
+  const [party, setParty] = useState<number | null>(null);
+  const max = selectSpaceForayPlan(p.name, 1).value.maxParty;
+  const n = Math.max(0, Math.min(party ?? 1, max));
+  const plan = selectSpaceForayPlan(p.name, n).value;
+  const left = selectForayCharges.value;
+  const brings = `+${formatFull(plan.loot)} ${RESOURCE_WORDS[plan.resource ?? ''] ?? ''}`;
+  const reason = plan.refusal === 'not_ready' ? `no charge, next in ${formatDuration(selectForayPool.peek().nextInMs ?? 0)}` : refusalReason(plan.refusal);
+  return (
+    <div class="planet-peek__foray" data-planet-foray="">
+      <div class="tile-peek__party">
+        <span class="tile-peek__line">ORBIT CREW</span>
+        <Stepper
+          value={n}
+          available={max}
+          onStep={(delta) => {
+            const next = n + delta;
+            if (!Number.isInteger(delta) || next < 0 || next > max) return { ok: false };
+            setParty(next);
+            return { ok: true };
+          }}
+          addLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} more`}
+          removeLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} fewer`}
+          addDisabled="no more at the busiest outpost"
+          removeDisabled="none chosen"
+          valueClass="stat-value"
+          data-party="space-foray"
+        />
+      </div>
+      {reason && (
+        <p class="tile-peek__line" data-foray-plan="">
+          {brings}
+          <Sep />
+          RISK {plan.riskPercent}%
+        </p>
+      )}
+      <Button
+        verb="SEND"
+        target="FORAY"
+        onPress={() => actions.sendSpaceForay(p.name, n)}
+        disabled={reason}
+        cost={
+          <>
+            {brings}
+            <Sep />
+            RISK {plan.riskPercent}%
+            <Sep />
+            {left === 1 ? '1 CHARGE' : `${formatFull(left)} CHARGES`}
+          </>
+        }
+        data-action="send-space-foray"
+      />
+    </div>
+  );
+}
 
 export const PLANET_ACTIONS: readonly PlanetActionDef[] = [
   {
@@ -67,5 +135,11 @@ export const PLANET_ACTIONS: readonly PlanetActionDef[] = [
         data-action="probe"
       />
     ),
+  },
+  {
+    id: 'foray',
+    // FORAY to near space (Story 10.4): every planet, with its reason while the ship or the pool can't.
+    applies: () => true,
+    render: (p, actions) => <SpaceForayAction key={p.name} p={p} actions={actions} />,
   },
 ];

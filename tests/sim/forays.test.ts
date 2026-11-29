@@ -111,3 +111,16 @@ describe('the foray pool report (Story 10.2)', () => {
     expect(forayPoolReport([rec(0, { startMs: DAY_MS })], 7, bounds).verdict).toBe('open');
   });
 });
+
+describe('the simulated player reaches near space (Story 10.4)', async () => {
+  const { spaceForayToSend } = await import('../../src/sim/policy');
+  const { spaceForayResource } = await import('../../src/systems/Forays');
+  it('in Space with the ship, sends its foray to a planet whose resource the goal lacks', () => {
+    const s = { ...colony(), phase: Phase.SPACE, spaceship: { ...colony().spaceship, level: 1 } };
+    const f = spaceForayToSend(s)!;
+    expect(f).not.toBeNull();
+    expect(spaceForayResource(f.planet)).not.toBeNull();
+    expect(defaultPolicy(s, { taps: 0 })).toContainEqual({ kind: 'sendSpaceForay', ...f });
+    expect(spaceForayToSend(colony())).toBeNull();
+  });
+});

@@ -222,3 +222,47 @@ describe('saves from before forays (Story 10.2)', () => {
     expect(createInitialState().forays).toEqual({ charges: forayBalance.maxCharges, refillMs: 0, out: null });
   });
 });
+
+describe('forays reach near space (Story 10.4)', async () => {
+  const { sendSpaceForay, spaceForayRefusal, spaceForayLoot, spaceForayResource } = await import('../../src/systems/Forays');
+  const { PLANETS } = await import('../../src/data/planets');
+  const inSpace = (over: Partial<GameState> = {}): GameState => {
+    const s = withCharges(colony(20, { phase: Phase.SPACE }), 3);
+    return { ...s, spaceship: { ...s.spaceship, level: 1 }, ...over };
+  };
+  const MARS = PLANETS[0].name;
+
+  it('spends the same pool, takes its crew from the busiest outpost, and brings a space resource', () => {
+    const s = inSpace();
+    const sent = sendSpaceForay(s, MARS, 5);
+    expect(sent).not.toBe(s);
+    expect(sent.forays.charges).toBe(s.forays.charges - 1);
+    expect(sent.forays.out).toMatchObject({ planet: MARS, party: 5 });
+    const posted = (st: GameState) => st.mapTiles.reduce((n, t) => n + (t.posted ?? 0), 0);
+    expect(posted(sent)).toBe(posted(s) - 5);
+    const resource = spaceForayResource(MARS)!;
+    expect(['voidCrystals', 'antimatter', 'darkMatter']).toContain(resource);
+    const o = forayOutcome(sent, sent.forays.out!, fixedRng(0.999));
+    expect(o.loot[resource] ?? 0).toBe(spaceForayLoot(MARS, 5));
+    const back = resolveForay(sent, sent.forays.out!, fixedRng(0.999));
+    expect(back.resources[resource]).toBe(s.resources[resource] + (o.loot[resource] ?? 0));
+    expect(posted(back)).toBe(posted(s));
+  });
+
+  it('a bigger crew brings more and risks more, as on the surface', () => {
+    for (let n = 1; n < 20; n++) expect(spaceForayLoot(MARS, n + 1)).toBeGreaterThanOrEqual(spaceForayLoot(MARS, n));
+    expect(spaceForayLoot(MARS, 20)).toBeGreaterThan(spaceForayLoot(MARS, 1));
+  });
+
+  it('one foray out across the surface and space, and none before the ship', () => {
+    const s = inSpace();
+    expect(spaceForayRefusal(sendForay(s, MEADOW, 1), MARS, 1)).toBe('already_running');
+    expect(forayRefusal(sendSpaceForay(s, MARS, 1), MEADOW, 1)).toBe('already_running');
+    expect(spaceForayRefusal(inSpace({ spaceship: { ...s.spaceship, level: 0 } }), MARS, 1)).toBe('locked');
+    expect(spaceForayRefusal(withCharges(colony(20), 3), MARS, 1)).toBe('locked');
+    expect(spaceForayRefusal(withCharges(s, 0), MARS, 1)).toBe('not_ready');
+    expect(spaceForayRefusal(s, 'NOWHERE', 1)).toBe('unknown_id');
+    expect(spaceForayRefusal(s, MARS, 1000)).toBe('none_assigned');
+    expect(spaceForayRefusal(s, MARS, 1)).toBeNull();
+  });
+});

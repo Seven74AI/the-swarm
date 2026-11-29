@@ -468,6 +468,8 @@ export interface Foray {
   target: number;
   /** Workers in the party. */
   party: number;
+  /** Story 10.4: the planet a foray to near space went to; absent on the surface. */
+  planet?: string;
   remainingMs: number;
   durationMs: number;
 }
