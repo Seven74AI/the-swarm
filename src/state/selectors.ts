@@ -1,3 +1,5 @@
+import { forayBalance } from '../data/balance/forays';
+import { forayLoot, forayRefusal, forayResource, forayRisk } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
 import { starveOrder } from '../systems/Starvation';
@@ -592,6 +594,63 @@ export interface ExpeditionPlan {
   readonly riskPercent: number;
   readonly refusal: string | null;
 }
+/** The foray pool as MAP shows it (Story 10.3): charges of the cap, how long until the next, and the trip out with its progress. */
+export interface ForayPoolView {
+  readonly charges: number;
+  readonly max: number;
+  /** Until the next charge; null while the pool is full. */
+  readonly nextInMs: number | null;
+  readonly out: { readonly target: number; readonly party: number; readonly progressPercent: number; readonly remainingMs: number } | null;
+}
+
+let lastForayPool: { key: string; view: ForayPoolView } | null = null;
+export const selectForayPool = computed<ForayPoolView>(() => {
+  const f = gameState.value.forays;
+  const out = f.out;
+  const view: ForayPoolView = {
+    charges: f.charges,
+    max: forayBalance.maxCharges,
+    nextInMs: f.charges >= forayBalance.maxCharges ? null : Math.max(0, forayBalance.refillMs - f.refillMs),
+    out: out
+      ? { target: out.target, party: out.party, remainingMs: Math.max(0, out.remainingMs), progressPercent: Math.min(PERCENT, Math.max(0, Math.floor(((out.durationMs - out.remainingMs) * PERCENT) / Math.max(1, out.durationMs)))) }
+      : null,
+  };
+  const key = JSON.stringify(view);
+  if (lastForayPool && lastForayPool.key === key) return lastForayPool.view;
+  lastForayPool = { key, view };
+  return view;
+});
+
+/** The map index a foray is out from, or null (Story 10.3): changes only when a foray leaves or comes home, so the grid doesn't re-render each tick. */
+export const selectForayTarget = computed<number | null>(() => gameState.value.forays.out?.target ?? null);
+
+/** The foray out's trip, as a whole percent done, or null (Story 10.3): read only by the tile it left from. */
+export const selectForayProgress = computed<number | null>(() => selectForayPool.value.out?.progressPercent ?? null);
+
+/** The pool's charges (Story 10.3): changes only when one is spent or gained. */
+export const selectForayCharges = computed<number>(() => gameState.value.forays.charges);
+
+/** A foray from `index` with `party` workers (Story 10.3): what it would bring, its risk, and why it can't go now. */
+export interface ForayPlan {
+  readonly resource: string | null;
+  readonly loot: number;
+  readonly riskPercent: number;
+  readonly refusal: string | null;
+}
+
+const forayPlans = new Map<string, ReadonlySignal<ForayPlan>>();
+export function selectForayPlan(index: number, party: number): ReadonlySignal<ForayPlan> {
+  let last: { key: string; plan: ForayPlan } | null = null;
+  return memo(forayPlans, `${index}:${party}`, () => {
+    const s = gameState.value;
+    const plan = { resource: forayResource(s, index), loot: forayLoot(s, index, party), riskPercent: Math.round(forayRisk(party) * PERCENT), refusal: forayRefusal(s, index, party) };
+    const key = JSON.stringify(plan);
+    if (last && last.key === key) return last.plan;
+    last = { key, plan };
+    return plan;
+  });
+}
+
 const plans = new Map<string, ReadonlySignal<ExpeditionPlan>>();
 export function selectExpeditionPlan(index: number, scouts: number, warriors: number): ReadonlySignal<ExpeditionPlan> {
   let last: { key: string; plan: ExpeditionPlan } | null = null;

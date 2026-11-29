@@ -81,6 +81,8 @@ const lines = {
 
   // Expeditions, buildings, the stars.
   expedition_launch: { text: 'AN EXPEDITION LEAVES FOR {destination}: {party}.', from: Phase.EXPANSION },
+  foray_back: { text: 'THE FORAY COMES HOME TO {destination} WITH {loot}.', from: Phase.EXPANSION },
+  foray_short: { text: 'THE FORAY COMES HOME TO {destination} SHORT {lost} WITH {loot}.', from: Phase.EXPANSION },
   expedition_success: { text: 'THE EXPEDITION RETURNS FROM {destination} WITH {loot}. BACK: {party}.', from: Phase.EXPANSION },
   expedition_partial: { text: 'THE EXPEDITION LIMPS BACK FROM {destination} WITH {loot}. BACK: {party}.', from: Phase.EXPANSION },
   expedition_lost: { text: 'THE EXPEDITION TO {destination} DOES NOT RETURN.', from: Phase.EXPANSION },
