@@ -29,3 +29,12 @@ export const PHASE_TITLES: Readonly<Record<Phase, string>> = {
   [Phase.SPACE]: 'The Space Age',
   [Phase.TRANSCENDENCE]: 'Transcendence',
 };
+
+/**
+ * The CONTINUE primary's verb, by phase (Story 7.7, UX-DR46): Space's goal is
+ * the final goal, so its CONTINUE reads `TRANSCEND`. A phase not listed reads
+ * `CONTINUE`.
+ */
+export const CONTINUE_VERBS: Readonly<Partial<Record<Phase, string>>> = {
+  [Phase.SPACE]: 'TRANSCEND',
+};

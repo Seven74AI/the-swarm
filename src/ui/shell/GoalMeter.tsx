@@ -82,7 +82,7 @@ export function GoalMeter() {
   const met = selectLatchedGoal.value !== null;
   if (!goal) return null;
   return (
-    <div class="goal-meter" data-goal-meter="full" data-goal-met={met ? '' : undefined}>
+    <div class="goal-meter" data-goal-meter="full" data-goal-met={met ? '' : undefined} data-goal-final={goal.to === Phase.TRANSCENDENCE ? '' : undefined}>
       {/* Goal met is announced by the live region (Story 1.32), not by this line. */}
       <p class="goal-meter__next" data-goal-next="">
         {met && (

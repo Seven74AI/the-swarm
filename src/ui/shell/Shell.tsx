@@ -198,7 +198,7 @@ export function Shell({ shell, views = {}, onContinue, tabKeys, grid }: ShellPro
         ))}
         {goalMet && (
           <div class="shell-primary-slot" data-primary-continue="" hidden={!visible.includes('nest')}>
-            <Button variant="primary" verb="CONTINUE" data-action="continue" onPress={onContinue} />
+            <Button variant="primary" verb={shell.continueVerb.value} data-action="continue" onPress={onContinue} />
           </div>
         )}
       </div>
