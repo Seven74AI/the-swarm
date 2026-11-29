@@ -30,6 +30,10 @@ export const FEEL_TRIGGERS = [
   'phase-change',
   'room-open',
   'dig',
+  // Story 6.12: Expansion's moments.
+  'claim',
+  'expedition-return',
+  'raid-result',
 ] as const;
 
 export type FeelTrigger = (typeof FEEL_TRIGGERS)[number];
@@ -120,6 +124,30 @@ export const GAME_FEEL: readonly FeelRow[] = Object.freeze([
     // In rhythm (Story 9.20) the crunch is the higher beat.
     sound: ['crunch', 'beat'],
     events: ['dig_pressed'],
+  }),
+  // Story 6.12: a claimed tile shows its claimed border on the map; a stake goes in.
+  row({
+    trigger: 'claim',
+    visual: { description: 'The tile turns claimed on the map (solid edge), its ring revealed', hooks: ['data-state'] },
+    haptic: 'none',
+    sound: ['claim'],
+    events: ['tile_claimed'],
+  }),
+  // A party back during play: its result sheet, and a horn.
+  row({
+    trigger: 'expedition-return',
+    visual: { description: 'The expedition result sheet: outcome, losses, loot, tiles seen', hooks: ['data-expedition-result'] },
+    haptic: 'none',
+    sound: ['expedition'],
+    events: ['expedition_return'],
+  }),
+  // A raid's result: the battle summary carries the win or loss (battle-result row); a nest taken adds the drums.
+  row({
+    trigger: 'raid-result',
+    visual: { description: 'The battle summary after a raid; a taken nest turns claimed on the map', hooks: ['data-tile-raid', 'data-battle-summary'] },
+    haptic: 'none',
+    sound: ['conquest'],
+    events: ['nest_raided'],
   }),
 ]);
 

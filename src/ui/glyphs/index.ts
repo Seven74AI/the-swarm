@@ -8,6 +8,7 @@
 import type { BuildingType } from '../../state/queries';
 import type { ResourceId } from '../shell/resourceCatalog';
 import type { Glyph } from './Glyph';
+import { TERRAIN_GLYPHS as TERRAIN_GLYPHS_FOR_COUNT } from './terrain';
 import {
   GlyphBarracks,
   GlyphChitinArmory,
@@ -80,5 +81,11 @@ export const BUILDING_GLYPHS: Readonly<Record<BuildingType, Glyph>> = {
   granary: GlyphGranary,
 };
 
-/** Resources plus buildings: the spec's twenty, plus the four buildings added since (the gear is extra). */
-export const GLYPH_COUNT = Object.keys(RESOURCE_GLYPHS).length + Object.keys(BUILDING_GLYPHS).length;
+export { TERRAIN_GLYPHS } from './terrain';
+
+/**
+ * Resources plus buildings plus the surface's terrain (Story 6.12, Expansion's
+ * set): the spec's twenty, the buildings added since, and six terrain glyphs
+ * (the gear is extra).
+ */
+export const GLYPH_COUNT = Object.keys(RESOURCE_GLYPHS).length + Object.keys(BUILDING_GLYPHS).length + Object.keys(TERRAIN_GLYPHS_FOR_COUNT).length;

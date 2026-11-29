@@ -36,7 +36,7 @@ export type Voice = Tone | Noise;
  * `prestige` and `discovery` (an expedition, exploration or ship returns) are
  * kept from the old AudioSystem.
  */
-export type SoundCue = 'key' | 'crunch' | 'beat' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery';
+export type SoundCue = 'key' | 'crunch' | 'beat' | 'breakthrough' | 'hatch' | 'victory' | 'defeat' | 'draw' | 'phase' | 'decision' | 'prestige' | 'discovery' | 'claim' | 'expedition' | 'conquest';
 
 export const SOUND_CUES: readonly SoundCue[] = Object.freeze([
   'key',
@@ -51,6 +51,9 @@ export const SOUND_CUES: readonly SoundCue[] = Object.freeze([
   'decision',
   'prestige',
   'discovery',
+  'claim',
+  'expedition',
+  'conquest',
 ]);
 
 const tone = (hz: number, startS: number, lengthS: number, gain: number, wave?: Wave): Tone =>
@@ -79,13 +82,19 @@ export const SOUNDS: Readonly<Record<SoundCue, readonly Voice[]>> = Object.freez
   decision: Object.freeze([tone(880, 0, 0.18, 0.1), tone(660, 0.16, 0.26, 0.1)]),
   prestige: Object.freeze([tone(523, 0, 0.2, 0.15), tone(659, 0.12, 0.2, 0.15), tone(784, 0.24, 0.2, 0.15), tone(1047, 0.36, 0.3, 0.15)]),
   discovery: Object.freeze([tone(440, 0, 0.3, 0.1), tone(554, 0.12, 0.25, 0.08), tone(660, 0.24, 0.2, 0.06)]),
+  // Story 6.12, Expansion's own: a claim drives a stake in (a knock, then a short open fourth).
+  claim: Object.freeze([noise(600, 0, 0.04, 0.07), tone(196, 0.03, 0.12, 0.08, 'triangle'), tone(262, 0.1, 0.18, 0.07, 'triangle')]),
+  // A party home: a distant horn, a fifth that swells.
+  expedition: Object.freeze([tone(220, 0, 0.35, 0.08, 'sawtooth'), tone(330, 0.15, 0.4, 0.06, 'sawtooth')]),
+  // A nest taken: drums, then the colony's rising triad.
+  conquest: Object.freeze([noise(300, 0, 0.08, 0.1), noise(300, 0.15, 0.08, 0.1), tone(262, 0.25, 0.15, 0.1, 'triangle'), tone(330, 0.35, 0.15, 0.1, 'triangle'), tone(392, 0.45, 0.3, 0.1, 'triangle')]),
 });
 
 /**
  * At most this many of a cue in any 1 s (UX-DR37): hatches can come many to a
  * tick and a held button repeats up to 8 times a second.
  */
-export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2, discovery: 2 });
+export const SOUND_RATE_LIMITS: Readonly<Partial<Record<SoundCue, number>>> = Object.freeze({ hatch: 1, key: 8, crunch: 8, beat: 8, breakthrough: 2, discovery: 2, claim: 4, expedition: 2, conquest: 2 });
 
 /** The window the limits count over. */
 export const SOUND_RATE_WINDOW_MS = 1000;
