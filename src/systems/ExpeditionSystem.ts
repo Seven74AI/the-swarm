@@ -144,8 +144,9 @@ function targetOf(exp: Expedition): number {
 /**
  * What the expedition finds, from its own rolls: lost (under its risk), back
  * with losses and half the loot (within the partial band), or all back with
- * the full loot. Success reveals the target and the tiles around it; a
- * partial return the target only. Pure; the same for any step length.
+ * the full loot. A good trip (success or partial) adds a survey point to a
+ * hidden target and reveals it at its depth (Story 11.2); a target still
+ * hidden brings no terrain loot. Pure; the same for any step length.
  */
 export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStream = expeditionRolls(state, exp)): ExpeditionOutcome {
   const roll = rng.float();
@@ -162,8 +163,13 @@ export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStr
     warriorsLost = Math.min(exp.warriors, killed - scoutsLost);
   }
   const loot: Partial<Record<LootResource, number>> = {};
-  // A nest's stores are taken by a raid (Story 6.6), never by scouts.
-  const y = tile && tile.type !== TileType.ENEMY_NEST ? territoryBalance.yields[tile.type] : undefined;
+  // Story 11.2: a good trip adds one survey point to a hidden target only; the tile comes out of the fog at its depth.
+  const hidden = tile !== undefined && !tile.discovered;
+  const depth = hidden ? surveyDepth(state, target) : 0;
+  const points = hidden ? Math.min(depth, (tile.surveyed ?? 0) + 1) : 0;
+  const stillHidden = hidden && points < depth;
+  // A nest's stores are taken by a raid (Story 6.6), never by scouts; a tile still hidden brings no terrain loot (its type stays secret).
+  const y = tile && tile.type !== TileType.ENEMY_NEST && !stillHidden ? territoryBalance.yields[tile.type] : undefined;
   const share = partial ? E.partialLoot : 1;
   if (y) {
     const amount = Math.floor(E.lootPerMember * sent * share);
@@ -171,11 +177,7 @@ export function expeditionOutcome(state: GameState, exp: Expedition, rng: RngStr
   }
   // Rare space drops (the first void crystals, antimatter and dark matter come from here, in Expansion).
   for (const r of ['voidCrystals', 'antimatter', 'darkMatter'] as const) if (chance(rng, E.spaceDropChance)) loot[r] = 1;
-  // Story 11.2: a good trip (success or partial) adds one survey point to its target only; the tile comes out of the fog at its depth.
-  const hidden = tile !== undefined && !tile.discovered;
-  const depth = hidden ? surveyDepth(state, target) : 0;
-  const points = hidden ? Math.min(depth, (tile.surveyed ?? 0) + 1) : 0;
-  const revealed = hidden && points >= depth ? [target] : [];
+  const revealed = hidden && !stillHidden ? [target] : [];
   return { result: partial ? 'partial' : 'success', scoutsLost, warriorsLost, loot, revealed, survey: hidden ? { points, depth } : null };
 }
 
@@ -184,9 +186,11 @@ export function applyOutcome(state: GameState, exp: Expedition, o: ExpeditionOut
   if (!state.expeditions.some((e) => e.id === exp.id)) return state;
   const r = { ...state.resources };
   for (const [k, v] of Object.entries(o.loot) as [LootResource, number][]) r[k] = r[k] + v;
-  const reveal = new Set(o.revealed);
   const target = targetOf(exp);
-  const surveyed = o.survey?.points;
+  // The point is added to the tile as it is now, so two returns scored against the same state each count (Story 11.2).
+  const t = state.mapTiles[target];
+  const surveyed = o.survey && t && !t.discovered ? Math.min(o.survey.depth, (t.surveyed ?? 0) + 1) : undefined;
+  const reveal = new Set(surveyed !== undefined && o.survey && surveyed >= o.survey.depth ? [...o.revealed, target] : o.revealed);
   return {
     ...state,
     resources: r,

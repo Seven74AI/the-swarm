@@ -40,6 +40,16 @@ function trip(s: GameState, target: number, roll: number): GameState {
 }
 
 describe('survey depth (Story 11.2)', () => {
+  it('reads from a table of whole depths of at least 1', () => {
+    const t = territoryBalance.survey.depthByRing;
+    expect(t.length).toBeGreaterThan(0);
+    for (const d of t) {
+      expect(Number.isInteger(d)).toBe(true);
+      expect(d).toBeGreaterThanOrEqual(1);
+    }
+    expect(Number.isInteger(territoryBalance.survey.rivalTrail)).toBe(true);
+  });
+
   it('is at least 1, and a farther ring is never shallower than a nearer one', () => {
     const s = colony();
     for (let i = 0; i < 64; i++) expect(surveyDepth(s, i)).toBeGreaterThanOrEqual(1);
@@ -71,12 +81,39 @@ describe('a trip to hidden ground (Story 11.2)', () => {
     let s = colony();
     const depth = surveyDepth(s, FAR);
     for (let n = 1; n <= depth; n++) {
-      const o = expeditionOutcome(launchExpedition(s, 1, 1, FAR), launchExpedition(s, 1, 1, FAR).expeditions.at(-1)!, fixedRng(SUCCESS));
+      const launched = launchExpedition(s, 1, 1, FAR);
+      const o = expeditionOutcome(launched, launched.expeditions.at(-1)!, fixedRng(SUCCESS));
       expect(o.revealed).toEqual(n === depth ? [FAR] : []);
       s = trip(s, FAR, SUCCESS);
       expect(s.mapTiles[FAR].discovered).toBe(n === depth);
       expect(Number.isInteger(s.mapTiles[FAR].surveyed)).toBe(true);
       expect(s.mapTiles[FAR].surveyed!).toBeLessThanOrEqual(depth);
+    }
+  });
+
+  it('two good trips to the same tile scored against the same state each add their point', () => {
+    const s = colony();
+    const one = launchExpedition(s, 1, 1, FAR);
+    const two = launchExpedition(one, 1, 1, FAR);
+    const [a, b] = two.expeditions;
+    const oa = expeditionOutcome(two, a, fixedRng(SUCCESS));
+    const ob = expeditionOutcome(two, b, fixedRng(SUCCESS));
+    const after = applyOutcome(applyOutcome(two, a, oa), b, ob);
+    expect(after.mapTiles[FAR].surveyed).toBe(Math.min(2, surveyDepth(s, FAR)));
+    expect(after.mapTiles[FAR].discovered).toBe(surveyDepth(s, FAR) <= 2);
+  });
+
+  it("never gives a hidden tile's type away: no terrain loot until the trip that reveals it", () => {
+    const s = colony();
+    const depth = surveyDepth(s, FAR);
+    let cur = s;
+    for (let n = 1; n <= depth; n++) {
+      const launched = launchExpedition(cur, 1, 1, FAR);
+      const o = expeditionOutcome(launched, launched.expeditions.at(-1)!, fixedRng(SUCCESS));
+      const terrain = (o.loot.food ?? 0) + (o.loot.wood ?? 0) + (o.loot.stone ?? 0);
+      if (n < depth) expect(terrain).toBe(0);
+      else expect(terrain).toBeGreaterThan(0);
+      cur = applyOutcome(launched, launched.expeditions.at(-1)!, o);
     }
   });
 
@@ -109,6 +146,12 @@ describe('a trip to hidden ground (Story 11.2)', () => {
 });
 
 describe('saves from before survey depth (Story 11.2)', () => {
+  it('keeps survey points a save already carries', () => {
+    const s = createInitialState();
+    const data = { version: 58, timestamp: 0, playTimeMs: 0, gameState: { ...s, mapTiles: s.mapTiles.map((t, i) => ({ ...t, surveyed: i === 5 ? 2 : 0 })) } as GameState };
+    expect(migrateSave(data, 58, 59).gameState.mapTiles[5].surveyed).toBe(2);
+  });
+
   it('a numbered step gives every tile `surveyed: 0` and keeps the fog where it was', () => {
     const s = createInitialState();
     const old = s.mapTiles.map((t, i) => {

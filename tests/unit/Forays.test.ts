@@ -211,9 +211,10 @@ describe('saves from before forays (Story 10.2)', () => {
   it('migrate to a full pool with none out', () => {
     const old = createInitialState() as unknown as Record<string, unknown>;
     const { forays: _drop, ...rest } = old;
-    const prev = SaveManager.SAVE_VERSION - 1;
-    const migrated = migrateSave({ version: prev, timestamp: 0, playTimeMs: 0, gameState: rest as unknown as GameState }, prev, SaveManager.SAVE_VERSION);
-    expect(migrated.version).toBe(SaveManager.SAVE_VERSION);
+    // The foray step is v57 → v58 (later steps add other fields).
+    const migrated = migrateSave({ version: 57, timestamp: 0, playTimeMs: 0, gameState: rest as unknown as GameState }, 57, 58);
+    expect(migrated.version).toBe(58);
+    expect(SaveManager.SAVE_VERSION).toBeGreaterThanOrEqual(58);
     expect(migrated.gameState.forays).toEqual({ charges: forayBalance.maxCharges, refillMs: 0, out: null });
     expect(migrated.gameState.nextIds.foray).toBeGreaterThanOrEqual(1);
   });

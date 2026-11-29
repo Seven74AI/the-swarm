@@ -15,6 +15,7 @@ import {
   launchExpedition,
   resolveExpedition,
   tickExpeditions,
+  surveyDepth,
 } from '../../src/systems/ExpeditionSystem';
 import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
 import { territoryBalance } from '../../src/data/balance/territory';
@@ -93,6 +94,11 @@ describe('sending an expedition (Story 6.5)', () => {
   });
 });
 
+/** FAR one survey point short of its depth (Story 11.2), so the next good trip reveals it and brings its loot. */
+function oneShort(s: GameState): GameState {
+  return { ...s, mapTiles: s.mapTiles.map((t, i) => (i === FAR ? { ...t, surveyed: surveyDepth(s, FAR) - 1 } : t)) };
+}
+
 describe('an expedition comes back (Story 6.5)', () => {
   const out = (s: GameState, roll: number) => {
     const next = launchExpedition(s, 3, 2, FAR);
@@ -101,14 +107,14 @@ describe('an expedition comes back (Story 6.5)', () => {
   };
 
   it('a success brings everyone back, the terrain resource in whole amounts, and surveys the target only (Story 11.2)', () => {
-    const { next, exp, o } = out(colony(), 0.999);
+    const { next, exp, o } = out(oneShort(colony()), 0.999);
     expect(o.result).toBe('success');
     expect(o.scoutsLost + o.warriorsLost).toBe(0);
     expect(o.loot.wood).toBeGreaterThan(0);
     expect(o.loot.food ?? 0).toBe(0);
     for (const v of Object.values(o.loot)) expect(Number.isInteger(v)).toBe(true);
-    // Story 11.2: never the ring; the target itself only once its survey reaches its depth.
-    expect(o.revealed.every((i) => i === FAR)).toBe(true);
+    // Story 11.2: never the ring; the target itself, as this trip reaches its depth.
+    expect(o.revealed).toEqual([FAR]);
     expect(o.survey).not.toBeNull();
     const after = applyOutcome(next, exp, o);
     expect(after.mapTiles[FAR].surveyed).toBe(o.survey!.points);
@@ -120,7 +126,7 @@ describe('an expedition comes back (Story 6.5)', () => {
   });
 
   it('a partial return loses some, brings less, and surveys only the target', () => {
-    const s = colony();
+    const s = oneShort(colony());
     const { exp, o } = out(s, 0);
     const partial = expeditionOutcome(launchExpedition(s, 3, 2, FAR), exp, fixedRng(exp.risk + E.partialBand / 2));
     const full = expeditionOutcome(launchExpedition(s, 3, 2, FAR), exp, fixedRng(0.999));

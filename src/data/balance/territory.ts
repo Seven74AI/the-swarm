@@ -55,6 +55,14 @@ export const territoryBalance = {
   // Story 6.13: a gentler growth, so the land keeps growing through weeks 2–6.
   claim: { food: 5000, wood: 3000, growth: 1.32 },
   /**
+   * Survey depth (Story 11.2, decision #104): the good trips (successes or
+   * partial returns) a hidden tile takes to come out of the fog, by its ring
+   * (8-directional steps from home; past the last entry, the last). The rival
+   * queen's nest takes `rivalTrail` fewer (its foragers wear a trail), never
+   * below 1.
+   */
+  survey: { depthByRing: [1, 1, 1, 2, 3] as readonly number[], rivalTrail: 1 },
+  /**
    * Expeditions (Story 6.5, FR48, FR37): a party goes to a tile and comes
    * back. It takes `baseMs + perTileMs × distance` real time (distance: the
    * fewest steps from the nearest claimed tile, at least 1), so minutes to a
@@ -66,14 +74,6 @@ export const territoryBalance = {
    * terrain's resource for each member sent, and a `spaceDropChance` of each
    * space resource.
    */
-  /**
-   * Survey depth (Story 11.2, decision #104): the good trips (successes or
-   * partial returns) a hidden tile takes to come out of the fog, by its ring
-   * (8-directional steps from home; past the last entry, the last). The rival
-   * queen's nest takes `rivalTrail` fewer (its foragers wear a trail), never
-   * below 1.
-   */
-  survey: { depthByRing: [1, 1, 1, 2, 3] as readonly number[], rivalTrail: 1 },
   expedition: {
     // Story 6.13: hours, not minutes, so scouting lasts into Expansion's weeks (#561).
     baseMs: 60 * MINUTE_MS,
