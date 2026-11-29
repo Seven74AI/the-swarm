@@ -326,6 +326,8 @@ export interface GameState {
    */
   lifetime: {
     revealsSeen: string[];
+    /** The ending has played (Story 6.10, save v53): it plays once per save; prestige keeps it. */
+    endingSeen?: boolean;
     /** First-time lines already written (Story 9.25, save v46): each tip is told once per save; prestige keeps them. */
     tipsSeen?: string[];
     /**
@@ -618,7 +620,7 @@ export function createInitialState(): GameState {
     victoryAchieved: false,
     phaseGoal: null,
     decision: { open: null, nextSpawnSessionMs: null },
-    lifetime: { revealsSeen: [], phasesCompleted: [], tipsSeen: [] },
+    lifetime: { revealsSeen: [], phasesCompleted: [], tipsSeen: [], endingSeen: false },
     spaceship: {
       level: 0,
       fuel: 0,
