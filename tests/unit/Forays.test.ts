@@ -15,6 +15,7 @@ import { migrateSave } from '../../src/persistence/migrations';
 import { SaveManager } from '../../src/persistence/SaveManager';
 import { fixedRng } from './helpers/rng';
 import { MS_PER_SEC } from '../../src/data/constants';
+import { freeWorkers } from '../../src/systems/Workforce';
 
 const at = (x: number, y: number) => y * 8 + x;
 const HOME = territoryBalance.home;
@@ -89,6 +90,14 @@ describe('sending a foray (Story 10.2)', () => {
     expect(sent.forays.out!.durationMs).toBeLessThan(60 * MS_PER_SEC);
     // Nothing else changed in place.
     expect(s.forays.charges).toBe(3);
+  });
+
+  it('a party out is still spoken for: no role can take it while it travels', () => {
+    const s = withCharges(colony(20), 3);
+    const sent = sendForay(s, MEADOW, 5);
+    expect(freeWorkers(sent)).toBe(freeWorkers(s));
+    const back = resolveForay(sent, sent.forays.out!, fixedRng(0.999));
+    expect(freeWorkers(back)).toBe(freeWorkers(s));
   });
 
   it('refuses with a reason, and changes nothing', () => {
