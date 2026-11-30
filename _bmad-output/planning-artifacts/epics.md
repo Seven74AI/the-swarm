@@ -3746,7 +3746,7 @@ So that every Epic 11 story is measured against #561.
 **Given** `pacingTargets` (`src/data/balance/pacing.ts`)
 **When** it gains `lastReveal`
 **Then** the target has a lower bound (`minDay`: 22, the start of week 4) and an upper bound (`maxDay`: 42, the end of week 6).
-**And** the report judges the first run only (a prestige draws a new map). The reveal day is the day of the first check-in that starts with no hidden tile (`CheckInRecord.hiddenAtStart === 0`): the sim samples at check-ins, and expeditions resolve in the gaps between them.
+**And** the report judges the first run only (a prestige draws a new map). The reveal day is the day of the first check-in that starts with no hidden tile (`CheckInRecord.hiddenAtStart === 0`): the sim samples at check-ins, and expeditions resolve in the gaps between them. Amended (decision #110): a check-in that *ends* with every tile seen also counts, dated by its start day, so a reveal in play is not pushed to the next morning.
 **And** the gate passes only when the reveal day is at least `minDay`, at most `maxDay`, and no later than the day Expansion ended. The same day counts as within. Revealing the last tile in Space fails the gate, because scouting is Expansion's.
 **And** a run whose map is never fully revealed fails the gate, saying so. So does a run whose Expansion never ends within the sim's days. A run that never reaches Expansion has no verdict (`n/a`).
 **And** tests of the report's logic import the bounds from `pacingTargets`. No test asserts a balance outcome (`pacing.ts`: "tests never assert them").
@@ -3820,7 +3820,7 @@ So that I can see a trip paid off even when the fog stays.
 
 **Given** FRONT → MAP (`src/ui/front/MapView.tsx`) at 360×640
 **When** the player taps a hidden tile with survey points
-**Then** its peek shows `SURVEYED n OF m` (copy in `MAP_COPY`), reachable with one thumb. A hidden tile with no points shows no line.
+**Then** its peek shows `SURVEYED n OF m` (copy in `MAP_COPY`), reachable with one thumb. Amended (#621, decision #110): `m` is the depth of the tile's ring, never the rival nest's shallower trail, so the line never gives the nest away; the nest comes out of the fog a trip early. A hidden tile with no points shows no line.
 **And** the peek's EXPEDITION action (`TILE_ACTIONS`) is unchanged.
 
 **Given** an expedition that comes back
@@ -3886,10 +3886,10 @@ So that an intruder is a moment to act on, not only a peek.
 
 **Given** an intruder in the nest (Story 9.23)
 **When** the player taps it in the scene or the close-up (`actions.chaseIntruder`)
-**Then** each tap cuts its stay by `Math.floor(intruderBalance.chaseCutMs / guardFactor(s))`. `guardFactor` shrinks as guards are added, so more guards never cut less (an invariant test).
+**Then** each tap cuts its stay by `Math.floor(intruderBalance.chaseCutMs / guardFactor(s))`. Amended (decision #110): capped at `maxStayMs / chaseMinTaps`, so a fresh intruder always takes at least two taps however many guards. `guardFactor` shrinks as guards are added, so more guards never cut less (an invariant test).
 **And** a short cooldown (`chaseCooldownMs`, kept in state) stops the chase being spammed.
 **And** the peek stays reachable through its own control.
-**And** when the taps drive it out before its stay runs out, the colony gets a reward of whole amounts (`intruderBalance.chaseReward`), drawn from a keyed stream on the intruder's arrival count (`keyedStream(seed, prestige.count, STREAM_KEYS.chase, s.intrusions.arrived)` with a new `STREAM_KEYS.chase`, Story 3.1; the intruder has no id). The same save gives the same reward at any step length.
+**And** when the taps drive it out before its stay runs out, the colony gets a reward of whole amounts (`intruderBalance.chaseReward`; amended, decision #110: never past the food limit, so a full store gets less, down to none), drawn from a keyed stream on the intruder's arrival count (`keyedStream(seed, prestige.count, STREAM_KEYS.chase, s.intrusions.arrived)` with a new `STREAM_KEYS.chase`, Story 3.1; the intruder has no id). The same save gives the same reward at any step length.
 **And** an intruder that leaves on its own gives nothing, as today.
 **And** one spread-based state write per action. Refusals are typed (no intruder, cooling down).
 

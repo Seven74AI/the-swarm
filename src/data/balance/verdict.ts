@@ -6,4 +6,6 @@
  */
 export const verdictBalance = {
   runsOutWithinMs: 10 * 60 * 1000,
+  /** `NEST FULL IN`: the smallest this-many terms of its sum are summed exactly, the rest in closed form. */
+  exactRoomTerms: 256,
 } as const;

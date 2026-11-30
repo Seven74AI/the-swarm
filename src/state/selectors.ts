@@ -1,5 +1,5 @@
 import { forayBalance } from '../data/balance/forays';
-import { ROLES, type RoleId } from '../data/content/roles';
+import { rolesForPhase, type RoleId } from '../data/content/roles';
 import { forayLoot, forayRefusal, forayResource, forayRisk, spaceForayLoot, spaceForayRefusal, spaceForayResource, spaceLootMultiplier } from '../systems/Forays';
 import { dueTips } from '../systems/Tips';
 import type { TipId } from '../data/content/tips';
@@ -1370,17 +1370,13 @@ export const selectPriceTags = computed<PriceTags>(() => {
   const roles: Partial<Record<RoleId, number>> = {};
   if (freeWorkers(s) >= 1) {
     const base = netFoodPerSec(s);
-    // Every role but GATHER and RESEARCH changes the food the same way (the worker stops bringing in idle food), so three moves cover them all.
-    const memo = new Map<string, number | null>();
-    for (const r of ROLES) {
-      const kind = r.id === 'gather' || r.id === 'research' ? r.id : 'other';
-      if (!memo.has(kind)) {
-        const moved = moveWorkers(s, 'free', r.id, 1);
-        // Only where the [+] can act: a move the rules refuse leaves the state as it was.
-        memo.set(kind, moved === s ? null : netFoodPerSec(moved) - base);
-      }
-      const d = memo.get(kind);
-      if (d !== null && d !== undefined && Math.abs(d) > TAG_EPSILON) roles[r.id] = d;
+    // Each role the phase shows, by its own move: refusals and food effects are per role.
+    for (const r of rolesForPhase(s.phase as Phase)) {
+      const moved = moveWorkers(s, 'free', r.id, 1);
+      // Only where the [+] can act: a move the rules refuse leaves the state as it was.
+      if (moved === s) continue;
+      const d = netFoodPerSec(moved) - base;
+      if (Math.abs(d) > TAG_EPSILON) roles[r.id] = d;
     }
   }
   // Only the larvae the free rooms can take become eaters (a full nest adds none).
