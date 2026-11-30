@@ -22,15 +22,15 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@testing-library/preact": "^3.2.6",
-    "@types/node": "^26.6.7",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
     "oxlint": "^1.95.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
