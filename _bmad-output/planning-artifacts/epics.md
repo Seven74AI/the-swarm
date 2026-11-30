@@ -1492,7 +1492,7 @@ So that no balance change ever ships a soft-lock.
 **Given** `tests/sim/reachability.test.ts`
 **When** it runs in `pnpm test`
 **Then** for each of Egg Laying, Colony and Combat, starting at that phase's entry state, the guard is met within a generous ceiling (for example 10× the GDD target, set in the test file, not the target itself) without prestige
-**And** it uses a fixed seed, asserts `reached === true` and `prestiged === false`, and fails if the run stalls (no progress in any guard condition across a full simulated day)
+**And** it uses a fixed seed, asserts `reached === true` and `prestiged === false`, and fails if the run stalls (no progress in any guard condition across a full simulated day) (decision #111: a rise at any check-in counts; spending a goal stock is not a stall)
 
 **Covers:** FR33 (soft-lock), FR39 · NFR12
 
@@ -3951,7 +3951,7 @@ So that the last tile falls in Expansion's later weeks and nothing else moves.
   - new **`perDepthMs: 150 min`**: deep hidden ground takes longer, by its ring's depth.
 
   The base trip timers and the risk are unchanged.
-- ~~**The simulated player (decision #109, behaviour):** a building paid in a goal stock (Space's space resources) waits until twice its price is held.~~ Withdrawn by decision #111: the stall check now counts a day that earns, so spending the goal stock is no longer a stall and the reserve is not needed.
+- ~~**The simulated player (decision #109, behaviour):** a building paid in a goal stock (Space's space resources) waits until twice its price is held.~~ Withdrawn by decision #111: the stall check now counts a day that earns, so spending the goal stock is no longer a stall and the reserve is not needed. Re-measured without it on seeds 1–4: every gate still passes (16 of 16), the last reveal days are unchanged, and the first run reaches Transcendence a few hours to half a day sooner (days 57–58).
 - **Last reveal:** day 10 / 8 / 9 / 10 → **day 32 / 26 / 26 / 31, PASS.** Each is within Expansion, which ends on days 37 / 37 / 36 / 36.
 - **Held on every seed:**
   - gate 1 at 1m 40s, gate 2 on day 7, gate 3 at 1m 45s;

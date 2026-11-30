@@ -1,7 +1,8 @@
 /**
  * The reachability stall rule (decision #111, owner-approved test change): a
  * simulated day counts as progress when any goal amount rose at any check-in
- * that day, against the reading just before it. Spending (a buy that drops a
+ * that day, against the reading after the check-in before it (the previous
+ * day's last reading for the first one, so overnight income counts). Spending (a buy that drops a
  * held stock) is not a stall, as long as something was earned that day; a
  * day where nothing rose at all is.
  */
@@ -19,7 +20,7 @@ describe('the stall rule', () => {
 
   it('a buy that drops the stock below its best is progress when income adds to it again that day', () => {
     // The Space critical path: buys spend the goal stock, income refills it, no new best all day.
-    expect(dayProgressed([200, 40], [[100, 40], [125, 40], [11, 40], [33, 41]])).toBe(true);
+    expect(dayProgressed([200, 40], [[100, 40], [125, 40], [11, 40], [33, 40]])).toBe(true);
   });
 
   it('a rise in any one goal amount is progress', () => {
@@ -28,5 +29,10 @@ describe('the stall rule', () => {
 
   it('a day with no check-ins is not progress', () => {
     expect(dayProgressed([1], [])).toBe(false);
+  });
+
+  it('refuses readings that do not line up with the start', () => {
+    expect(() => dayProgressed([1, 2], [[1]])).toThrow();
+    expect(() => dayProgressed([1], [[1, 2]])).toThrow();
   });
 });
