@@ -6,8 +6,9 @@
  * (Story 3.7) starts at that phase's entry state and plays a check-in
  * schedule with a fixed seed. The phase goal must be met (the goal latches
  * and the player taps CONTINUE into the next phase) within a generous
- * ceiling, without prestige, and the run must never stall: across every full
- * simulated day at least one guard condition reaches a new best.
+ * ceiling, without prestige, and the run must never stall: on every full
+ * simulated day some guard condition rises at a check-in (`dayProgressed`,
+ * decision #111: spending the goal's own stock is not a stall).
  *
  * Entry states are real: Egg Laying starts from `createInitialState()`, and
  * each later phase starts from the state the previous phase's run committed
@@ -28,6 +29,7 @@ import { goalFor, type Transition } from '../../src/phases/transitions';
 import { simBalance } from '../../src/data/balance/sim';
 import { pacingTargets } from '../../src/data/balance/pacing';
 import { DAY_MS } from '../../src/data/constants';
+import { dayProgressed } from '../../src/sim/stall';
 
 
 // catch-up logs one info line per resume; keep the test output readable.
@@ -77,7 +79,7 @@ interface Reach {
   /** The phase goal was met and the player committed into the next phase. */
   readonly reached: boolean;
   readonly prestiged: boolean;
-  /** A full simulated day passed with no guard condition reaching a new best. */
+  /** A full simulated day passed with no guard condition rising at any check-in. */
   readonly stalled: boolean;
   readonly result: SimResult;
   /** The state the run ended in: the next phase's entry state when `reached`. */
@@ -101,20 +103,19 @@ function reach(entry: GameState, ceiling: Ceiling, policy: PlayerPolicy): Reach 
   const runner = new SimRunner({ state: entry, seed: SEED, schedule, policy, stopWhen: (s) => s.phase === goal.to });
   const commits: { from: Phase; to: Phase }[] = [];
   runner.bus.subscribe('phase_committed', (e) => commits.push(e));
-  let best = conditionValues(goal, runner.state);
+  let last = conditionValues(goal, runner.state);
   let stalled = false;
   let i = 0;
   for (let day = 0; day < days && !runner.stopped && !stalled; day++) {
     const today: CheckIn[] = schedule.slice(i, i + simBalance.checkInsPerDay) as CheckIn[];
-    let progressed = false;
+    const start = last;
+    const readings: number[][] = [];
     for (const c of today) {
       runner.checkIn(c, i++);
-      const now = conditionValues(goal, runner.state);
-      if (now.some((v, k) => v > best[k])) progressed = true;
-      best = best.map((b, k) => Math.max(b, now[k]));
+      readings.push((last = conditionValues(goal, runner.state)));
       if (runner.stopped) break;
     }
-    if (!progressed && !runner.stopped) stalled = true;
+    if (!runner.stopped && !dayProgressed(start, readings)) stalled = true;
   }
   const result = runner.result();
   return { reached: result.state.phase === goal.to, prestiged: result.prestiged, stalled, result, end: result.state, commits };
@@ -157,7 +158,7 @@ for (const [name, policy] of POLICIES) describe(`every MVP phase goal is reachab
       expect(entry.phase).toBe(phase);
       const r = runOf(phase);
       const ceiling = ceilingFor(phase);
-      expect(r.stalled, 'stalled: a full simulated day with no guard condition reaching a new best').toBe(false);
+      expect(r.stalled, 'stalled: a full simulated day with no guard condition rising').toBe(false);
       expect(r.reached, 'the goal was not met within the ceiling').toBe(true);
       expect(r.prestiged).toBe(false);
       expect(r.result.activeMs, 'active play over the ceiling').toBeLessThanOrEqual(ceiling.activeMs);

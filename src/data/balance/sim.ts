@@ -27,11 +27,6 @@ export const simBalance = {
    * busy across the overnight gap instead of every party being home at once.
    */
   longTripMs: 9 * HOUR_MS,
-  /**
-   * Story 11.6 (decision #109): in Space, a building paid in a goal stock waits
-   * until the player holds this many times its price (as the claim reserve, #98).
-   */
-  spaceGoalReserveTimes: 2,
   /** Workers the simulated player sends on each foray, at most (Story 10.2). */
   forayParty: 10,
   /**
