@@ -40,6 +40,8 @@ export interface ButtonProps {
 
 interface Hold {
   pointerId: number;
+  /** Removes the window listeners that end the hold wherever the pointer is released. */
+  unlisten: () => void;
   timer: ReturnType<typeof setTimeout> | null;
   heldMs: number;
   fired: boolean;
@@ -86,6 +88,7 @@ export function Button(props: ButtonProps) {
   function clear(): void {
     const h = hold.current;
     if (h?.timer != null) clearTimeout(h.timer);
+    h?.unlisten();
     hold.current = null;
     pressed.value = false;
   }
@@ -120,8 +123,25 @@ export function Button(props: ButtonProps) {
     // Touch pointers are captured implicitly; release so dragging off is seen.
     if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
     pressed.value = true;
+    // The release may land elsewhere: a sheet can slide up over the held button (the
+    // room-opened choice over DIG) and take it. Any release or cancel of this pointer,
+    // or the window losing focus, ends the hold; a release over the button is its own.
+    const pointerId = e.pointerId;
+    const away = (ev: Event): void => {
+      if (ev instanceof PointerEvent && (ev.pointerId !== pointerId || el.contains(ev.target as Node))) return;
+      if (hold.current?.pointerId === pointerId) clear();
+    };
+    window.addEventListener('pointerup', away, true);
+    window.addEventListener('pointercancel', away, true);
+    window.addEventListener('blur', away);
+    const unlisten = (): void => {
+      window.removeEventListener('pointerup', away, true);
+      window.removeEventListener('pointercancel', away, true);
+      window.removeEventListener('blur', away);
+    };
     hold.current = {
-      pointerId: e.pointerId,
+      pointerId,
+      unlisten,
       timer: repeat ? setTimeout(step, HOLD_DELAY_MS) : null,
       heldMs: HOLD_DELAY_MS,
       fired: false,

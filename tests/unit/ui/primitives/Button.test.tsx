@@ -149,6 +149,73 @@ describe('Button primitive (Story 1.11)', () => {
     expect(onPress).toHaveBeenCalledTimes(4);
   });
 
+  // A sheet that slides up over a held button (the room-opened choice over DIG) takes the
+  // finger's release: the hold must still end, and stay ended after a pick on the sheet.
+  it('a release anywhere ends the hold, even over a sheet that covered the button, and fires nothing more', () => {
+    const onPress = vi.fn(() => OK);
+    const { container } = render(<Button verb="DIG" onPress={onPress} repeat />);
+    const el = button(container);
+    const sheet = document.createElement('div');
+    document.body.append(sheet);
+
+    fireEvent.pointerDown(el, { pointerId: 7, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(HOLD_DELAY_MS + REPEAT_INTERVAL_MS * 3);
+    });
+    const held = onPress.mock.calls.length;
+    expect(held).toBeGreaterThan(0);
+
+    fireEvent.pointerUp(sheet, { pointerId: 7, button: 0 });
+    expect(el.dataset.pressed).not.toBe('true');
+    // A tap on the sheet (a room pick) with a new pointer: still nothing.
+    fireEvent.pointerDown(sheet, { pointerId: 8, button: 0 });
+    fireEvent.pointerUp(sheet, { pointerId: 8, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(onPress).toHaveBeenCalledTimes(held);
+
+    // The button still works afterwards.
+    fireEvent.pointerDown(el, { pointerId: 9, button: 0 });
+    fireEvent.pointerUp(el, { pointerId: 9, button: 0 });
+    expect(onPress).toHaveBeenCalledTimes(held + 1);
+    sheet.remove();
+  });
+
+  it('a pointer-cancel anywhere, or the window losing focus, ends the hold', () => {
+    const onPress = vi.fn(() => OK);
+    const { container } = render(<Button verb="DIG" onPress={onPress} repeat />);
+    const el = button(container);
+    const runHold = (pointerId: number, end: () => void) => {
+      fireEvent.pointerDown(el, { pointerId, button: 0 });
+      act(() => {
+        vi.advanceTimersByTime(HOLD_DELAY_MS + REPEAT_INTERVAL_MS);
+      });
+      const n = onPress.mock.calls.length;
+      end();
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(onPress).toHaveBeenCalledTimes(n);
+      expect(el.dataset.pressed).not.toBe('true');
+    };
+    runHold(1, () => fireEvent.pointerCancel(document.body, { pointerId: 1 }));
+    runHold(2, () => fireEvent.blur(window));
+  });
+
+  it("another pointer's release elsewhere does not end the hold", () => {
+    const onPress = vi.fn(() => OK);
+    const { container } = render(<Button verb="DIG" onPress={onPress} repeat />);
+    const el = button(container);
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(document.body, { pointerId: 2, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(HOLD_DELAY_MS + REPEAT_INTERVAL_MS * 3);
+    });
+    expect(onPress.mock.calls.length).toBeGreaterThan(1);
+    fireEvent.pointerUp(el, { pointerId: 1, button: 0 });
+  });
+
   it('a non-repeatable button does not repeat while held, and fires once on release', () => {
     const onPress = vi.fn(() => OK);
     const { container } = render(<Button verb="START" target="RESEARCH" onPress={onPress} />);
