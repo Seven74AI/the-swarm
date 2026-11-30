@@ -1223,7 +1223,11 @@ function migrateV57toV58(data: SaveData): SaveData {
 function migrateV58toV59(data: SaveData): SaveData {
   const gs = data.gameState as unknown as Record<string, unknown>;
   if (!Array.isArray(gs.mapTiles)) return { ...data, version: 59 };
-  const mapTiles = (gs.mapTiles as Record<string, unknown>[]).map((t) => ({ ...t, surveyed: typeof t.surveyed === 'number' && Number.isFinite(t.surveyed) ? Math.max(0, Math.floor(t.surveyed)) : 0 }));
+  const mapTiles = (gs.mapTiles as unknown[]).map((raw) => {
+    if (raw === null || typeof raw !== 'object') return raw;
+    const t = raw as Record<string, unknown>;
+    return { ...t, surveyed: typeof t.surveyed === 'number' && Number.isFinite(t.surveyed) ? Math.max(0, Math.floor(t.surveyed)) : 0 };
+  });
   return { ...data, version: 59, gameState: { ...gs, mapTiles } as unknown as GameState };
 }
 

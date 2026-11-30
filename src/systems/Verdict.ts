@@ -51,6 +51,19 @@ function hungerFix(s: GameState): VerdictFix {
   return !gatherHelps(s) && roomCanTake(s, 'pantry') ? 'room_jobs' : 'gather';
 }
 
+/**
+ * Σ 1/d for d from n − m + 1 to n (the i-th larva's wait, Story 11.4): the
+ * smallest `verdictBalance.exactRoomTerms` denominators exactly (where the
+ * error would matter), the rest as ln(n / d₀), so a huge brood stays cheap.
+ */
+function harmonicSpan(n: number, m: number): number {
+  const lo = n - m;
+  const exactTo = Math.min(n, lo + verdictBalance.exactRoomTerms);
+  let sum = 0;
+  for (let d = lo + 1; d <= exactTo; d++) sum += 1 / d;
+  return exactTo < n ? sum + Math.log(n / exactTo) : sum;
+}
+
 function check(s: GameState, kind: VerdictKind): Verdict | null {
   switch (kind) {
     case 'starving':
@@ -76,10 +89,9 @@ function check(s: GameState, kind: VerdictKind): Verdict | null {
       if (rooms <= 0 || waiting < rooms || k <= 0) return null;
       // The pipeline moves `count × k` a second and its count only drops as each larva matures, so the i-th takes
       // 1 / ((waiting − i) × k): the rooms are full after the sum of the first `rooms` of those.
-      let sec = 0;
-      for (let i = 0; i < rooms; i++) sec += 1 / ((waiting - i) * k);
-      // A forecast, not trouble yet: shown dim (warn is for what bites now).
-      return { kind, inMs: Math.max(1, Math.ceil(sec * MS_PER_SEC)), warn: false };
+      const sec = harmonicSpan(waiting, rooms) / k;
+      // A forecast, not trouble yet: shown dim (warn is for what bites now). Never under a second (it would read 0S).
+      return { kind, inMs: Math.max(MS_PER_SEC, Math.ceil(sec * MS_PER_SEC)), warn: false };
     }
     case 'growing':
       return { kind, warn: false };

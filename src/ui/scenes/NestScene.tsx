@@ -296,7 +296,7 @@ function IntruderTap({ intruder, at, onTap, chases = false }: { intruder: { kind
       type="button"
       class="nest-intruder"
       data-intruder={intruder.kind}
-      data-intruder-chase=""
+      data-intruder-chase={chases ? '' : undefined}
       aria-label={chases ? `chase it out: ${what}` : what}
       style={{ left: x, top: y, transform: `translate(-${x}, -${y})` }}
       onClick={() => onTap?.()}
