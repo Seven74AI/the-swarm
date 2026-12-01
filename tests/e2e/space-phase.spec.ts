@@ -3,6 +3,7 @@ import { openTab } from './helpers/tabs';
 import { settleReveals } from './helpers/reveal';
 import { tapContinue } from './helpers/phase';
 import { goalTarget, surfaceWonMap } from './helpers/guards';
+import { REFUSAL_COPY } from '../../src/data/content/refusals';
 
 /**
  * E2E: Space Phase UI — Neon Theme, Spaceship & Exploration Panels.
@@ -216,7 +217,7 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
       },
     });
     await expect(shipButton(page)).toHaveAttribute('aria-disabled', 'true', { timeout: 5000 });
-    await expect(shipButton(page)).toContainText(/can't afford/i);
+    await expect(shipButton(page)).toContainText(/needs [\d\s\u00a0\u202f]+ more /);
   });
 
   // ─── Explorations and probes (Story 7.3: from a planet's peek) ───
@@ -224,7 +225,7 @@ test.describe('Space Phase — Neon Theme & Panels', () => {
   test('without a ship, EXPLORE in a planet’s peek says it is locked', async ({ page }) => {
     await seedAndWaitForSpace(page);
     await page.locator('[data-planet="MARS"]').click();
-    await expect(page.locator('[data-planet-peek="MARS"] [data-action="explore"]')).toContainText(/locked/i);
+    await expect(page.locator('[data-planet-peek="MARS"] [data-action="explore"]')).toContainText(REFUSAL_COPY.locked({ what: 'a ship' }));
   });
 
   test('PROBE sends one scout and the probe shows among what is out', async ({ page }) => {

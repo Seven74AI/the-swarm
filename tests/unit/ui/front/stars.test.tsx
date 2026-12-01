@@ -96,7 +96,7 @@ describe('the star map', () => {
     act(() => c.querySelector<HTMLButtonElement>('[data-planet="MARS"]')!.click());
     const before = gameState.value;
     const explore = document.querySelector('[data-action="explore"]')!;
-    expect(explore.textContent).toContain(REFUSAL_COPY.locked({}));
+    expect(explore.textContent).toContain(REFUSAL_COPY.locked({ what: 'a ship' }));
     act(() => press(explore));
     expect(gameState.value).toBe(before);
   });

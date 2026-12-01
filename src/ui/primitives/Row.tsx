@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { REFUSED_EVENT, type RefusedDetail } from './refused';
+import { decorate } from './Deco';
 import './Row.css';
 
 /**
@@ -64,7 +65,7 @@ export function Row({ info, controls, after, reason, as = 'div', class: cls, ...
       )}
       {line !== null && (
         <p key={tapped?.n ?? 0} class="row__reason" data-reason="" data-flash={tapped ? '' : undefined}>
-          {line}
+          {decorate(line)}
         </p>
       )}
       {after !== undefined && <div class="row__after">{after}</div>}

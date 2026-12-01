@@ -76,6 +76,8 @@ test('a tap on a disabled [+] says its reason, and its row’s line shows it (St
   const row = page.locator('li[data-role="gather"]');
   const plus = row.locator('[data-step="add"]');
   await expect(plus).toHaveAttribute('aria-disabled', 'true');
+  // Not drawn inside the button, but still what a screen reader hears with it.
+  await expect(plus).toHaveAccessibleDescription(/no free workers/);
   // Centre the row, clear of the fixed primary zone and tab bar.
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   // Playwright won't click an aria-disabled control by itself; tapping one is what is tested here.

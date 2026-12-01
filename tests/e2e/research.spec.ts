@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openTab } from './helpers/tabs';
+import { UI_REASONS } from '../../src/data/content/refusals';
 
 /**
  * Research System E2E Tests
@@ -108,7 +109,7 @@ test.describe('Research System', () => {
     await expect(card(page, 'antimatterContainment')).toHaveAttribute('data-research-status', 'locked');
     await expect(card(page, 'darkMatterDetection')).toHaveAttribute('data-research-status', 'locked');
     // A locked step names what it waits for.
-    await expect(card(page, 'antimatterContainment')).toContainText('NEEDS VOID CRYSTAL SYNTHESIS');
+    await expect(card(page, 'antimatterContainment')).toContainText(UI_REASONS.needsFirst('Void Crystal Synthesis'));
   });
 
   test('assign researchers on WRKR, then START runs the step with a meter and the time left', async ({ page }) => {

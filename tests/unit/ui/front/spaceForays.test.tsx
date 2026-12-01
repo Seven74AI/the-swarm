@@ -62,6 +62,6 @@ describe('FORAY to near space in a planet’s peek (Story 10.4)', () => {
     openPeek('MARS');
     const send = document.querySelector('[data-action="send-space-foray"]')!;
     expect(send.getAttribute('aria-disabled')).toBe('true');
-    expect(document.querySelector('[data-planet-action="foray"]')!.textContent).toContain(REFUSAL_COPY.locked({}));
+    expect(document.querySelector('[data-planet-action="foray"]')!.textContent).toContain(REFUSAL_COPY.locked({ what: 'a ship' }));
   });
 });

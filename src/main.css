@@ -794,6 +794,8 @@ body.phase-space .top-bar {
   flex-direction: column;
   gap: 0.2rem;
   align-items: center;
+  /* Story 12.3: a grid item may shrink below its longest word, so a name longer than the card breaks instead of overflowing. */
+  min-width: 0;
   transition: border-color var(--anim-fast), box-shadow var(--anim-fast);
 }
 
@@ -820,6 +822,7 @@ body.phase-space .top-bar {
 }
 
 .prestige-tree-card-name {
+  max-width: 100%;
   font-weight: bold;
   font-size: var(--type-aside);
   color: var(--color-accent);
