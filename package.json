@@ -16,7 +16,8 @@
     "perf": "vitest run --config vitest.perf.config.ts",
     "prepare": "sh scripts/setup-hooks.sh",
     "typecheck": "tsc --noEmit",
-    "sim": "node scripts/sim.mjs"
+    "sim": "node scripts/sim.mjs",
+    "ux:audit": "playwright test --config playwright.audit.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

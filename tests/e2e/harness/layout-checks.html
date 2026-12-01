@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout checks harness (Story 12.1)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.25 monospace; }
+  [data-layout-panel] { width: 340px; padding: 0 8px; margin: 4px 0; }
+  .row { display: flex; gap: 4px; }
+  button { min-width: 44px; min-height: 44px; }
+</style>
+</head>
+<body>
+  <!-- One element per check that must be reported (data-expect names the check; data-case, when set,
+       must appear in the finding's hook, so the check fires on this element and not elsewhere). -->
+  <div data-expect="overflow" style="width: 600px; height: 4px"></div>
+
+  <div data-layout-panel>
+    <div class="row">
+      <span style="width: 120px">GATHER</span>
+      <button data-expect="broken-word" data-case="word" style="width: 30px; min-width: 0; overflow-wrap: anywhere"><span aria-hidden="true">workers</span></button>
+    </div>
+  </div>
+
+  <div data-layout-panel>
+    <div data-expect="clipped-text" data-case="clip-x" style="width: 60px; overflow: hidden; white-space: nowrap">A LABEL THAT IS CUT</div>
+    <div data-expect="clipped-text" data-case="clip-y" style="width: 300px; height: 20px; overflow-y: hidden">LINE ONE<br>LINE TWO IS CUT OFF</div>
+  </div>
+
+  <div data-layout-panel>
+    <button data-expect="small-target" data-case="target" style="width: 13px; height: 13px; min-width: 0; min-height: 0; padding: 0"></button>
+  </div>
+
+  <div data-layout-panel style="position: relative; height: 50px">
+    <button data-expect="overlap" data-case="overlap" style="position: absolute; left: 0; top: 0; width: 100px">ONE</button>
+    <button style="position: absolute; left: 50px; top: 0; width: 100px">TWO</button>
+  </div>
+
+  <div data-layout-panel>
+    <div class="stepper__row" data-expect="tall-row" data-case="row" style="height: 300px"><button>GO</button></div>
+  </div>
+
+  <div data-sheet="peek" style="position: absolute; left: 0; top: 0; width: 200px; height: 10px">
+    <button data-expect="sheet-button" style="position: absolute; top: 5000px">PICK</button>
+  </div>
+
+  <div data-layout-panel>
+    <span data-expect="tiny-text" data-case="tiny" style="font-size: 7px">TINY</span>
+  </div>
+
+  <!-- The shell, on BUILD, with a strip so tall the content gets under half the screen. -->
+  <div data-shell data-active-tab="build" style="position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column">
+    <div data-shell-strip style="height: 400px; flex: none"></div>
+    <div data-shell-scroll style="flex: 1; overflow: auto" data-expect="content-height"></div>
+  </div>
+
+  <!-- A clean panel: nothing in it may be reported. -->
+  <div data-layout-panel data-clean>
+    <p>THE COLONY GROWS. NO FREE WORKERS.</p>
+    <div class="row"><button>[−]</button><span>75</span><button>[+]</button></div>
+  </div>
+</body>
+</html>
