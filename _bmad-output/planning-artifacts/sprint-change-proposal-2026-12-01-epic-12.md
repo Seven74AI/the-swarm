@@ -42,7 +42,7 @@ The session audited every screen of every phase at 320, 360 and 412 px, at 100 %
   Each story amends its own section in its PR, so the spec never runs ahead of the code. New UX-DR54–UX-DR59 go into `epics.md`.
 - **Architecture:** no new primitive layer. The shared pieces already exist: `Button`, `Stepper`, `AutomationRow`, `Sheet`/`PeekSheet`, `NestScene`'s `ChamberText`, `reflow.css` and the shell bands. The pass changes them once, so every screen that uses them follows. A new label placer for the scene is a pure function, tested alone (ADR in Story 12.5).
 - **Tests:** existing E2E specs keep their `data-*` hooks. Story 12.1 brings the audit into the repo, and Story 12.10 puts its invariants into CI.
-- **Pacing:** none. No balance value changes. The sim doesn't model the UI, so no `pnpm sim` gate moves; each story still runs `pnpm sim` on seed 1 in CI as usual.
+- **Pacing:** none. No balance value changes, and the sim doesn't model the UI, so no `pnpm sim` gate moves and no story runs or reports `pnpm sim`.
 
 ## 3. Recommended approach: the roundtable
 
@@ -123,7 +123,8 @@ The session ran `bmad-party-mode` in session mode with the Game Designer, the Ga
 >
 > 🎲 **Samus Shepard:** And the doc. Every story amends DESIGN.md or EXPERIENCE.md for what it changes, in the same PR. I'm not letting the spec rot again.
 
-**Joint recommendation (all three agree):**
+**Joint recommendation (all three agree).** The readiness check (§6) reordered it: sheets come before the automation sentence, because the rule sheet needs a peek that sizes to its content. The stories are numbered in the final build order.
+
 
 1. **Measure (12.1).** Bring the audit into the repo as `pnpm ux:audit`: seeds per phase, the captures, the checks and a report with counts per theme. It is a tool, not a CI check yet. The PR records the baseline.
 2. **Rows stack when they don't fit (12.2).** Build DESIGN.md's below-28-columns rule once, as a row layout (info over controls), and use it in the WRKR roles, BUILD cards, mutation rows, recruit rows and room-job rows. This must land before the wrap rule.
@@ -133,15 +134,15 @@ The session ran `bmad-party-mode` in session mode with the Game Designer, the Ga
    - The row's reason line under it says why, in whole words.
    - A tap on a disabled control says its reason (the line flashes, and the reason is announced).
    - One copy style that names what is missing and how much.
-4. **Automation rules read as one line (12.4, folds #493).**
+4. **Automation rules read as one line (12.5, folds #493).**
    - All five rows become `AUTO · KEEP 20 IN THE BROOD ▸` plus the `[AUTO]` toggle and a dim status line.
    - A tap on the sentence opens a rule sheet with the stepper, ×1/×10/×MAX and hold-to-repeat.
-5. **Scene labels never cover a control (12.5, folds #491).**
+5. **Scene labels never cover a control (12.6, folds #491).**
    - A pure label placer, recorded as an ADR.
    - Short labels in the scene (`BROOD 3·2`), with the full state in the chamber's peek.
    - The intruder is placed by the same rule.
    - Below 28 columns, the labels move to a text line under the scene.
-6. **Sheets show their actions (12.6).**
+6. **Sheets show their actions (12.4).**
    - Peeks size to their content up to half the screen.
    - Actions sit in a footer that is always in view.
    - Peeks open above the primary zone and the tab bar, never over the item just tapped.
@@ -198,11 +199,55 @@ The session ran `bmad-party-mode` in session mode with the Game Designer, the Ga
 - #112: the owner's delegation.
 - #113: the design (this roundtable).
 - #114: the story order and the CI budget for the invariant spec.
+- #115: the readiness check's fixes.
 
 ## 5. Implementation handoff
 
-The run-all-stories session files Stories 12.1–12.10 as issues labelled `ready-for-agent` (decision #112) once this plan merges, and builds them in order, one PR each, test-first, with `gds-code-review` before each PR. #489, #491 and #493 are closed with links to Stories 12.3, 12.5 and 12.4.
+The run-all-stories session files Stories 12.1–12.10 as issues labelled `ready-for-agent` (decision #112) once this plan merges, and builds them in order, one PR each, test-first, with `gds-code-review` before each PR. #489, #491 and #493 are closed with links to Stories 12.3, 12.6 and 12.5.
 
 ## 6. Readiness check (2026-12-01)
 
-Pending: `gds-check-implementation-readiness` on Epic 12 against the code. Its verdict and fixes replace this section before filing.
+A fresh agent ran `gds-check-implementation-readiness` unattended on Epic 12, against the code at 28d1efc. Its verdict was **READY WITH FIXES**: 27 fixes, all rewording, none needing re-planning. All 27 were applied to `epics.md` before filing (decision #115).
+
+**A. Order**
+1. The automation rule sheet needs a peek that sizes to its content, so sheets move first. The stories were renumbered: 12.4 sheets, 12.5 automation, 12.6 scene labels.
+
+**B. ACs that couldn't be met against the code**
+2. `AUTO · KEEP 999 IN THE BROOD ▸ [AUTO]` is about 390 px, so the sentence drops `AUTO · `. It is one line at 360 and 412 px. At 320 px and at 200 % it wraps at spaces, with `[AUTO]` kept at the row's end.
+3. From Colony on there is no brood peek: the brood label *is* the FEED button (`NestSceneArea.tsx`). The short forms are `FEED 3·2` and `BROOD 3·2`, FEED's reason moves to the brood line's reason line, and the accessible names stay.
+4. Rooms are unlabelled (`nestLayout.ts`), and the dig face is a drawing, not a control. The placer places the chamber labels, the queen's control and the intruder.
+5. A 44 px chamber button can exceed a small chamber. So the label's *plate* sits inside its chamber, and its hit area may extend past it without overlapping another control. Below 28 columns, the chamber buttons themselves move to the line under the scene.
+6. Four picks with their hints can't fit a 50dvh footer at 320 px. The picks become name-only, two to a row, and the hints go in the content and the accessible descriptions.
+7. The footer is now defined: it is `[data-sheet-actions]` (the sheet's own choices and `[CLOSE]`), at most a third of the viewport. Per-item actions scroll above it.
+8. The room jobs sheet is a peek, and the victory choice is the endings' sheet. The sheet lists are corrected.
+9. Tabs had no glyphs. `TabDef` gains one, and the active tab shows its 4-letter form (`BLDG`, `FRNT`).
+10. Story 12.7's ellipsis contradicted Story 12.8 and `text-reflow.spec.ts`. The primary now shows the item's short name (at most 16 characters), never cut inside a word.
+11. The strip includes the top bar, and the condensed goal line is a band too. Both are now specified.
+
+**C. Earlier ACs changed without saying so (now named)**
+12. Story 1.11: a reason leaves the button only inside a row. Everywhere else, `[data-cost]` stays.
+13. One refusal copy table in `src/data/content/refusals.ts`, mapping every `RefusalReason` and the UI-only reasons. EXPERIENCE.md's State Patterns table is amended.
+14. Story 9.7's one-line brood control and #493's triage note to keep the compact row as it is.
+15. Peek focus: the rule sheet takes focus and returns it (an opt-in `PeekSheet` prop).
+16. Story 9.5's `> AUTO-DIG ON`, and the goal meter's real states and hooks.
+17. Collapsed groups and hidden key rows live in the settings store, not the save.
+
+**D. Gaps and tooling**
+18. The audit lives in `tests/audit/` with its own config (CI runs everything in `tests/e2e/`). Its output is git-ignored.
+19. Vitest has no layout, so the checks are pure functions over boxes. One harness page proves the measuring.
+20. The control-row and content-height checks get pass rules, and findings map to themes through a selector table.
+21. A word longer than its line may break. The check doesn't count it, so Story 12.10 needs no allow-list.
+22. Every `overflow-wrap: anywhere` is named. `.meter__cells` keeps `break-all`.
+23. A new row primitive gets an ADR. The row list adds Settings, the outpost row and NEST's room-jobs line (`ROOMS` becomes a `Button`). The role bar never runs under a control.
+24. Theme 6 and part of theme 1 had no story. The nest close-up's fix goes into Story 12.4, and Story 12.8 requires the top of the scene on the first screen at 100 % and 200 %. Theme 9 #12 is deferred.
+25. The CI spec runs in a touch context, once (not in the `mobile` project), split per phase × setup, adding at most 4 minutes to the slower shard.
+26. One shared list of the seedable sheets, with the excluded ones named.
+27. §2 wrongly said CI runs `pnpm sim`. Corrected.
+
+**Checks that passed:**
+- Every file, component and hook the stories name exists, or is clearly new.
+- No AC asserts a balance number.
+- The CI plan keeps the job keys and `playwright-gate`.
+- The three folded issues are covered: #489 by 12.2 and 12.3, #491 by 12.6, #493 by 12.5.
+
+**Verdict after the fixes:** READY.
