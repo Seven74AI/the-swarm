@@ -28,6 +28,7 @@ import { digBalance } from '../../data/balance/dig';
 import { HOUR_MS, MS_PER_SEC } from '../../data/constants';
 import { Button } from '../primitives/Button';
 import { MultiplierRow, Stepper, type Multiplier } from '../primitives/Stepper';
+import { Row } from '../primitives/Row';
 import { lockedTarget, type TargetLock } from '../shell/targetLock';
 import { roleBar } from './roleBar';
 import './wrkr.css';
@@ -123,39 +124,43 @@ function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Mul
   // Story 11.4: what one more here does to the food, while a free worker can move.
   const tag = selectPriceTags.value.roles[role.id];
   return (
-    <li
+    <Row
+      as="li"
       class="wrkr-role worker-role-row"
       data-role={role.id}
       data-tooltip={role.id === 'dig' ? DIG_TOOLTIP : undefined}
-    >
-      <div class="wrkr-role__info">
-        <span class="wrkr-role__label worker-role-label">{role.label}</span>
-        <span class="wrkr-role__bar" data-role-bar="" aria-hidden="true">
-          <span data-filled="">{'█'.repeat(bar.filled)}</span>
-          <span class="wrkr-role__empty">{'·'.repeat(bar.empty)}</span>
-        </span>
-        <span class="wrkr-role__effect worker-role-desc">{role.effect}</span>
-        {tag !== undefined && (
-          <span class="wrkr-role__food" data-role-food="" data-warn={tag < 0 ? '' : undefined}>
-            {PRICE_TAG_COPY.role(formatSheetRate(tag))}
+      info={
+        <>
+          <span class="wrkr-role__label worker-role-label">{role.label}</span>
+          <span class="wrkr-role__bar" data-role-bar="" aria-hidden="true">
+            <span data-filled="">{'█'.repeat(bar.filled)}</span>
+            <span class="wrkr-role__empty">{'·'.repeat(bar.empty)}</span>
           </span>
-        )}
-      </div>
-      <span class="role-controls">
-        <Stepper
-          value={value}
-          available={value + free}
-          multiplier={multiplier}
-          onStep={(delta) => actions.stepRole(role.id, delta)}
-          addLabel={(n) => `Add ${plural(n, role.worker)}`}
-          removeLabel={(n) => `Remove ${plural(n, role.worker)}`}
-          addDisabled={NO_FREE}
-          removeDisabled={`no ${role.worker}s`}
-          valueClass="stat-value role-count"
-          data-role-stepper={role.id}
-        />
-      </span>
-    </li>
+          <span class="wrkr-role__effect worker-role-desc">{role.effect}</span>
+          {tag !== undefined && (
+            <span class="wrkr-role__food" data-role-food="" data-warn={tag < 0 ? '' : undefined}>
+              {PRICE_TAG_COPY.role(formatSheetRate(tag))}
+            </span>
+          )}
+        </>
+      }
+      controls={
+        <span class="role-controls">
+          <Stepper
+            value={value}
+            available={value + free}
+            multiplier={multiplier}
+            onStep={(delta) => actions.stepRole(role.id, delta)}
+            addLabel={(n) => `Add ${plural(n, role.worker)}`}
+            removeLabel={(n) => `Remove ${plural(n, role.worker)}`}
+            addDisabled={NO_FREE}
+            removeDisabled={`no ${role.worker}s`}
+            valueClass="stat-value role-count"
+            data-role-stepper={role.id}
+          />
+        </span>
+      }
+    />
   );
 }
 

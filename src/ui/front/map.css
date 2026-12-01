@@ -103,13 +103,7 @@
   gap: 0.5rem;
 }
 
-.tile-peek__outpost {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
+/* .tile-peek__outpost: a Row (Story 12.2, Row.css). */
 
 /* Story 10.3: a foray out from this tile, its trip as a bar along the tile's top (the worker badge is at its foot). */
 .map-tile__foray {

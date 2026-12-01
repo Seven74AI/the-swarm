@@ -1,9 +1,9 @@
 import { test, type Page } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HOME_HINT_KEY } from '../../src/platform/storage/durability';
 import { CONTROL_ROW_SELECTORS, measureLayout, runChecks, type Finding, type SetupFinding } from '../layout/checks';
-import { OUT, SCALES, SETUPS, rawFile, type RawResult } from './layout';
+import { OUT, SCALES, SETUPS, rawFile, saveVersion, type RawResult } from './layout';
 import { PHASES, SEEDS } from './seeds';
 import { openTab, viewsFor } from './views';
 
@@ -16,15 +16,7 @@ import { openTab, viewsFor } from './views';
  * Story 12.10 turns the checks into a CI spec.
  */
 
-/**
- * The current save version, so the seeds need no migration. Read from the source:
- * importing `SaveManager` pulls in the game's logger, which needs Vite's `import.meta.env`.
- */
-const SAVE_VERSION = (() => {
-  const m = /SAVE_VERSION\s*=\s*(\d+)/.exec(readFileSync(join(process.cwd(), 'src/persistence/SaveManager.ts'), 'utf8'));
-  if (!m) throw new Error('SaveManager.SAVE_VERSION not found in src/persistence/SaveManager.ts');
-  return Number(m[1]);
-})();
+const SAVE_VERSION = saveVersion();
 
 /** The same finding at two scroll stops is one finding; an overlap keeps its partner. */
 const keyOf = (f: Finding): string => `${f.check}|${f.hook}|${f.text}|${f.check === 'overlap' ? f.detail.split(' by ')[0] : ''}`;

@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useState } from 'preact/hooks';
 import type { Capabilities } from '../../platform/capabilities';
 import type { CrtOffReason, KeyBindings, Settings, SettingsStore, ShortcutId } from '../../platform/settings';
 import { Button } from '../primitives/Button';
+import { Row } from '../primitives/Row';
 import { ModalSheet, SheetContext } from '../shell/Sheet';
 import type { SheetController } from '../shell/SheetController';
 import './SettingsSheet.css';
@@ -189,30 +190,41 @@ function Choices({ r, store, caps }: { r: ChoiceRow; store: SettingsScreenDeps['
   const note = r.note?.(caps, store.crtOffBy?.value ?? null) ?? null;
   const notes = note === null ? [] : typeof note === 'string' ? [note] : note;
   return (
-    <li class="settings-row" data-setting={r.key}>
-      <span class="settings-row__title" id={titleId}>
-        {r.title}
-      </span>
-      <div class="settings-row__options" role="group" aria-labelledby={titleId}>
-        {r.options.map((o) => (
-          <button
-            type="button"
-            key={String(o.value)}
-            class="settings-option"
-            data-option={String(o.value)}
-            aria-pressed={o.value === current ? 'true' : 'false'}
-            onClick={() => store.update({ [r.key]: o.value } as Partial<Settings>)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-      {notes.map((n) => (
-        <p key={n} class="settings-row__note" data-setting-note="">
-          {n}
-        </p>
-      ))}
-    </li>
+    <Row
+      as="li"
+      class="settings-row"
+      data-setting={r.key}
+      info={
+        <span class="settings-row__title" id={titleId}>
+          {r.title}
+        </span>
+      }
+      controls={
+        <div class="settings-row__options" role="group" aria-labelledby={titleId}>
+          {r.options.map((o) => (
+            <button
+              type="button"
+              key={String(o.value)}
+              class="settings-option"
+              data-option={String(o.value)}
+              aria-pressed={o.value === current ? 'true' : 'false'}
+              onClick={() => store.update({ [r.key]: o.value } as Partial<Settings>)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      }
+      after={
+        notes.length > 0
+          ? notes.map((n) => (
+              <p key={n} class="settings-row__note" data-setting-note="">
+                {n}
+              </p>
+            ))
+          : undefined
+      }
+    />
   );
 }
 

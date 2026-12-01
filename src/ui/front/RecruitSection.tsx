@@ -3,6 +3,7 @@ import { getEffects } from '../../state/queries';
 import { selectBuildings, selectFreeWorkers, selectResources, selectSoldiers } from '../../state/selectors';
 import { recruitmentBalance as R } from '../../data/balance/recruitment';
 import { formatFull } from '../../utils/format';
+import { Row } from '../primitives/Row';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
@@ -35,27 +36,33 @@ function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: 
             ? `needs ${formatFull(item.cost - food)} more food`
             : false;
   return (
-    <div class="recruit-row" data-recruit={item.verb}>
-      <p class="war-line">
-        {item.kind.toUpperCase()} {formatFull(have)} OF {formatFull(cap)}
-      </p>
-      <Button
-        verb="RECRUIT"
-        target={item.label}
-        repeat
-        gain={{ unit: item.label }}
-        onPress={item.verb === 'scout' ? actions.recruitScout : actions.recruitWarrior}
-        disabled={reason}
-        cost={
-          <>
-            {formatFull(item.cost)} FOOD
-            <Sep />1 WORKER
-          </>
-        }
-        data-action={`recruit-${item.verb}`}
-      />
-      <AutomationRow verb={item.verb} actions={actions} />
-    </div>
+    <Row
+      class="recruit-row"
+      data-recruit={item.verb}
+      info={
+        <p class="war-line">
+          {item.kind.toUpperCase()} {formatFull(have)} OF {formatFull(cap)}
+        </p>
+      }
+      controls={
+        <Button
+          verb="RECRUIT"
+          target={item.label}
+          repeat
+          gain={{ unit: item.label }}
+          onPress={item.verb === 'scout' ? actions.recruitScout : actions.recruitWarrior}
+          disabled={reason}
+          cost={
+            <>
+              {formatFull(item.cost)} FOOD
+              <Sep />1 WORKER
+            </>
+          }
+          data-action={`recruit-${item.verb}`}
+        />
+      }
+      after={<AutomationRow verb={item.verb} actions={actions} />}
+    />
   );
 }
 

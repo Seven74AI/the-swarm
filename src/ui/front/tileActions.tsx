@@ -10,6 +10,7 @@ import { formatFull } from '../../utils/format';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { Stepper } from '../primitives/Stepper';
+import { Row } from '../primitives/Row';
 import { REFUSAL_TEXT } from './refusalText';
 
 /** The actions a tile's peek can call (a subset of `Actions`). */
@@ -245,22 +246,28 @@ export const TILE_ACTIONS: readonly TileActionDef[] = [
       const o = p.outpost!;
       const free = selectFreeWorkers.value;
       return (
-        <div class="tile-peek__outpost" data-tile-outpost="">
-          <span class="tile-peek__line">
-            OUTPOST {formatFull(o.posted)} OF {formatFull(o.cap)} WORKERS
-          </span>
-          <Stepper
-            value={o.posted}
-            available={Math.min(o.cap, o.posted + free)}
-            onStep={(delta) => actions.postWorkers({ x: p.x, y: p.y }, delta)}
-            addLabel={(n) => `Post ${plural(n)} here`}
-            removeLabel={(n) => `Call back ${plural(n)}`}
-            addDisabled={why(o.addRefusal) || 'outpost full'}
-            removeDisabled={why(o.removeRefusal) || 'no workers posted'}
-            valueClass="stat-value"
-            data-outpost-stepper={`${p.x},${p.y}`}
-          />
-        </div>
+        <Row
+          class="tile-peek__outpost"
+          data-tile-outpost=""
+          info={
+            <span class="tile-peek__line">
+              OUTPOST {formatFull(o.posted)} OF {formatFull(o.cap)} WORKERS
+            </span>
+          }
+          controls={
+            <Stepper
+              value={o.posted}
+              available={Math.min(o.cap, o.posted + free)}
+              onStep={(delta) => actions.postWorkers({ x: p.x, y: p.y }, delta)}
+              addLabel={(n) => `Post ${plural(n)} here`}
+              removeLabel={(n) => `Call back ${plural(n)}`}
+              addDisabled={why(o.addRefusal) || 'outpost full'}
+              removeDisabled={why(o.removeRefusal) || 'no workers posted'}
+              valueClass="stat-value"
+              data-outpost-stepper={`${p.x},${p.y}`}
+            />
+          }
+        />
       );
     },
   },
