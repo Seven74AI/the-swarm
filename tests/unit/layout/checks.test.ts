@@ -24,7 +24,7 @@ import {
   type Where,
 } from '../../layout/checks';
 
-const W: Where = { hook: 'div', text: 'x', inAutomation: false, disabledReason: false, inScene: false, layer: 'base', underBand: false };
+const W: Where = { hook: 'div', text: 'x', inAutomation: false, disabledReason: false, inScene: false, layer: 'base', offScreen: false };
 
 function page(over: Partial<Measurement> = {}): Measurement {
   return {
@@ -44,7 +44,7 @@ function page(over: Partial<Measurement> = {}): Measurement {
   };
 }
 
-const box = (id: number, rect: BoxM['rects'][number], over: Partial<BoxM> = {}): BoxM => ({ ...W, id, kind: 'control', rects: [rect], ancestorIds: [], covered: false, ...over });
+const box = (id: number, rect: BoxM['rects'][number], over: Partial<BoxM> = {}): BoxM => ({ ...W, id, kind: 'control', rects: [rect], ancestorIds: [], ...over });
 
 describe('the layout checks (Story 12.1)', () => {
   it('a clean page has no finding', () => {
@@ -74,13 +74,13 @@ describe('the layout checks (Story 12.1)', () => {
     expect(checkSmallTargets(page({ targets: [{ ...W, width: MIN_TARGET_PX - 0.1, height: MIN_TARGET_PX }] }))).toHaveLength(0);
   });
 
-  it('overlap: two boxes in one layer; never an ancestor, another layer, a covered box or a touch', () => {
+  it('overlap: two boxes in one layer; never an ancestor, another layer, a box off screen or a touch', () => {
     const a = box(0, { left: 0, top: 0, right: 100, bottom: 40 });
     const b = box(1, { left: 50, top: 10, right: 150, bottom: 50 });
     expect(checkOverlaps(page({ boxes: [a, b] }))).toHaveLength(1);
     expect(checkOverlaps(page({ boxes: [a, { ...b, ancestorIds: [0] }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, layer: 'peek' }] }))).toHaveLength(0);
-    expect(checkOverlaps(page({ boxes: [a, { ...b, covered: true }] }))).toHaveLength(0);
+    expect(checkOverlaps(page({ boxes: [a, { ...b, offScreen: true }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, rects: [{ left: 98, top: 0, right: 150, bottom: 40 }] }] }))).toHaveLength(0);
   });
 
@@ -115,15 +115,15 @@ describe('the layout checks (Story 12.1)', () => {
     expect(checkTinyText(page({ rootFontPx: 32, texts: [{ ...W, fontSize: 20 }] }))).toHaveLength(1);
   });
 
-  it('nothing hidden under a fixed shell band is reported', () => {
-    const under = { ...W, underBand: true };
+  it('nothing off screen (under a band, clipped out, covered by a sheet) is reported', () => {
+    const under = { ...W, offScreen: true };
     const m = page({
       words: [{ ...under, word: 'ab', lines: 2, unbrokenWidth: 10, lineBoxWidth: 100 }],
       clips: [{ ...under, overX: 20, overY: 0 }],
       targets: [{ ...under, width: 10, height: 10 }],
       rows: [{ ...under, height: 400, lineHeight: 20 }],
       texts: [{ ...under, fontSize: 6 }],
-      boxes: [box(0, { left: 0, top: 0, right: 100, bottom: 40 }, { underBand: true }), box(1, { left: 0, top: 0, right: 100, bottom: 40 })],
+      boxes: [box(0, { left: 0, top: 0, right: 100, bottom: 40 }, { offScreen: true }), box(1, { left: 0, top: 0, right: 100, bottom: 40 })],
     });
     expect(runChecks(m)).toEqual([]);
   });
@@ -143,7 +143,7 @@ describe('the theme table (Story 12.1)', () => {
     ...over,
   });
 
-  it('maps each finding as the audit did, first match wins', () => {
+  it('maps each finding in the spec’s order, first match wins', () => {
     const themed = assignThemes([
       f({ where: { inAutomation: true, disabledReason: true, inScene: false, layer: 'base' } }),
       f({ hook: 'r', where: { inAutomation: false, disabledReason: true, inScene: false, layer: 'base' } }),
@@ -162,5 +162,16 @@ describe('the theme table (Story 12.1)', () => {
     const twin200 = f({ hook: 'y', scale: 200 });
     const themed = assignThemes([only200, twin100, twin200]);
     expect(themed.map((t) => t.theme)).toEqual([1, 6, 6]);
+  });
+
+  it('theme 1 comes before small targets and tiny text, as the spec lists it', () => {
+    const themed = assignThemes([f({ check: 'small-target', scale: 200 }), f({ check: 'tiny-text', hook: 'z', scale: 200 })]);
+    expect(themed.map((t) => t.theme)).toEqual([1, 1]);
+  });
+
+  it('a 200 % finding whose 100 % view failed to capture is never theme 1', () => {
+    const captured = new Set<string>(); // the 100 % view of colony|wrkr|360 failed
+    expect(assignThemes([f({ hook: 'x', scale: 200 })], captured)[0].theme).toBe(6);
+    expect(assignThemes([f({ hook: 'x', scale: 200 })], new Set(['colony|wrkr|360']))[0].theme).toBe(1);
   });
 });

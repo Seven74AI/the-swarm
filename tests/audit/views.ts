@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import type { Phase } from '../../src/phases/phases';
+import { segmentsForPhase, tabsForPhase, type TabId } from '../../src/data/content/tabs';
 import { VARIANTS, type AuditPhase } from './seeds';
 
 /**
@@ -22,25 +24,25 @@ async function tap(page: Page, selector: string): Promise<void> {
   const loc = page.locator(selector).first();
   await loc.waitFor({ state: 'attached', timeout: 8000 });
   await loc.evaluate((el) => (el as HTMLElement).scrollIntoView({ block: 'center' }));
-  // A pointer-up press (the Button primitive fires on release), then a click for plain buttons.
-  await loc.click({ timeout: 4000 }).catch(() => loc.evaluate((el) => (el as HTMLElement).click()));
+  // A real tap only: a control that can't be tapped is itself a finding, recorded as a failed view.
+  await loc.click({ timeout: 4000 });
 }
 
-const TABS: Record<AuditPhase, readonly string[]> = {
-  egg_laying: [],
-  colony: ['wrkr', 'build', 'log'],
-  combat: ['wrkr', 'build', 'front:war', 'log'],
-  expansion: ['wrkr', 'build', 'front:war', 'front:map', 'log'],
-  space: ['wrkr', 'build', 'front:war', 'front:map', 'front:stars', 'log'],
-  transcendence: ['wrkr', 'build', 'front:war', 'front:map', 'front:stars', 'log'],
-};
+/** Every tab and FRONT view a phase shows, from the game's own tab table (`tabs.ts`); NEST is the base view. */
+function tabViews(phase: AuditPhase): { tab: string; segment?: string }[] {
+  const out: { tab: string; segment?: string }[] = [];
+  for (const tab of tabsForPhase(phase as Phase)) {
+    if (tab === 'nest') continue;
+    const segments = segmentsForPhase(tab as TabId, phase as Phase);
+    if (segments.length) for (const segment of segments) out.push({ tab, segment });
+    else out.push({ tab });
+  }
+  return out;
+}
 
 export function viewsFor(phase: AuditPhase): View[] {
   const views: View[] = [{ name: 'nest' }];
-  for (const t of TABS[phase]) {
-    const [tab, segment] = t.split(':');
-    views.push({ name: segment ? `front-${segment}` : tab, tab, segment });
-  }
+  for (const { tab, segment } of tabViews(phase)) views.push({ name: segment ? `${tab}-${segment}` : tab, tab, segment });
   views.push({ name: 'resource-sheet', act: (p) => tap(p, '[data-resource-strip]'), wait: '[data-resource-sheet]' });
   views.push({
     name: 'settings',
@@ -74,7 +76,7 @@ export function viewsFor(phase: AuditPhase): View[] {
         await tap(p, '[data-primary-for="front"] [data-action="fight"]');
         await p.clock.runFor(15_000);
       },
-      wait: '[data-sheet]',
+      wait: '[data-battle-summary]',
     });
   }
   if (phase === 'expansion' || phase === 'space' || phase === 'transcendence') {

@@ -13,31 +13,33 @@
 </style>
 </head>
 <body>
-  <!-- One element per check that must be reported (data-expect names the check). -->
+  <!-- One element per check that must be reported (data-expect names the check; data-case, when set,
+       must appear in the finding's hook, so the check fires on this element and not elsewhere). -->
   <div data-expect="overflow" style="width: 600px; height: 4px"></div>
 
   <div data-layout-panel>
     <div class="row">
       <span style="width: 120px">GATHER</span>
-      <button data-expect="broken-word" style="width: 30px; min-width: 0; overflow-wrap: anywhere"><span aria-hidden="true">workers</span></button>
+      <button data-expect="broken-word" data-case="word" style="width: 30px; min-width: 0; overflow-wrap: anywhere"><span aria-hidden="true">workers</span></button>
     </div>
   </div>
 
   <div data-layout-panel>
-    <div data-expect="clipped-text" style="width: 60px; overflow: hidden; white-space: nowrap">A LABEL THAT IS CUT</div>
+    <div data-expect="clipped-text" data-case="clip-x" style="width: 60px; overflow: hidden; white-space: nowrap">A LABEL THAT IS CUT</div>
+    <div data-expect="clipped-text" data-case="clip-y" style="width: 300px; height: 20px; overflow-y: hidden">LINE ONE<br>LINE TWO IS CUT OFF</div>
   </div>
 
   <div data-layout-panel>
-    <button data-expect="small-target" style="width: 13px; height: 13px; min-width: 0; min-height: 0; padding: 0"></button>
+    <button data-expect="small-target" data-case="target" style="width: 13px; height: 13px; min-width: 0; min-height: 0; padding: 0"></button>
   </div>
 
   <div data-layout-panel style="position: relative; height: 50px">
-    <button data-expect="overlap" style="position: absolute; left: 0; top: 0; width: 100px">ONE</button>
+    <button data-expect="overlap" data-case="overlap" style="position: absolute; left: 0; top: 0; width: 100px">ONE</button>
     <button style="position: absolute; left: 50px; top: 0; width: 100px">TWO</button>
   </div>
 
   <div data-layout-panel>
-    <div class="stepper__row" data-expect="tall-row" style="height: 300px"><button>GO</button></div>
+    <div class="stepper__row" data-expect="tall-row" data-case="row" style="height: 300px"><button>GO</button></div>
   </div>
 
   <div data-sheet="peek" style="position: absolute; left: 0; top: 0; width: 200px; height: 10px">
@@ -45,7 +47,7 @@
   </div>
 
   <div data-layout-panel>
-    <span data-expect="tiny-text" style="font-size: 7px">TINY</span>
+    <span data-expect="tiny-text" data-case="tiny" style="font-size: 7px">TINY</span>
   </div>
 
   <!-- The shell, on BUILD, with a strip so tall the content gets under half the screen. -->

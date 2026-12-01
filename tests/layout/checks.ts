@@ -41,8 +41,12 @@ export interface Where {
   readonly inScene: boolean;
   /** The layer it belongs to: `base`, or the sheet / overlay holding it. */
   readonly layer: string;
-  /** Hidden under a fixed shell band it isn't part of (content scrolled under the tab bar or primary zone). */
-  readonly underBand: boolean;
+  /**
+   * Not on screen: under a fixed shell band it isn't part of (content scrolled under the
+   * tab bar or primary zone), scrolled out of the viewport, clipped out of its pane, or
+   * covered by a layer it isn't part of (the base layer under an open sheet).
+   */
+  readonly offScreen: boolean;
 }
 
 export interface WordM extends Where {
@@ -71,8 +75,6 @@ export interface BoxM extends Where {
   readonly rects: readonly Rect[];
   /** Ids of the boxes that contain this one in the DOM. */
   readonly ancestorIds: readonly number[];
-  /** Covered by a layer it isn't part of (a sheet over the base): not what the player sees. */
-  readonly covered: boolean;
 }
 
 export interface RowM extends Where {
@@ -145,7 +147,7 @@ const BASE_ROOT_PX = 16;
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const whereOf = (w: Where): Finding['where'] => ({ inAutomation: w.inAutomation, disabledReason: w.disabledReason, inScene: w.inScene, layer: w.layer });
-const shown = (w: Where): boolean => !w.underBand;
+const shown = (w: Where): boolean => !w.offScreen;
 
 export function checkOverflow(m: Measurement): Finding[] {
   if (m.scrollWidth <= m.viewport.width + 1) return [];
@@ -178,7 +180,7 @@ const overlapOf = (a: Rect, b: Rect): { w: number; h: number } => ({
 
 export function checkOverlaps(m: Measurement): Finding[] {
   const out: Finding[] = [];
-  const live = m.boxes.filter((b) => shown(b) && !b.covered);
+  const live = m.boxes.filter(shown);
   for (let i = 0; i < live.length; i++) {
     for (let j = i + 1; j < live.length; j++) {
       const a = live[i];
@@ -253,23 +255,26 @@ export interface SetupFinding extends Finding {
 const keyOf = (f: SetupFinding): string => `${f.phase}|${f.view}|${f.width}|${f.check}|${f.hook}|${f.text}`;
 
 /**
- * The theme table (Story 12.1), first match wins:
+ * The theme table (Story 12.1), in the spec's order, first match wins:
  * automation row → 4; a disabled control's reason → 3; an overlap in the nest scene → 5;
- * a sheet button outside the viewport → 2; small target → 7; tiny text → 8;
- * a finding at 200 % with no twin at 100 % (same phase, view, width, check, hook, text) → 1;
+ * a sheet button outside the viewport → 2; a finding at 200 % with no twin at 100 %
+ * (same phase, view, width, check, hook, text) → 1; small target → 7; tiny text → 8;
  * anything else → 6.
+ * `captured100` names the views captured at 100 % (`phase|view|width`): a 200 % finding
+ * whose 100 % view failed to capture has no twin to compare, so it is never theme 1.
  */
-export function assignThemes(findings: readonly SetupFinding[]): (SetupFinding & { readonly theme: Theme })[] {
+export function assignThemes(findings: readonly SetupFinding[], captured100?: ReadonlySet<string>): (SetupFinding & { readonly theme: Theme })[] {
   const at100 = new Set(findings.filter((f) => f.scale === 100).map(keyOf));
+  const twinCaptured = (f: SetupFinding): boolean => !captured100 || captured100.has(`${f.phase}|${f.view}|${f.width}`);
   return findings.map((f) => {
     let theme: Theme;
     if (f.where.inAutomation) theme = 4;
     else if (f.where.disabledReason) theme = 3;
     else if (f.check === 'overlap' && f.where.inScene) theme = 5;
     else if (f.check === 'sheet-button') theme = 2;
+    else if (f.scale === 200 && twinCaptured(f) && !at100.has(keyOf(f))) theme = 1;
     else if (f.check === 'small-target') theme = 7;
     else if (f.check === 'tiny-text') theme = 8;
-    else if (f.scale === 200 && !at100.has(keyOf(f))) theme = 1;
     else theme = 6;
     return { ...f, theme };
   });
@@ -322,7 +327,8 @@ export function measureLayout(opts: MeasureOptions): Measurement {
   };
   const layerOf = (el: Element): string => {
     const l = el.closest('[data-sheet], [data-overlay], [data-nest-closeup], [role="dialog"]');
-    return l ? (l.getAttribute('data-sheet') ?? l.getAttribute('data-overlay') ?? l.tagName.toLowerCase()) : 'base';
+    if (!l) return 'base';
+    return l.getAttribute('data-sheet') ?? l.getAttribute('data-overlay') ?? (l.hasAttribute('data-nest-closeup') ? 'closeup' : `dialog:${hookOf(l)}`);
   };
   // The fixed shell bands: content of the base layer under them is not on screen.
   const bandEls = ['[data-shell-strip]', '[data-goal-line]', '[data-primary-zone]', '[data-tab-bar]']
@@ -330,15 +336,31 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     .filter((el): el is Element => !!el && visible(el));
   const scroller = document.querySelector('[data-shell-scroll]');
   const underBand = (el: Element): boolean => {
-    if (!scroller || !scroller.contains(el)) return false;
     const r = el.getBoundingClientRect();
     const cy = r.top + r.height / 2;
     if (cy < 0 || cy > vh) return true; // scrolled off screen
+    if (!scroller || !scroller.contains(el)) return false;
     return bandEls.some((b) => {
       if (b.contains(el)) return false;
       const br = b.getBoundingClientRect();
       return cy >= br.top && cy <= br.bottom;
     });
+  };
+  // Clip a rect to its clipping ancestors: content clipped out of its pane is not on screen.
+  const clipRect = (el: Element, r: Rect): Rect => {
+    let c = r;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        const pr = p.getBoundingClientRect();
+        c = { left: Math.max(c.left, pr.left), top: Math.max(c.top, pr.top), right: Math.min(c.right, pr.right), bottom: Math.min(c.bottom, pr.bottom) };
+      }
+    }
+    return c;
+  };
+  const clippedOut = (el: Element): boolean => {
+    const c = clipRect(el, rect(el));
+    return c.right - c.left < 1 || c.bottom - c.top < 1;
   };
   const layers = [...document.querySelectorAll('[data-sheet], [data-overlay], [data-nest-closeup], [role="dialog"]')].filter(visible);
   const covered = (el: Element): boolean => {
@@ -368,7 +390,7 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       disabledReason,
       inScene: !!el.closest('[data-scene="nest"]'),
       layer: layerOf(el),
-      underBand: underBand(el),
+      offScreen: underBand(el) || clippedOut(el) || covered(el),
     };
   };
 
@@ -392,6 +414,7 @@ export function measureLayout(opts: MeasureOptions): Measurement {
   document.body.append(probe);
   const words: WordM[] = [];
   const seenWord = new Set<string>();
+  try {
   for (const n of textNodes) {
     const p = n.parentElement!;
     const re = /\S{2,}/g;
@@ -408,27 +431,35 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       if (seenWord.has(key)) continue;
       seenWord.add(key);
       const cs = getComputedStyle(p);
-      probe.style.font = cs.font;
-      probe.style.letterSpacing = cs.letterSpacing;
+      // Longhands: the `font` shorthand reads '' when a variant longhand (tabular-nums) is set.
+      for (const prop of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'fontVariantNumeric', 'fontFeatureSettings', 'letterSpacing'] as const) {
+        probe.style[prop] = cs[prop];
+      }
       probe.textContent = m[0];
       const unbrokenWidth = probe.getBoundingClientRect().width;
       // The line the screen can give the word: its panel's content width (a sheet, a tab
       // panel, a shell band), not the control it sits in, which may have shrunk below it.
       const panel = p.closest('[data-sheet], [data-tab-panel], [data-nest-closeup], [data-shell-strip], [data-goal-line], [data-primary-zone], [data-tab-bar], [data-layout-panel]') ?? document.body;
       const pcs = getComputedStyle(panel);
-      const lineBoxWidth = Math.min((panel as HTMLElement).clientWidth, vw) - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
+      const panelWidth = (panel as HTMLElement).clientWidth;
+      // An inline or `display: contents` panel has no width: fall back to the viewport's.
+      const lineBoxWidth = (panelWidth > 0 ? Math.min(panelWidth, vw) - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight) : vw);
       words.push({ ...where(p), word: m[0], lines: tops.length, unbrokenWidth, lineBoxWidth });
     }
   }
-  probe.remove();
+  } finally {
+    probe.remove();
+  }
 
   // Clipped text: elements that clip (overflow hidden/clip, an ellipsis) and hold text; scroll panes are not clipping.
   const textEls = new Set<Element>(textNodes.map((n) => n.parentElement!));
   const clips: ClipM[] = [];
   for (const el of vis) {
     const cs = getComputedStyle(el);
-    if (['auto', 'scroll'].includes(cs.overflowX) || ['auto', 'scroll'].includes(cs.overflowY)) continue;
-    const clipsX = cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
+    // Per axis: a scrolling axis is a pane, not a clip. (`overflow-y: hidden` alone makes
+    // the browser report `overflow-x: auto`, so the axes are judged apart.)
+    const scrollsX = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+    const clipsX = !scrollsX && (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis');
     const clipsY = cs.overflowY === 'hidden' || cs.overflowY === 'clip';
     if (!clipsX && !clipsY) continue;
     let hasText = textEls.has(el);
@@ -460,25 +491,12 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     if (rects.length) boxEls.push({ el, kind: 'text', rects });
   }
   for (const el of interactive) boxEls.push({ el, kind: 'control', rects: [rect(el)] });
-  // Clip each box to its clipping ancestors: content scrolled out of its pane is not on screen.
-  const clipRect = (el: Element, r: Rect): Rect => {
-    let c = r;
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-      const cs = getComputedStyle(p);
-      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
-        const pr = p.getBoundingClientRect();
-        c = { left: Math.max(c.left, pr.left), top: Math.max(c.top, pr.top), right: Math.min(c.right, pr.right), bottom: Math.min(c.bottom, pr.bottom) };
-      }
-    }
-    return c;
-  };
   const boxes: BoxM[] = boxEls.map((b, id) => ({
     ...where(b.el),
     id,
     kind: b.kind,
     rects: b.rects.map((r) => clipRect(b.el, r)),
     ancestorIds: boxEls.map((o, j) => (j !== id && o.el.contains(b.el) ? j : -1)).filter((j) => j >= 0),
-    covered: covered(b.el),
   }));
 
   // Control rows.
@@ -498,6 +516,8 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     if (!visible(sheet)) continue;
     for (const btn of sheet.querySelectorAll('button')) {
       if (btn.closest('.visually-hidden')) continue;
+      const anyBtn = btn as Element & { checkVisibility?: (o: object) => boolean };
+      if (anyBtn.checkVisibility && !anyBtn.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = btn.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       const inViewport = r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5;
@@ -505,11 +525,14 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       if (!inViewport && !btn.closest('[data-sheet-actions]')) {
         for (let p = btn.parentElement; p && p !== sheet.parentElement; p = p.parentElement) {
           const cs = getComputedStyle(p);
-          if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 1) {
+          const scrollY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 1;
+          const scrollX = (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 1;
+          if (scrollY || scrollX) {
+            // Scrolling the pane can bring the button into the part of the pane that is on screen.
             const pr = p.getBoundingClientRect();
-            const paneInView = pr.top >= -0.5 && pr.bottom <= vh + 0.5;
-            // Scrolling the pane can bring the button into the pane's own (visible) box.
-            reachable = paneInView && r.height <= pr.bottom - pr.top + 0.5;
+            const shownH = Math.min(pr.bottom, vh) - Math.max(pr.top, 0);
+            const shownW = Math.min(pr.right, vw) - Math.max(pr.left, 0);
+            reachable = r.height <= shownH + 0.5 && r.width <= shownW + 0.5;
             break;
           }
         }

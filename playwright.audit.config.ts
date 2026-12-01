@@ -12,7 +12,9 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   reporter: 'line',
+  globalSetup: './tests/audit/setup.ts',
   globalTeardown: './tests/audit/report.ts',
+  // The same browser flags as the E2E projects (playwright.config.ts: containers run Chromium unsandboxed).
   use: { baseURL: base.use?.baseURL, trace: 'off', launchOptions: { args: ['--disable-gpu', '--no-sandbox', '--disable-setuid-sandbox'] } },
   webServer: base.webServer,
 });

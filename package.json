@@ -17,7 +17,7 @@
     "prepare": "sh scripts/setup-hooks.sh",
     "typecheck": "tsc --noEmit",
     "sim": "node scripts/sim.mjs",
-    "ux:audit": "rm -rf ux-audit-output && playwright test --config playwright.audit.config.ts"
+    "ux:audit": "playwright test --config playwright.audit.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

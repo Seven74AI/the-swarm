@@ -5,7 +5,11 @@
  * migrates them and deep-merges them onto `createInitialState()` (CLAUDE.md →
  * Testing gotchas), and each sits in its phase with that phase's reveal seen.
  */
+import { surfaceWonMap } from '../e2e/helpers/guards';
+
 type Seed = Record<string, unknown>;
+/** Space and later: the surface won, as `transitions.ts`' EXPANSION_TO_SPACE needs it (read from the guard). */
+const WON = surfaceWonMap();
 
 export const PHASES = ['egg_laying', 'colony', 'combat', 'expansion', 'space', 'transcendence'] as const;
 export type AuditPhase = (typeof PHASES)[number];
@@ -123,9 +127,9 @@ export const SEEDS: Record<AuditPhase, Seed> = {
     combatSoldiers: 60,
     battlesWon: 70, battlesLost: 8,
     nextEnemy: 'scorpion',
-    mapTiles: map({ claimed: [...claimedTiles, ...discoveredTiles], discovered: [], types: tileTypes, posted: { '1,0': 10 } }),
-    territory: { ownedTiles: claimedTiles.length + discoveredTiles.length, bonuses: {} },
-    rivalNest: 63,
+    mapTiles: WON.mapTiles,
+    territory: WON.territory,
+    rivalNest: WON.rivalNest,
     spaceship: { level: 1, fuel: 60, maxFuel: 100 },
     discoveredPlanets: ['MARS', 'SATURN'],
     exploredPlanets: ['SATURN'],
@@ -145,9 +149,9 @@ export const SEEDS: Record<AuditPhase, Seed> = {
     buildings: { barracks: { level: 3, count: 1 }, walls: { level: 3 }, warehouse: { level: 4 }, fungus_garden: { level: 3 }, tunnels: { level: 3 }, observatory: { level: 2 }, refinery: { level: 2 }, shield_array: { level: 1 } },
     combatSoldiers: 80,
     battlesWon: 90, battlesLost: 9,
-    mapTiles: map({ claimed: [...claimedTiles, ...discoveredTiles], types: tileTypes }),
-    territory: { ownedTiles: 15, bonuses: {} },
-    rivalNest: 63,
+    mapTiles: WON.mapTiles,
+    territory: WON.territory,
+    rivalNest: WON.rivalNest,
     spaceship: { level: 3, fuel: 80, maxFuel: 200 },
     discoveredPlanets: ['MARS', 'SATURN', 'JUPITER'],
     exploredPlanets: ['SATURN', 'MARS'],
