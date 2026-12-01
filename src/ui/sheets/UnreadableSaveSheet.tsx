@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
+import { UI_REASONS } from '../../data/content/refusals';
 import type { SheetController } from '../shell/SheetController';
 import { ModalSheet } from '../shell/Sheet';
 import { Button } from '../primitives/Button';
@@ -42,7 +43,7 @@ export function UnreadableSaveSheet({ hasBackup, onLoadBackup, onStartOver, conf
           variant="primary"
           verb="LOAD BACKUP"
           onPress={onLoadBackup}
-          disabled={hasBackup ? false : 'NO BACKUP CAN BE READ'}
+          disabled={hasBackup ? false : UI_REASONS.noBackup}
           data-action="load-backup"
         />,
         <HoldToConfirm key="over" verb="START OVER" onConfirm={onStartOver} settings={confirmSettings} data-action="start-over" />,

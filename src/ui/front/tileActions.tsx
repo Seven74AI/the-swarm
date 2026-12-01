@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import type { ActionResult, RefusalReason } from '../../actions';
+import type { ActionResult } from '../../actions';
 import type { BattleResult } from '../../state/queries';
 import { MATCHUP_LINES } from '../../data/content/enemies';
 import type { TilePeek } from '../../state/selectors';
@@ -11,7 +11,7 @@ import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { Stepper } from '../primitives/Stepper';
 import { Row } from '../primitives/Row';
-import { REFUSAL_TEXT } from './refusalText';
+import { refusalReason } from '../../data/content/refusals';
 
 /** The actions a tile's peek can call (a subset of `Actions`). */
 export interface TileActions {
@@ -25,8 +25,8 @@ export interface TileActions {
 /** What the peek shows after a raid (Story 6.6): the battle summary, opened by the map's host. */
 export type OnRaid = (result: BattleResult, enemyName: string) => void;
 
-/** A refusal as a button's reason (lower case, like every other `disabled` reason). */
-const why = (r: string | null): string | false => (r ? (REFUSAL_TEXT[r as RefusalReason] ?? r).toLowerCase() : false);
+/** A refusal as a control's reason (Story 12.3's copy table). */
+const why = (r: string | null): string | false => refusalReason(r);
 
 /**
  * One action a tile's peek lists (Story 6.4): shown when it applies to the
@@ -72,7 +72,7 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
           addLabel={(n) => `Send ${many(n, 'more scout')}`}
           removeLabel={(n) => `Send ${many(n, 'fewer scout')}`}
           addDisabled="no more scouts at home"
-          removeDisabled="none chosen"
+          removeDisabled="no one chosen"
           valueClass="stat-value"
           data-party="scouts"
         />
@@ -84,7 +84,7 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
           addLabel={(n) => `Send ${many(n, 'more warrior')}`}
           removeLabel={(n) => `Send ${many(n, 'fewer warrior')}`}
           addDisabled="no more warriors at home"
-          removeDisabled="none chosen"
+          removeDisabled="no one chosen"
           valueClass="stat-value"
           data-party="warriors"
         />
@@ -141,7 +141,7 @@ function ForayAction({ p, actions }: { p: TilePeek; actions: TileActions }) {
           addLabel={(k) => `Send ${plural(k)} more`}
           removeLabel={(k) => `Send ${plural(k)} fewer`}
           addDisabled="no more posted here"
-          removeDisabled="none chosen"
+          removeDisabled="no one chosen"
           valueClass="stat-value"
           data-party="foray"
         />
@@ -249,6 +249,7 @@ export const TILE_ACTIONS: readonly TileActionDef[] = [
         <Row
           class="tile-peek__outpost"
           data-tile-outpost=""
+          reason={o.posted >= Math.min(o.cap, o.posted + free) ? why(o.addRefusal) || 'at capacity' : false}
           info={
             <span class="tile-peek__line">
               OUTPOST {formatFull(o.posted)} OF {formatFull(o.cap)} WORKERS
@@ -261,7 +262,7 @@ export const TILE_ACTIONS: readonly TileActionDef[] = [
               onStep={(delta) => actions.postWorkers({ x: p.x, y: p.y }, delta)}
               addLabel={(n) => `Post ${plural(n)} here`}
               removeLabel={(n) => `Call back ${plural(n)}`}
-              addDisabled={why(o.addRefusal) || 'outpost full'}
+              addDisabled={why(o.addRefusal) || 'at capacity'}
               removeDisabled={why(o.removeRefusal) || 'no workers posted'}
               valueClass="stat-value"
               data-outpost-stepper={`${p.x},${p.y}`}

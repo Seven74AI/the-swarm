@@ -9,6 +9,7 @@ import { SheetHost } from '../../../../src/ui/shell/SheetHost';
 import { forayBalance } from '../../../../src/data/balance/forays';
 import { territoryBalance } from '../../../../src/data/balance/territory';
 import { testActions } from '../../helpers/actions';
+import { REFUSAL_COPY } from '../../../../src/data/content/refusals';
 
 /** Story 10.4: FORAY in a planet's peek on STARS sends a crew to near space from the same pool. */
 
@@ -61,6 +62,6 @@ describe('FORAY to near space in a planet’s peek (Story 10.4)', () => {
     openPeek('MARS');
     const send = document.querySelector('[data-action="send-space-foray"]')!;
     expect(send.getAttribute('aria-disabled')).toBe('true');
-    expect(document.querySelector('[data-planet-action="foray"]')!.textContent!.toLowerCase()).toMatch(/locked/);
+    expect(document.querySelector('[data-planet-action="foray"]')!.textContent).toContain(REFUSAL_COPY.locked({}));
   });
 });

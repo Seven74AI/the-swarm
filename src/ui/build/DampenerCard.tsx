@@ -1,8 +1,8 @@
 import { selectDampenerCard } from '../../state/selectors';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
-import { refusalReason } from '../front/refusalText';
-import { PriceText, shortfallOf } from './cost';
+import { refusalReason } from '../../data/content/refusals';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import { PARTICLE_LAB_GLYPH } from './buildCatalog';
 
 /**
@@ -30,7 +30,7 @@ export function DampenerCard({ build }: { build: () => { readonly ok: boolean } 
               variant="secondary"
               verb={c.level === 0 ? 'BUILD' : 'UPGRADE'}
               target="DAMPENER"
-              disabled={refusalReason(c.refusal)}
+              disabled={c.refusal === 'cannot_afford' && c.cost ? cantAfford(c.cost) : refusalReason(c.refusal)}
               onPress={build}
               data-action="build-dampener"
             />

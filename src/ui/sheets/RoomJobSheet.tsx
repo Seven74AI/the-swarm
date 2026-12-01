@@ -75,6 +75,7 @@ function RoomJobsSheet({ actions }: { actions: RoomJobActions }) {
             key={row.id}
             class="room-jobs__row"
             data-room-job-row={row.id}
+            reason={refusal(row.add)}
             info={<p class="room-jobs__line">{`${job.label} ${formatFull(row.rooms)} · ${job.hint}`}</p>}
             controls={
               <>

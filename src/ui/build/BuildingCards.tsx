@@ -1,4 +1,5 @@
 import { STARVE_ORDERS, STARVE_ORDER_LABELS, type StarveOrder } from '../../data/content/starveOrders';
+import { UI_REASONS } from '../../data/content/refusals';
 import { selectBuildAction, selectBuildingOpen, selectBuildingUnlocked, selectBuildings, selectCanBuild, selectStarveOrder } from '../../state/selectors';
 import { getBuildCost, getEffects, itemKey, type BuildingType } from '../../state/queries';
 import { formatFull } from '../../utils/format';
@@ -6,7 +7,7 @@ import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 import { BUILDING_CARDS, type BuildingCardDef } from './buildCatalog';
 import { BUILDING_MAX_LEVEL } from '../../data/content/buildings';
-import { PriceText, shortfallOf } from './cost';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import './build.css';
 
 /** The key of BUILD's highlighted card, or null when nothing is affordable (Story 1.24). */
@@ -111,7 +112,7 @@ function BuildingCard({ def, selected, buy, setStarveOrder }: { def: BuildingCar
             target={`${def.name} LV.${level + 1}`}
             repeat
             gain={{ unit: 'LV' }}
-            disabled={affordable ? false : maxed ? 'BUILT' : open ? 'NOT ENOUGH RESOURCES' : 'NOT YET'}
+            disabled={affordable ? false : maxed ? UI_REASONS.atTopLevel : cantAfford(price)}
             onPress={() => buy(def.id)}
             data-action="buy-building"
           />

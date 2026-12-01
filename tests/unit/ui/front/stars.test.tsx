@@ -11,6 +11,7 @@ import { PLANETS } from '../../../../src/data/planets';
 import { STARS_COPY } from '../../../../src/data/content/stars';
 import { MAX_SHIP_LEVEL, shipName } from '../../../../src/systems/SpaceshipSystem';
 import { testActions } from '../../helpers/actions';
+import { REFUSAL_COPY } from '../../../../src/data/content/refusals';
 
 /** Story 7.3 (UX-DR45, ADR 0004): FRONT → STARS is planets tapped to look at, with the actions in a peek. */
 
@@ -95,7 +96,7 @@ describe('the star map', () => {
     act(() => c.querySelector<HTMLButtonElement>('[data-planet="MARS"]')!.click());
     const before = gameState.value;
     const explore = document.querySelector('[data-action="explore"]')!;
-    expect(explore.textContent!.toLowerCase()).toContain('locked');
+    expect(explore.textContent).toContain(REFUSAL_COPY.locked({}));
     act(() => press(explore));
     expect(gameState.value).toBe(before);
   });

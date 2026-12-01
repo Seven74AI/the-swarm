@@ -9,7 +9,7 @@
 .stars-ship__top,
 .stars-hint {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .stars-map {
@@ -63,7 +63,7 @@
 
 .stars-planet__name {
   font-size: var(--type-meta);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -84,7 +84,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .stars-ship__name {

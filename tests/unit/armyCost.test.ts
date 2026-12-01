@@ -23,7 +23,7 @@ import { isFoodCritical } from '../../src/systems/NextAction';
 import { combatBalance } from '../../src/data/balance/combat';
 import { soldierBalance } from '../../src/data/balance/soldiers';
 import { Phase } from '../../src/phases/phases';
-import { REFUSAL_TEXT } from '../../src/ui/front/refusalText';
+import { REFUSAL_COPY } from '../../src/data/content/refusals';
 
 /** A Combat colony with `workers` idle workers, `food` in store and the given army. */
 function colony(over: { workers?: number; food?: number; soldiers?: number; training?: number } = {}): GameState {
@@ -149,6 +149,6 @@ describe('a starving colony trains no new soldiers', () => {
   });
 
   it('the refusal has words of its own', () => {
-    expect(REFUSAL_TEXT.starving).toMatch(/STARV/);
+    expect(REFUSAL_COPY.starving({})).toMatch(/starv/);
   });
 });

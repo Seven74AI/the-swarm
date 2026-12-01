@@ -5,8 +5,9 @@
  * (`tests/e2e/rows-stack.spec.ts`); jsdom has no layout.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/preact';
+import { render, cleanup, act } from '@testing-library/preact';
 import { Row } from '../../../../src/ui/primitives/Row';
+import { REFUSED_EVENT } from '../../../../src/ui/primitives/refused';
 
 afterEach(() => cleanup());
 
@@ -43,5 +44,22 @@ describe('Row primitive (Story 12.2)', () => {
   it('a row without controls has no controls part', () => {
     const { container } = render(<Row info="ROOMS" />);
     expect(container.querySelector('[data-row-controls]')).toBeNull();
+  });
+
+  it('shows its main control’s reason on one line under it, and nothing while that control is enabled (Story 12.3)', () => {
+    const { container, rerender } = render(<Row info="GATHER" controls={<button type="button">[+]</button>} reason="no free workers" />);
+    expect(container.querySelector('[data-reason]')!.textContent).toBe('no free workers');
+    rerender(<Row info="GATHER" controls={<button type="button">[+]</button>} reason={false} />);
+    expect(container.querySelector('[data-reason]')).toBeNull();
+  });
+
+  it('a tapped disabled control shows its own reason on the line, and the line flashes', () => {
+    const { container } = render(<Row info="GATHER" controls={<button type="button" data-minus="">[−]</button>} reason="no free workers" />);
+    act(() => {
+      container.querySelector('[data-minus]')!.dispatchEvent(new CustomEvent(REFUSED_EVENT, { bubbles: true, detail: { reason: 'no gatherers' } }));
+    });
+    const line = container.querySelector('[data-reason]')!;
+    expect(line.textContent).toBe('no gatherers');
+    expect(line.hasAttribute('data-flash')).toBe(true);
   });
 });

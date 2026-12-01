@@ -1,9 +1,10 @@
 import { selectAutoDigOn, selectAutoDigOpen, selectCanBuyAutoDig } from '../../state/selectors';
+import { UI_REASONS } from '../../data/content/refusals';
 import { getAutoDigCost, itemKey } from '../../state/queries';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 import { AUTO_DIG_GLYPH } from './buildCatalog';
-import { PriceText, shortfallOf } from './cost';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import { highlightedKey } from './BuildingCards';
 
 /**
@@ -33,7 +34,7 @@ export function AutoDigCard({ buy }: { buy: () => { readonly ok: boolean } }) {
             variant="secondary"
             verb="BUY"
             target="AUTO-DIG"
-            disabled={on ? 'BUILT' : affordable ? false : 'NOT ENOUGH RESOURCES'}
+            disabled={on ? UI_REASONS.atTopLevel : affordable ? false : cantAfford(price)}
             onPress={buy}
             data-action="buy-auto-dig"
           />

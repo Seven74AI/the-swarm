@@ -20,10 +20,11 @@ export const ROOM_JOBS: readonly RoomJobCopy[] = [
 export const PLAIN_ROOM = { label: 'PLAIN', hint: 'NO JOB' } as const;
 
 /** Why a room's job can't change (Story 9.14): the refusals `setRoomJob` gives, in words. */
+/** Story 12.3: by the reason rule (sentence case, starting with needs, no or at). */
 export const ROOM_JOB_REFUSALS = {
-  locked: 'LOCKED',
-  unavailable: 'NO SUCH ROOM',
-  cannot_afford: 'NOT ENOUGH STONE',
-  at_capacity: 'WORKERS WOULD HAVE NO ROOM',
+  locked: 'needs the colony first',
+  unavailable: 'no such room',
+  cannot_afford: 'needs more stone',
+  at_capacity: 'no room left for the workers',
 } as const;
 export type RoomJobRefusal = keyof typeof ROOM_JOB_REFUSALS;

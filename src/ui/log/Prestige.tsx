@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals-core';
+import { UI_REASONS } from '../../data/content/refusals';
 import type { ComponentChildren } from 'preact';
 import { Abbr } from '../primitives/Deco';
 import type { Actions } from '../../actions';
@@ -92,7 +93,7 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
           verb="PRESTIGE"
           onConfirm={() => actions.prestige()}
           settings={confirmSettings}
-          disabled={available ? false : 'requirements not met'}
+          disabled={available ? false : UI_REASONS.needsRequirements}
           class={available ? 'btn-prestige prestige-ready' : 'btn-prestige'}
           data-action="prestige"
         />

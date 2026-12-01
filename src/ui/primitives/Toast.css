@@ -21,6 +21,6 @@
   border-radius: 0;
   /* A toast wraps instead of cutting its line off at 320 px or 200 % text (Story 2.2: SAVE FAILED is one). */
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
 }

@@ -15,6 +15,7 @@ import { makeState, type StateOverrides } from '../../helpers/makeState';
 import { visibleText } from '../../helpers/a11y';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../../../../src/data/content/enemies';
 import { marksOf } from '../../../../src/systems/Counters';
+import { UI_REASONS } from '../../../../src/data/content/refusals';
 
 /**
  * Story 1.25 (UX-DR10, UX-DR26): FRONT → WAR. Soldiers and training,
@@ -189,7 +190,7 @@ describe('WAR segment (Story 1.25)', () => {
     const c = mount();
     const btn = fightBtn(c)!;
     expect(btn.getAttribute('aria-disabled')).toBe('true');
-    expect(c.querySelector('[data-primary]')!.textContent).toContain('train soldiers first');
+    expect(c.querySelector('[data-primary]')!.textContent).toContain(UI_REASONS.needsSoldiers);
     const before = gameState.value;
     act(() => tap(btn));
     expect(gameState.value).toBe(before);

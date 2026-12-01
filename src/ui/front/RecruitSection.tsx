@@ -29,7 +29,7 @@ function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: 
     level < item.level
       ? `needs Barracks level ${item.level}`
       : have >= cap
-        ? 'barracks full'
+        ? 'at barracks capacity'
         : selectFreeWorkers.value < 1
           ? 'no free workers'
           : food < item.cost
@@ -39,6 +39,7 @@ function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: 
     <Row
       class="recruit-row"
       data-recruit={item.verb}
+      reason={reason}
       info={
         <p class="war-line">
           {item.kind.toUpperCase()} {formatFull(have)} OF {formatFull(cap)}

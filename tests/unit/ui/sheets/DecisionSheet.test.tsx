@@ -128,7 +128,7 @@ describe('decision sheet', () => {
       for (const c of def.choices.filter((x) => x.requires)) {
         show(def);
         const btn = popup()!.querySelector<HTMLButtonElement>(`button[data-choice="${c.id}"]`)!;
-        expect(btn.textContent).toContain(`NEEDS ${c.requires!.amount} ${DECISION_STOCKS[c.requires!.stock].name}`);
+        expect(btn.textContent).toContain(`needs ${c.requires!.amount} ${DECISION_STOCKS[c.requires!.stock].name.toLowerCase()}`);
         act(() => void (open.value = null));
       }
     }

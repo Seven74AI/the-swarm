@@ -15,7 +15,7 @@
 
 .resource-sheet__entropy {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .entropy-meter--strip {

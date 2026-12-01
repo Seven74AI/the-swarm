@@ -63,6 +63,13 @@ function useFirstAffordableHighlight(affordable: boolean): boolean {
   return on;
 }
 
+/** A Button action's `disabled` reason, or false (the action is the card's main control). */
+function reasonOf(action: ComponentChildren): string | false {
+  if (action === null || typeof action !== 'object' || !('props' in action)) return false;
+  const d = (action.props as { disabled?: unknown }).disabled;
+  return typeof d === 'string' && d !== '' ? d : false;
+}
+
 export function Card(props: CardProps) {
   const { title, glyph, level, effect, cost, affordable, shortfall, action, selected, children, id } = props;
   const highlight = useFirstAffordableHighlight(affordable);
@@ -77,6 +84,8 @@ export function Card(props: CardProps) {
     >
       <Row
         class="card__row"
+        // Story 12.3: the action's reason on the card's line (the action is the card's one control).
+        reason={reasonOf(action)}
         info={
           <>
             <h3 class="card__title">

@@ -3,6 +3,7 @@ import { formatFull } from '../../utils/format';
 import type { Shortfall } from '../primitives/Card';
 import { Abbr, Sep } from '../primitives/Deco';
 import { RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
+import { needsMore } from '../../data/content/refusals';
 
 /** A resource's glyph inline in text: drawn for the eye, its full name for a screen reader (`400 [drop]` reads "400 Food"). */
 export function ResourceGlyph({ id }: { id: ResourceId }) {
@@ -29,6 +30,19 @@ export function stockOf(id: ResourceId): number {
   const store = def.store === 'combatResources' ? selectCombatResources.value : selectResources.value;
   return (store as unknown as Record<string, number>)[id] ?? 0;
 }
+
+/** Every resource short of the price, by name and whole amount (Story 12.3: `needs 60 more food`). */
+export function missingOf(price: Price): { resource: string; amount: number }[] {
+  const out: { resource: string; amount: number }[] = [];
+  for (const [id, need] of priceEntries(price)) {
+    const short = Math.ceil(need - stockOf(id));
+    if (short > 0) out.push({ resource: RESOURCE_BY_ID[id].name.toLowerCase(), amount: short });
+  }
+  return out;
+}
+
+/** A price the player can't pay yet, as a reason: `needs 60 more food · 3 more wood`. */
+export const cantAfford = (price: Price): string => needsMore(missingOf(price));
 
 /** The first resource short of the price, as the Card's shortfall (`needs 60 more [stone]`), or null. */
 export function shortfallOf(price: Price): Shortfall | null {

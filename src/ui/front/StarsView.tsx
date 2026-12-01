@@ -6,7 +6,7 @@ import type { SheetController } from '../shell/SheetController';
 import { Panel } from '../shell/Panel';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
-import { refusalReason } from './refusalText';
+import { refusalReason } from '../../data/content/refusals';
 import { RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
 import { formatDuration, formatFull } from '../../utils/format';
 import { PLANET_GLYPHS, SHIP_GLYPHS } from '../glyphs/planets';

@@ -11,6 +11,7 @@ import { SheetHost } from '../../../../src/ui/shell/SheetHost';
 import { territoryBalance } from '../../../../src/data/balance/territory';
 import { MAP_COPY } from '../../../../src/data/content/territory';
 import { testActions } from '../../helpers/actions';
+import { REFUSAL_COPY } from '../../../../src/data/content/refusals';
 
 /**
  * Story 6.4 (UX-DR44): FRONT → MAP is a grid of tile buttons. A tap selects a
@@ -115,7 +116,7 @@ describe('MAP grid (Story 6.4)', () => {
     act(() => tile(c, FAR).click());
     const claim = peek()!.querySelector('[data-action="claim-tile"]')!;
     expect(claim.getAttribute('aria-disabled')).toBe('true');
-    expect(peek()!.textContent).toMatch(/not next to your territory/);
+    expect(peek()!.textContent).toContain(REFUSAL_COPY.not_adjacent({}));
   });
 
   it("a claimed tile's peek holds its outpost stepper, which posts workers", () => {

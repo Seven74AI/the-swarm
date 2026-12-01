@@ -4,6 +4,7 @@ import { useComputed, useSignal } from '@preact/signals';
 import { HOLD_DELAY_MS, repeatDelay } from './holdRepeat';
 import { decorate } from './Deco';
 import { Floats, useFloats } from './floats';
+import { raiseRefused } from './refused';
 import './Button.css';
 
 export type ButtonVariant = 'primary' | 'secondary';
@@ -117,6 +118,11 @@ export function Button(props: ButtonProps) {
     h.timer = setTimeout(step, delay);
   }
 
+  /** A tap on a disabled button says why (Story 12.3): it raises its reason, and fires nothing. */
+  function refuse(e: Event): void {
+    if (isDisabled && typeof disabled === 'string') raiseRefused(e.currentTarget as Element, disabled);
+  }
+
   function onPointerDown(e: PointerEvent): void {
     if (isDisabled || e.button !== 0 || hold.current) return;
     const el = e.currentTarget as HTMLElement;
@@ -150,6 +156,10 @@ export function Button(props: ButtonProps) {
   }
 
   function onPointerUp(e: PointerEvent): void {
+    if (isDisabled && e.button === 0) {
+      refuse(e);
+      return;
+    }
     const h = hold.current;
     if (!h || h.pointerId !== e.pointerId) return;
     const tapped = !h.fired;
@@ -166,7 +176,11 @@ export function Button(props: ButtonProps) {
 
   function onClick(e: MouseEvent): void {
     // Pointer presses fire on pointer-up; only keyboard activation (detail 0) acts here.
-    if (isDisabled || e.detail !== 0) return;
+    if (e.detail !== 0) return;
+    if (isDisabled) {
+      refuse(e);
+      return;
+    }
     fire();
     setBlinkRun((n) => n + 1);
   }

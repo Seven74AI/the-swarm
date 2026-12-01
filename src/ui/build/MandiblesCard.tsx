@@ -1,10 +1,11 @@
 import { selectCanBuyMandibles, selectMandibleLevel, selectMandiblesShown } from '../../state/selectors';
+import { UI_REASONS } from '../../data/content/refusals';
 import { getMandibleCost, itemKey } from '../../state/queries';
 import { mandibleBalance } from '../../data/balance/mandibles';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 import { MANDIBLES_GLYPH } from './buildCatalog';
-import { PriceText, shortfallOf } from './cost';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import { highlightedKey } from './BuildingCards';
 
 /**
@@ -35,7 +36,7 @@ export function MandiblesCard({ buy }: { buy: () => { readonly ok: boolean } }) 
             variant="secondary"
             verb="BUY"
             target={`SHARPER MANDIBLES LV.${Math.min(level + 1, mandibleBalance.maxLevel)}`}
-            disabled={maxed ? 'MAX LEVEL' : affordable ? false : 'NOT ENOUGH RESOURCES'}
+            disabled={maxed ? UI_REASONS.atTopLevel : affordable ? false : cantAfford(price)}
             onPress={buy}
             data-action="buy-mandibles"
           />

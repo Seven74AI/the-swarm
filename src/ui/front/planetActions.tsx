@@ -7,7 +7,7 @@ import { selectForayCharges, selectForayPool, selectSpaceForayPlan } from '../..
 import { Stepper } from '../primitives/Stepper';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
-import { refusalReason } from './refusalText';
+import { refusalReason } from '../../data/content/refusals';
 
 /** The actions a planet's peek can call (a subset of `Actions`). */
 export interface PlanetActions {
@@ -61,7 +61,7 @@ function SpaceForayAction({ p, actions }: { p: PlanetPeek; actions: PlanetAction
           addLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} more`}
           removeLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} fewer`}
           addDisabled="no more at the busiest outpost"
-          removeDisabled="none chosen"
+          removeDisabled="no one chosen"
           valueClass="stat-value"
           data-party="space-foray"
         />
