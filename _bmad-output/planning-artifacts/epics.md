@@ -213,6 +213,12 @@ UX-DR50: Resource sheet verdict line: the first line names the worst state (`FOO
 UX-DR51: Resource sheet food block (from Colony): `FOOD IN +n/S ← gatherers n · idle n`, `EATEN −n/S → workers n · soldiers n`, `SPENT THIS HOUR: <item> n · …`, `ONE GATHERER FEEDS <n>.`; each name opens its role row or WAR; controls that add an eater show its food cost (`+0.75/S EATEN`).
 UX-DR52 (batch 3): Nest close-up: a full-screen overlay of the nest scene, opened by a tap on the scene (not the brood) or `VIEW NEST`; each part (queen, brood, workers chamber, room groups by job, intruder, finds) is a labelled button whose facts show in a bottom panel; `CLOSE` in the thumb zone, Escape closes; never stacked on a sheet; no horizontal scroll at 320 px.
 UX-DR53 (Epic 6): The Expansion ending: an overlay of at most 5 min (the map fills with the colony's colour tile by tile, the scene pulls back, closing lines), skippable after its first line, once per save, a still sequence under reduced motion; then a sheet with PRESTIGE NOW and ON TO THE STARS.
+UX-DR54 (Epic 12): Rows stack: a row's controls move onto their own line under its info when the grid is narrow or they don't fit; the info is never narrower than its longest word.
+UX-DR55 (Epic 12): The reason line: a disabled control shows only its face; one reason line under its row, in whole words, says why (`[data-reason]`); a tap on a disabled control announces its reason and flashes the line; reasons are sentence case and start with `needs`, `no` or `at`, naming what is missing and how much.
+UX-DR56 (Epic 12): The automation sentence: `AUTO · KEEP n <what> ▸` plus `[AUTO]` on one line, with the status line under it; a tap on the sentence opens a rule sheet with the stepper.
+UX-DR57 (Epic 12): Scene labels are placed by a pure placer, inside their chamber and never over a control or another label; short forms when space is short; below 28 columns, a text line under the scene.
+UX-DR58 (Epic 12): Peeks size to their content up to 50dvh and sit above the primary zone and tab bar; every sheet's actions are in a footer that is always in view.
+UX-DR59 (Epic 12): The chrome at large text: a one-row tab bar (glyphs, the active tab named), a one-line full-width primary zone that takes no height when a tab has no primary, a one-row strip.
 
 ### FR Coverage Map
 
@@ -294,7 +300,7 @@ NFR1–NFR3, NFR7, NFR9, NFR14, NFR15: Epic 1 · NFR4–NFR6, NFR8, NFR10, NFR13
 
 ## Epic List
 
-**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7 → Epic 10 → Epic 11. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
+**Order:** Epic 1 → Epic 2 → Epic 3 ↔ Epic 4 → Epic 5 → MVP playtest → Epic 9 → Epic 6 → Epic 7 → Epic 10 → Epic 11 → Epic 12. Epic 8 runs alongside Epics 1–4 and starts once Epic 1's selectors and shell exist. Epic numbers match the GDD's E1–E8.
 
 **Owner decision (2026-11-21):** the full countable-ant nest scene (UX-DR34) is MVP, which changes the GDD's E8 assumption that it was post-MVP.
 
@@ -305,6 +311,10 @@ From #570 and #596 (decision #94). Forays give every post-week check-in about 1.
 #### Epic 11: Scouting lasts into Expansion's later weeks
 From #561 (decision #103), with what main still lacked of #436 and #437. Far ground takes several good trips to scout (survey depth), so the last hidden tile falls in Expansion's weeks 4–6 and every expedition slot keeps a destination. A new `pnpm sim` gate bounds the day the last tile is revealed. The resource sheet warns before trouble lands, and an intruder can be chased out by hand. Stories 11.1–11.6, written by the run-all-stories session.
 **FRs covered:** FR48 (expeditions), FR65 (gates), FR68 (intruders), UX-DR8 (resource sheet)
+
+#### Epic 12: The game fits a phone, at any text size
+From the owner's mobile UX pass (decision #112), folding in #489, #491 and #493. Every screen of every phase reads and plays one-handed from 320 to 412 px, at 100 % and 200 % text. Rows stack instead of squeezing, a disabled control says why on its row, automation rules read as one line, scene labels never cover a control, sheets show their actions, the chrome leaves the screen to the game, and the late-game panels join the terminal register. A CI spec keeps it that way. Stories 12.1–12.10, written by the run-all-stories session.
+**FRs covered:** FR45, FR46, FR47 (one-handed play), NFR7, NFR9 (reflow, targets), UX-DR4, UX-DR15, UX-DR54–UX-DR59
 
 ## Epic 1: Play the game one-handed on a phone
 Every Phase 1–3 action works in portrait on a 360×512 touch screen through at most five tabs, one primary action, and sheets that never stack. The phase changes only when the player taps CONTINUE. Brings in the foundations the shell needs: Preact, selectors, typed events, logging, boundary tests, error boundaries and debug tools.
@@ -3967,3 +3977,324 @@ So that the last tile falls in Expansion's later weeks and nothing else moves.
 **Done when (Epic 11):** every Epic 11 story is closed, #436 and #437's leftovers are built (Stories 11.4–11.5), and the Story 11.6 sim run on seeds 1–4 passes:
 - the last-reveal gate (days 22–42, within Expansion);
 - every gate, bound and phase window that held before Epic 11.
+
+## Epic 12: The game fits a phone, at any text size
+
+Every screen of every phase reads and plays one-handed on a phone from 320 to 412 px, at 100 % and 200 % text. The information moves to where a phone has room, instead of being squeezed in. Planned by the run-all-stories session for the owner's mobile UX pass (owner, 2026-12-01, decision #112). It folds in #489, #491 and #493. The audit is `ux-audit-2026-12-01.md`, the design comes from the `bmad-party-mode` roundtable in `sprint-change-proposal-2026-12-01-epic-12.md` §3, and the decisions are #112–#114 in the GDD decision log.
+
+**The binding rule:** the GDD *Difficulty Curve* timings. Epic 12 changes no balance value and no save field, so no `pnpm sim` gate moves, and no story asks for sim verdicts.
+
+**Rules for every story:**
+- Every existing `data-*` / `id` hook stays. A hook that moves keeps its name.
+- Every action keeps its `ActionResult` and its events.
+- Each story amends the DESIGN.md / EXPERIENCE.md section it changes, in the same PR.
+- Each story runs `pnpm ux:audit` (from Story 12.1) before and after, and puts both theme counts in its PR. A story's own theme must go down, and no other theme may go up.
+- Story 1.31's invariants hold throughout:
+  - no horizontal scroll at 320 px;
+  - nothing clipped;
+  - every tap target at least 44 × 44 px;
+  - no text below 12 px;
+  - the viewport never disables zoom.
+
+**Order:** measure (12.1), rows stack (12.2), reasons and the wrap rule (12.3), automation rules (12.4), scene labels (12.5), sheets (12.6), the chrome (12.7), late-game screens (12.8), one visual language (12.9), CI invariants (12.10).
+
+### Story 12.1: The layout audit runs from the repo
+
+As the developer,
+I want `pnpm ux:audit` to capture and check every screen of every phase on phone sizes,
+So that every Epic 12 story is measured against the same audit.
+
+**Acceptance Criteria:**
+
+**Given** the repo
+**When** `pnpm ux:audit` runs
+**Then** it builds the E2E bundle (as `playwright.config.ts` does) and serves it.
+**And** it seeds one save per phase from Egg Laying to Transcendence:
+- each seed passes the real guards in `transitions.ts`;
+- each is built from `createInitialState()` overrides and is a well-formed save;
+- each is "mid-phase rich", with disabled controls showing reasons, a full nest and the automation rows shown, as in `ux-audit-2026-12-01.md` § Method.
+
+**And** it opens every tab and FRONT view, and every sheet a seed can open (room choice, room jobs, tile peek, planet peek, a timed decision, the nest close-up, the resource sheet, Settings).
+**And** it runs at 320×568, 360×640 and 412×915, each at 100 % and 200 % text (root 32 px, as `text-reflow.spec.ts` sets it), with game time frozen (`page.clock`).
+
+**Given** each capture
+**When** the checks run in the page
+**Then** they report:
+- horizontal overflow;
+- a word or number laid out across two lines (per word, from `Range.getClientRects`);
+- clipped text;
+- a tap target under 44 × 44 px;
+- a label or control overlapping another (not its ancestor);
+- a control row taller than two lines;
+- a sheet button outside the viewport;
+- the height left for content between the shell's bands.
+
+**And** a finding under a fixed band (content scrolled under the tab bar or the primary zone) is not reported.
+**And** it writes a report: counts per theme (the nine of the audit) and the findings with phase, view, width, text size, hook and text. Screenshots go into a git-ignored folder.
+
+**Given** the checks
+**When** unit tests run
+**Then** each check has a test against a small fixture page that triggers it, and a fixture that must not trigger it. They are pure functions over boxes and text.
+**And** the audit is not a CI step in this story (Story 12.10 makes its checks one).
+**And** the PR records the baseline theme counts on main.
+
+### Story 12.2: Rows stack when they don't fit
+
+As a player on a narrow phone or with large text,
+I want a row's label and its controls to stack instead of squeezing each other,
+So that I can read the label and reach the controls at any text size.
+
+**Acceptance Criteria:**
+
+**Given** a row with an info part and a controls part (WRKR role rows, BUILD cards, WAR mutation rows, FRONT recruit rows, room-job rows)
+**When** the character grid is `narrow` (< 28 columns, `charGrid.ts`) or the controls don't fit beside the info at their minimum width
+**Then** the controls move onto their own line under the info, at full width (DESIGN.md: below 28 columns, aligned rows become label-over-value stacks; new UX-DR54).
+**And** the info part is never narrower than its longest word. At 200 % text no role name reads one letter per line (the audit's `G/A/T/H/E/R`).
+**And** one shared layout does this (a primitive or one CSS pattern). Each row uses it, and no row restates it.
+
+**Given** WRKR at 320×568 and 360×640 at 200 % text, in Colony, Combat and Transcendence
+**When** the role rows render
+**Then** every role's name and every value is laid out with no word across two lines, and the `[−]` / `[+]` stay at least 44 × 44 px.
+**And** `text-reflow.spec.ts` still passes, with no assertion weakened.
+**And** the value column lines up across rows at every width (the audit's drifting column).
+
+### Story 12.3: Words never break, and a disabled control says why on its row
+
+As a player,
+I want to read why a control is disabled, in whole words, in one place,
+So that a greyed-out button tells me what to do next (#489).
+
+**Acceptance Criteria:**
+
+**Given** any text in the shell or a sheet, at any width and text size
+**When** it wraps
+**Then** it wraps at spaces. A word, a number with its unit (`60.0K`, `+0.5/S`) or a multiplier (`×MAX`) is never laid out across two lines. `reflow.css`'s `overflow-wrap: anywhere` and `word-break: break-all` are replaced; the meter cells keep their own rule.
+**And** the global rule never clips. A word longer than its line still breaks rather than overflow, the last resort.
+
+**Given** a disabled control in a row (a stepper's `[−]` / `[+]`, a BUILD buy, a mutation, a recruit, a tile or planet action)
+**When** it renders
+**Then** the control shows only its face (dashed border, dim), with no reason text inside it.
+**And** the row shows one reason line under it, full width, in whole words, hooked `[data-reason]`. It shows the reason of the row's main control (the `[+]` on a stepper, the buy on a card) and is absent when that control is enabled (new UX-DR55).
+**And** the reason stays the control's accessible description (`aria-describedby`), so a screen reader reads it with the control, as today.
+
+**Given** a disabled control
+**When** the player taps it
+**Then** its reason is announced (the polite live region), and the row's reason line shows that control's reason and flashes once. There is no flash under reduced motion.
+**And** the tap still fires no action (Story 1.11).
+
+**Given** the reason copy
+**When** any refusal is shown
+**Then** it is sentence case and starts with `needs`, `no` or `at` (`needs 60 more food`, `no free workers`, `at the most`). UX-DR15's exact `no free workers` stays.
+**And** a resource shortfall names the resource and the amount missing. `NOT ENOUGH RESOURCES` is gone (a test greps `src/` for it).
+**And** the copy lives in `data/content/`, one function per refusal reason, and every refusal reason in `actions/result.ts` has copy (tested).
+
+**Given** WRKR at 320, 360 and 412 px at 100 % and 200 % text, in Colony with a full nest and every worker assigned (the state of #489)
+**When** the role rows render
+**Then** no reason word is laid out across two lines (an E2E checks every word of every `[data-reason]`).
+**And** #489 closes with this story.
+
+### Story 12.4: An automation rule reads as one line and opens to edit
+
+As a player,
+I want each automation to read as a sentence I can check at a glance, and to edit it in a sheet,
+So that the rule stops being a three-line control panel (#493).
+
+**Acceptance Criteria:**
+
+**Given** an automation row (the lay rows in Phase 1 and on NEST, train, scout and warrior: every user of `AutomationRow`)
+**When** it renders
+**Then** it is one line: the rule as a sentence button, `AUTO · KEEP 20 IN THE BROOD ▸` (the verb's own words from its definition), plus the `[AUTO]` toggle at the row's end (new UX-DR56).
+**And** while AUTO is on, the status line (`holding`, `working`, `blocked: <reason>`) shows dim under it, as today.
+**And** at 320, 360 and 412 px at 100 % text the row is one line plus the status line (at most 2 lines, an E2E). At 200 % text it wraps at spaces only, and `[AUTO]` never sits between the words of the sentence.
+**And** the `[AUTO]` toggle keeps `button[data-action="toggle-automation"][aria-pressed]`, and turning it on or off takes one tap, as today.
+
+**Given** the sentence button
+**When** the player taps it
+**Then** a rule sheet opens with the target stepper (`[−] N [+]`, ×1 / ×10 / ×MAX, hold-to-repeat), the `[AUTO]` toggle and a `DONE` that closes it.
+**And** the stepper keeps `[data-automation-target]` and `[data-step]`. Each step applies at once through `actions.setAutomationTarget`, as today.
+**And** the sheet opens at peek priority (it never stacks on another sheet; Story 1.14), and closing it returns focus to the sentence button.
+
+**Given** Phase 1 at 360 px at 100 % text (#493's state)
+**When** NEST renders
+**Then** the brood automation row is one 44 px line plus its status line.
+**And** #493 closes with this story.
+
+### Story 12.5: Scene labels never cover a control
+
+As a player,
+I want the nest scene's labels to sit inside their chambers and never on a button,
+So that I can read the scene and tap LAY EGG and the intruder (#491).
+
+**Acceptance Criteria:**
+
+**Given** the nest scene (`NestScene.tsx`)
+**When** it places its labels (the queen's, the brood's, the workers', the room groups') and the intruder
+**Then** a pure function places them (new `ui/scenes/labelPlacer.ts`; ADR in `docs/decisions/`). It takes the chambers' boxes, the controls' boxes and each label's measured size, and returns a position for each label (new UX-DR57) that is:
+- inside its own chamber;
+- not over a control;
+- not over another label.
+
+**And** when a label can't fit in its long form, it uses its short form (`BROOD 3·2`, `WORKERS 100`). When the short form can't fit either, the label goes to the text line under the scene. A label is never dropped (unit-tested over random chamber sizes and label sizes).
+
+**Given** the brood label
+**When** it renders in the scene
+**Then** it is the short form, `BROOD <eggs>·<larvae>`, and the full state (`3 EGGS · 2 LARVAE`, FEED and why it is blocked) is in the brood's peek. FEED's own button keeps saying why it can't feed.
+**And** the accessible name of the brood chamber still reads the full counts.
+
+**Given** the character grid is `narrow` (< 28 columns)
+**When** the scene renders
+**Then** every label is in one text line under the scene (`BROOD 3·2 · WORKERS 100 · …`), wrapping at spaces, and the scene shows only the drawing.
+
+**Given** every phase from Egg Laying to Transcendence at 320, 360 and 412 px at 100 % and 200 % text
+**When** NEST renders with a full nest, larvae waiting and an intruder (the intruder from Colony on)
+**Then** no label overlaps `button#click-egg`, the DIG face, the intruder button or another label (an E2E over bounding boxes), and every label is inside the scene's box.
+**And** #491 closes with this story.
+
+### Story 12.6: Sheets and peeks show their actions
+
+As a player,
+I want every action of a sheet in view when it opens, and the game's own controls still reachable under a peek,
+So that a choice is never off screen, and a peek never blocks play.
+
+**Acceptance Criteria:**
+
+**Given** a peek (`PeekSheet`)
+**When** it opens
+**Then** it sizes to its content up to half the viewport height (`50dvh`), replacing the 160 px cap (new UX-DR58).
+**And** its actions sit in a footer that is always in view, and its content scrolls above the footer.
+**And** it sits above the primary zone and the tab bar. They stay visible and tappable while it is open.
+**And** when it was opened from a tile, planet or scene part, the thing tapped stays visible (the map or star view scrolls it clear, or the peek leaves it uncovered).
+
+**Given** a modal sheet (a decision, a battle summary, the room jobs sheet, an ending's choice)
+**When** it opens
+**Then** its actions sit in a footer that is always in view, and its content scrolls above.
+**And** a timed decision's choices are all in view from the moment it opens.
+
+**Given** the room choice (Story 9.14)
+**When** a DIG press opens a room
+**Then** its four picks (GALLERY, PANTRY, LARDER, PLAIN, or whatever `ROOM_JOBS` holds then) are in its footer, one line each, with the hint dim under the name.
+**And** `> DIG` stays visible and tappable while it is open: Story 9.14's "never blocks DIG" holds.
+
+**Given** every seedable sheet and peek at 320, 360 and 412 px at 100 % and 200 % text
+**When** it opens
+**Then** every one of its buttons is inside the viewport (an E2E). At 200 % text that may take scrolling the content, never the footer.
+
+### Story 12.7: The chrome fits any text size
+
+As a player with large text,
+I want the strip, the tab bar and the primary zone to leave the screen to the game,
+So that I still see what I'm playing at 200 % text.
+
+**Acceptance Criteria:**
+
+**Given** the tab bar
+**When** it renders at any width and text size
+**Then** it is one row and never wraps.
+**And** when the labels don't fit, each tab shows its glyph, and only the active tab adds its name (inverse) (new UX-DR59). Every tab keeps its accessible name and its 44 px target.
+
+**Given** the primary zone
+**When** a tab has a primary action
+**Then** the primary is full width on every tab (NEST, WRKR, BUILD, FRONT), one line. Its verb is never cut, and its target ellipsizes, as the Button spec allows.
+**And** when a tab has no primary action (LOG, MAP, STARS, or WRKR with no suggestion), the primary zone takes no height. Content uses it, and the scroll areas' bottom padding follows.
+
+**Given** the resource strip
+**When** it renders at 200 % text
+**Then** it is one row: the resources the phase leads with (the strip's existing order), and the rest behind its `+N ▸`, which opens the resource sheet as today. Nothing in it is clipped (the audit's hidden 26–62 px).
+
+**Given** BUILD, WRKR, LOG and FRONT at 320×568 at 200 % text, in every phase that shows them
+**When** the screen renders
+**Then** the content area between the chrome bands is at least half the viewport height (the audit measured 24 %).
+
+### Story 12.8: The late-game screens fit too
+
+As a player in Expansion, Space and Transcendence,
+I want the goal, the build list and the endgame panels to fit a phone,
+So that the late game reads as well as the first week.
+
+**Acceptance Criteria:**
+
+**Given** the goal meter (`GoalMeter.tsx`) in any phase
+**When** it renders
+**Then** it takes one line of progress plus one line of conditions met, `2 OF 3 MET ▸`. A tap opens the conditions, each with its value and target, as a peek.
+**And** at 320×568 the nest scene starts on the first screen in every phase (the audit's 230 px meter in Expansion and Space).
+**And** the near-goal and goal-met states keep their accent and announcement.
+
+**Given** BUILD in Space and Transcendence
+**When** it lists its items
+**Then** they are grouped by what they are for, with the groups named in `data/content/`. Each group is a collapsible section whose state is kept per save in UI settings, not game state.
+**And** the group holding the next suggested item opens by itself.
+**And** the primary's label is never cut mid-word (Story 12.7).
+
+**Given** NEST in Transcendence
+**When** it renders
+**Then** the Transcendence panel sits under the goal meter, not at the bottom of the page, and entropy shows once.
+
+**Given** NEST's primary once auto-dig is bought
+**When** it renders
+**Then** it reads `> DIG` with the hint `auto-dig on · tap to boost`. The verb stays a verb, and `[data-auto-dig]` stays.
+
+**Given** a segment row with a single segment (a lone `WAR`)
+**When** it renders
+**Then** it renders as a heading, not as a full-width inverse bar.
+
+### Story 12.9: One visual language
+
+As a player,
+I want every screen to look like the same terminal,
+So that the late-game panels don't look like another app.
+
+**Acceptance Criteria:**
+
+**Given** LOG → LEGACY, the prestige tree, the Transcendence panel, the resource sheet rows and WRKR's `Stock:` lines
+**When** they render
+**Then** they use the shell's register:
+- upper-case interface copy;
+- sentence-case cost lines;
+- the `Button` primitive (no rounded `Purchase` buttons);
+- the `line` / `edge` tokens.
+
+A test greps those components for raw `<button>` without the primitive and for mixed-case labels.
+**And** the resource sheet shows no placeholder sparkline (`__`). A row with no history shows nothing.
+
+**Given** `#automation-panel .auto-toggle` (Transcendence WRKR)
+**When** it renders
+**Then** it is a 44 × 44 px toggle button with `aria-pressed`, not a native checkbox.
+
+**Given** PRESTIGE's hold (`HoldToConfirm`)
+**When** it is held
+**Then** its progress is a meter at least 12 px tall, readable as text (`HOLD · 60 %`), and announced at its start and end.
+
+**Given** Settings on a device with no fine pointer and no keyboard (`(hover: none) and (pointer: coarse)`)
+**When** it renders
+**Then** the keyboard shortcut rows are hidden. The settings stay in the save.
+**And** a selected option differs from an unselected one by inverse video, not by outline brightness alone.
+**And** every option row is one line at 360 px at 100 % text (the audit's `0.5 S … 3 S`).
+
+**Given** the tile peek
+**When** it shows a yield
+**Then** it reads `+0.5/S WOOD · PER WORKER`, and its header names the tile the way the map does (the same coordinates as `MapView`).
+
+### Story 12.10: The layout invariants guard CI
+
+As the developer,
+I want the audit's checks to run in CI,
+So that no later change brings the mobile problems back.
+
+**Acceptance Criteria:**
+
+**Given** the checks of Story 12.1
+**When** a new Playwright spec (`tests/e2e/layout-invariants.spec.ts`) runs
+**Then** it seeds every phase, opens every tab, FRONT view and seedable sheet, and runs every check at 320×568 @200 %, 360×640 @100 % and 412×915 @100 %, checks only and no screenshots.
+**And** every check passes on every capture, with no allow-list.
+**And** a check that fails names the phase, view, setup, hook and text.
+
+**Given** the playwright CI job
+**When** the spec is added
+**Then** it runs inside the existing sharded job (no new required check, no job renamed), and the PR reports its run time.
+**And** each check still has its unit test with a fixture that must fail, so a broken check can't pass silently.
+
+**Given** DESIGN.md and EXPERIENCE.md
+**When** this story lands
+**Then** a read-through confirms every Epic 12 change is in the spec (UX-DR54–UX-DR59), and the PR lists any section still describing the old layout and fixes it.
+
+**Done when (Epic 12):** every Epic 12 story is closed; #489, #491 and #493 are closed; `layout-invariants.spec.ts` passes in CI; and `pnpm ux:audit` reports zero findings in themes 1–8 at every width and text size.
