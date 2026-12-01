@@ -78,6 +78,14 @@ describe('the room-opened choice', () => {
 });
 
 describe('NEST’s room jobs line', () => {
+  it('is a Row: its counts, then ROOMS (Story 12.2)', () => {
+    gameState.value = colony(5, 3, 2);
+    const { container } = render(<RoomJobsLine sheets={sheets} actions={testActions(new EventBus())} />);
+    const line = container.querySelector('[data-room-jobs]')!;
+    expect(line.hasAttribute('data-row')).toBe(true);
+    expect(line.querySelector('[data-row-controls] [data-room-jobs-assign]')).not.toBeNull();
+  });
+
   it('is absent before any room is dug', () => {
     gameState.value = colony(0);
     const { container } = render(<RoomJobsLine sheets={sheets} actions={testActions(new EventBus())} />);
@@ -96,6 +104,16 @@ describe('NEST’s room jobs line', () => {
 });
 
 describe('the room jobs sheet', () => {
+  it('each job row is a Row: its line, then ASSIGN and CLEAR (Story 12.2)', () => {
+    gameState.value = colony(2, 1, 0);
+    act(() => void openRoomJobs(sheets, testActions(new EventBus())));
+    const row = q('[data-room-job-row="gallery"]')!;
+    expect(row.hasAttribute('data-row')).toBe(true);
+    expect(row.querySelector('[data-row-info] .room-jobs__line')).not.toBeNull();
+    expect(row.querySelector('[data-row-controls] [data-room-job-add="gallery"]')).not.toBeNull();
+    expect(row.querySelector('[data-row-controls] [data-room-job-remove="gallery"]')).not.toBeNull();
+  });
+
   it('assigns a plain room, and the change back costs stone and says so', () => {
     gameState.value = colony(2, 1, 0, roomJobBalance.changeCostStone);
     act(() => void openRoomJobs(sheets, testActions(new EventBus())));

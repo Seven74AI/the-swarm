@@ -29,3 +29,6 @@
 .card__cost { --glyph-size: 0.875rem; }
 .card__shortfall { color: var(--color-warn); }
 .card__action { margin-top: 0.5rem; }
+/* Story 12.2: the card's body is a Row (info, then the action); the action keeps its own line, as DESIGN.md's card has it. */
+.card__row { row-gap: 0; }
+.card__row > .row__controls { flex-basis: 100%; justify-content: flex-start; }

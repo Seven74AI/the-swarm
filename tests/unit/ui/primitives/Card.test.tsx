@@ -17,6 +17,16 @@ describe('Card', () => {
     </button>
   );
 
+  it('is a Row: its info, then its action; a card with no action has no controls part (Story 12.2)', () => {
+    const { container } = render(<Card title="NURSERY" effect="+1 larva slot" cost="40 FOOD" affordable action={action(() => {})} />);
+    const row = container.querySelector('[data-card] [data-row]')!;
+    expect(row.querySelector('[data-row-info] .card__title')).not.toBeNull();
+    expect(row.querySelector('[data-row-controls] .card__action button')).not.toBeNull();
+    cleanup();
+    const bare = render(<Card title="SCORPION" affordable action={null} />).container;
+    expect(bare.querySelector('[data-row-controls]')).toBeNull();
+  });
+
   it('makes only its action tappable', () => {
     const onClick = vi.fn();
     const { container, getByText } = render(

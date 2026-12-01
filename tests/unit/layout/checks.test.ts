@@ -24,7 +24,7 @@ import {
   type Where,
 } from '../../layout/checks';
 
-const W: Where = { hook: 'div', text: 'x', inAutomation: false, disabledReason: false, inScene: false, layer: 'base', offScreen: false };
+const W: Where = { hook: 'div', text: 'x', inAutomation: false, disabledReason: false, inScene: false, layer: 'base', band: null, offScreen: false };
 
 function page(over: Partial<Measurement> = {}): Measurement {
   return {
@@ -80,6 +80,9 @@ describe('the layout checks (Story 12.1)', () => {
     expect(checkOverlaps(page({ boxes: [a, b] }))).toHaveLength(1);
     expect(checkOverlaps(page({ boxes: [a, { ...b, ancestorIds: [0] }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, layer: 'peek' }] }))).toHaveLength(0);
+    // The primary zone covers content scrolling under it by design.
+    expect(checkOverlaps(page({ boxes: [a, { ...b, band: '[data-primary-zone]' }] }))).toHaveLength(0);
+    expect(checkOverlaps(page({ boxes: [{ ...a, band: '[data-tab-bar]' }, { ...b, band: '[data-tab-bar]' }] }))).toHaveLength(1);
     expect(checkOverlaps(page({ boxes: [a, { ...b, offScreen: true }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, rects: [{ left: 98, top: 0, right: 150, bottom: 40 }] }] }))).toHaveLength(0);
   });

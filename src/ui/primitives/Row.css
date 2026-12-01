@@ -1,0 +1,40 @@
+/*
+ * Row (Story 12.2, UX-DR54, ADR 0054): info and controls side by side while they
+ * fit; the controls wrap onto their own full-width line when they don't, and
+ * always on the narrow grid (< 28 columns). The info part never shrinks below its
+ * longest word: words wrap at spaces inside it, never inside a word.
+ */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+  row-gap: 0.25rem;
+}
+.row__info {
+  display: flex;
+  flex-direction: column;
+  /* Takes almost all the free space while the two share a line. */
+  flex: 999 1 8rem;
+  /* Never narrower than its longest word (break-word leaves min-content alone), and a
+     word longer than the whole row breaks rather than push the page sideways. */
+  min-width: min(100%, min-content);
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.row__controls {
+  /* Side by side it keeps its content's width (a negligible share of the free space);
+     wrapped onto its own line it is alone there and spans the row. Never wider than the row. */
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+:root[data-grid='narrow'] .row__controls {
+  flex-basis: 100%;
+}
+.row__after {
+  flex-basis: 100%;
+}

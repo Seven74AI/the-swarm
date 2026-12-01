@@ -369,7 +369,14 @@ Visual specs only. Behavior lives in EXPERIENCE.md → Component Patterns (its n
 
 ### Rows, cards and meters
 
-- **Role row** (WRKR): a 44 px row with the role name, a text bar (`█` per worker, `·` in `edge` for empty, up to 16 cells and then scaled), the count, and the stepper.
+- **Row** (Story 12.2, UX-DR54; `ui/primitives/Row`): every row with controls has an info part and a controls part. They sit side by side while they fit. When they don't fit, and always below 28 columns, the controls move onto their own full-width line under the info. The info part is never narrower than its longest word, so a name or a number never reads one letter per line. Rows using it:
+  - the role rows;
+  - cards, whose action keeps its own line;
+  - the recruit rows;
+  - the room-job rows and NEST's room-jobs line;
+  - the Settings rows;
+  - the tile peek's outpost row.
+- **Role row** (WRKR): a 44 px row with the role name, a text bar (`█` per worker, `·` in `edge` for empty, up to 16 cells and then scaled), the count, and the stepper. The stepper's `[−]` and `[+]` share the space either side of the count equally, so the counts line up down the list at every width. Stacked, the stepper spans the row (Story 12.2).
 - **NEXT ROOM strip** (NEST, under the scene, from Colony; Story 9.3): one row in `meta`: `NEXT ROOM` (`· AUTO-DIG ON` once bought) in `dim`, the next room's size `+5` in `value`, a text meter `[ ██████ ············ ]` in `accent`, then `IN 4M · 13 DIGS`. `NO DIGGERS` replaces the time when nobody digs. Batch 2 adds `CROWDED · −20% WORK` in `warn` when crowding bites. Below 28 columns the meter becomes `74 % ████····` (UX-DR4).
 - **Brood control** (NEST, from Colony; Story 9.7): one line, `BROOD 4 EGGS · 2 LARVAE` then the laying target stepper `KEEP [−] 10 [+] AUTO`. The brood in the scene is the FEED button; disabled, its label reads `FEED · NEST FULL` with the usual disabled style.
 - **Upkeep readout** (top of WRKR): `FOOD IN +21.0/S · EATEN −18.0/S · NET +3.0/S` in `meta`, with the net figure in `value`. Every number is a rate per second, all three share one precision (a decimal under 100/s), and the net is computed from the shown parts so the line always adds up. A negative net is shown in `warn` with ▼. (Playtest 2026-11-22: `UPKEEP 7 / PRODUCTION 10 NET +2/S` was unreadable.)

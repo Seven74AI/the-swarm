@@ -74,6 +74,18 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+describe('the settings rows (Story 12.2)', () => {
+  it('each choice row is a Row: its title, then its options', () => {
+    open();
+    for (const key of CHOICE_ROWS) {
+      const r = row(key);
+      expect(r.hasAttribute('data-row'), key).toBe(true);
+      expect(r.querySelector('[data-row-info] .settings-row__title'), key).not.toBeNull();
+      expect(r.querySelector('[data-row-controls] .settings-row__options'), key).not.toBeNull();
+    }
+  });
+});
+
 describe('settings screen', () => {
   it('opens as a modal sheet headed SETTINGS', () => {
     open();

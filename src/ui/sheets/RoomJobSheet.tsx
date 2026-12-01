@@ -1,5 +1,6 @@
 import type { SheetController } from '../shell/SheetController';
 import { PeekSheet } from '../shell/Sheet';
+import { Row } from '../primitives/Row';
 import { Button } from '../primitives/Button';
 import { selectRoomJobRows, type RoomJobChange } from '../../state/selectors';
 import { PLAIN_ROOM, ROOM_JOBS, ROOM_JOB_REFUSALS, type RoomSlot } from '../../data/content/roomJobs';
@@ -70,11 +71,18 @@ function RoomJobsSheet({ actions }: { actions: RoomJobActions }) {
       {rows.jobs.map((row) => {
         const job = ROOM_JOBS.find((j) => j.id === row.id) ?? { id: row.id, label: row.id.toUpperCase(), hint: '' };
         return (
-          <div key={row.id} class="room-jobs__row" data-room-job-row={row.id}>
-            <p class="room-jobs__line">{`${job.label} ${formatFull(row.rooms)} · ${job.hint}`}</p>
-            <Button verb="ASSIGN" target={job.label} disabled={refusal(row.add)} cost={costLine(row.add)} data-room-job-add={row.id} onPress={() => actions.setRoomJob('plain', row.id)} />
-            <Button verb="CLEAR" target={job.label} disabled={refusal(row.remove)} cost={costLine(row.remove)} data-room-job-remove={row.id} onPress={() => actions.setRoomJob(row.id, 'plain')} />
-          </div>
+          <Row
+            key={row.id}
+            class="room-jobs__row"
+            data-room-job-row={row.id}
+            info={<p class="room-jobs__line">{`${job.label} ${formatFull(row.rooms)} · ${job.hint}`}</p>}
+            controls={
+              <>
+                <Button verb="ASSIGN" target={job.label} disabled={refusal(row.add)} cost={costLine(row.add)} data-room-job-add={row.id} onPress={() => actions.setRoomJob('plain', row.id)} />
+                <Button verb="CLEAR" target={job.label} disabled={refusal(row.remove)} cost={costLine(row.remove)} data-room-job-remove={row.id} onPress={() => actions.setRoomJob(row.id, 'plain')} />
+              </>
+            }
+          />
         );
       })}
     </PeekSheet>

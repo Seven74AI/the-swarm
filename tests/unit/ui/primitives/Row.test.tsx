@@ -1,0 +1,47 @@
+/**
+ * Story 12.2 (#638, UX-DR54, ADR 0054): the Row primitive. An info part and a
+ * controls part, each with its hook, so the shared stacking rule (Row.css) applies
+ * to every row that uses it. The layout itself is checked in a browser
+ * (`tests/e2e/rows-stack.spec.ts`); jsdom has no layout.
+ */
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, cleanup } from '@testing-library/preact';
+import { Row } from '../../../../src/ui/primitives/Row';
+
+afterEach(() => cleanup());
+
+describe('Row primitive (Story 12.2)', () => {
+  it('renders the info part and the controls part with their hooks, in that order', () => {
+    const { container } = render(<Row info={<span>GATHER</span>} controls={<button type="button">[+]</button>} data-role="gather" />);
+    const row = container.querySelector('[data-row]')!;
+    expect(row.getAttribute('data-role')).toBe('gather');
+    const parts = [...row.children].map((c) => (c.hasAttribute('data-row-info') ? 'info' : c.hasAttribute('data-row-controls') ? 'controls' : '?'));
+    expect(parts).toEqual(['info', 'controls']);
+    expect(row.querySelector('[data-row-info]')!.textContent).toBe('GATHER');
+    expect(row.querySelector('[data-row-controls] button')).not.toBeNull();
+  });
+
+  it('renders as a list item when asked, keeping its classes', () => {
+    const { container } = render(
+      <ul>
+        <Row as="li" class="wrkr-role" info="x" controls="y" />
+      </ul>,
+    );
+    const li = container.querySelector('li[data-row]')!;
+    expect(li).not.toBeNull();
+    expect(li.classList.contains('wrkr-role')).toBe(true);
+    expect(li.classList.contains('row')).toBe(true);
+  });
+
+  it('renders its after part last, apart from the two parts', () => {
+    const { container } = render(<Row info="SCOUTS" controls={<button type="button">RECRUIT</button>} after={<p data-note="">AUTO</p>} />);
+    const row = container.querySelector('[data-row]')!;
+    expect(row.lastElementChild!.querySelector('[data-note]')).not.toBeNull();
+    expect(row.lastElementChild!.hasAttribute('data-row-info') || row.lastElementChild!.hasAttribute('data-row-controls')).toBe(false);
+  });
+
+  it('a row without controls has no controls part', () => {
+    const { container } = render(<Row info="ROOMS" />);
+    expect(container.querySelector('[data-row-controls]')).toBeNull();
+  });
+});

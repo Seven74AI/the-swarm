@@ -2,13 +2,15 @@
 .room-jobs__line {
   margin: 0;
 }
-.room-jobs__picks,
-.room-jobs__row {
+.room-jobs__picks {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.5rem 1ch;
 }
-.room-jobs__row .room-jobs__line {
-  flex-basis: 100%;
+/* .room-jobs__row is a Row (Story 12.2, Row.css): ASSIGN and CLEAR share its controls line. */
+.room-jobs__row .row__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1ch;
 }

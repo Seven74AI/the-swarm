@@ -2,6 +2,7 @@ import { selectRoomJobRows, selectRoomsDug } from '../../state/selectors';
 import { ROOM_JOBS } from '../../data/content/roomJobs';
 import { formatFull } from '../../utils/format';
 import { Sep } from '../primitives/Deco';
+import { Row } from '../primitives/Row';
 import { Button } from '../primitives/Button';
 import type { SheetController } from '../shell/SheetController';
 import { openRoomJobs, type RoomJobActions } from '../sheets/RoomJobSheet';
@@ -20,8 +21,11 @@ export function RoomJobsLine({ sheets, actions }: { sheets: SheetController; act
   if (dug <= 0) return null;
   const plain = rows.plain;
   return (
-    <div class="room-jobs-line" data-room-jobs="">
-      <span class="room-jobs-line__counts">
+    <Row
+      class="room-jobs-line"
+      data-room-jobs=""
+      info={
+        <span class="room-jobs-line__counts">
         {`${formatFull(plain)} PLAIN ${plain === 1 ? 'ROOM' : 'ROOMS'}`}
         {rows.jobs.map((r) => (
           <span key={r.id}>
@@ -29,8 +33,9 @@ export function RoomJobsLine({ sheets, actions }: { sheets: SheetController; act
             {`${formatFull(r.rooms)} ${ROOM_JOBS.find((j) => j.id === r.id)?.label ?? r.id.toUpperCase()}`}
           </span>
         ))}
-      </span>
-      <Button verb="ROOMS" data-room-jobs-assign="" onPress={() => void openRoomJobs(sheets, actions)} />
-    </div>
+        </span>
+      }
+      controls={<Button verb="ROOMS" data-room-jobs-assign="" onPress={() => void openRoomJobs(sheets, actions)} />}
+    />
   );
 }

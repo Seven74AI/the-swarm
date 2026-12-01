@@ -14,6 +14,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatFull } from '../../utils/format';
 import { decorate, Sep } from './Deco';
+import { Row } from './Row';
 
 export const CARD_HIGHLIGHT_MS = 2000;
 
@@ -74,29 +75,36 @@ export function Card(props: CardProps) {
       data-selected={selected ? '' : undefined}
       data-highlight={highlight ? '' : undefined}
     >
-      <h3 class="card__title">
-        {glyph && (
-          <span class="card__glyph" aria-hidden="true">
-            {glyph}
-          </span>
-        )}
-        <span class="card__name">{title}</span>
-        {level && <span class="card__level">{decorate(level)}</span>}
-      </h3>
-      {effect && <p class="card__effect">{decorate(effect)}</p>}
-      {(cost || short > 0) && (
-        <p class="card__cost">
-          {decorate(cost)}
-          {short > 0 && (
-            <span class="card__shortfall" data-shortfall="">
-              {cost ? <Sep /> : ''}needs {formatFull(short)} more
-              {shortfall?.glyph && <> {shortfall.glyph}</>}
-            </span>
-          )}
-        </p>
-      )}
-      {children}
-      <div class="card__action">{action}</div>
+      <Row
+        class="card__row"
+        info={
+          <>
+            <h3 class="card__title">
+              {glyph && (
+                <span class="card__glyph" aria-hidden="true">
+                  {glyph}
+                </span>
+              )}
+              <span class="card__name">{title}</span>
+              {level && <span class="card__level">{decorate(level)}</span>}
+            </h3>
+            {effect && <p class="card__effect">{decorate(effect)}</p>}
+            {(cost || short > 0) && (
+              <p class="card__cost">
+                {decorate(cost)}
+                {short > 0 && (
+                  <span class="card__shortfall" data-shortfall="">
+                    {cost ? <Sep /> : ''}needs {formatFull(short)} more
+                    {shortfall?.glyph && <> {shortfall.glyph}</>}
+                  </span>
+                )}
+              </p>
+            )}
+            {children}
+          </>
+        }
+        controls={action == null ? undefined : <div class="card__action">{action}</div>}
+      />
     </article>
   );
 }

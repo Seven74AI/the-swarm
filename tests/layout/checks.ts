@@ -41,6 +41,8 @@ export interface Where {
   readonly inScene: boolean;
   /** The layer it belongs to: `base`, or the sheet / overlay holding it. */
   readonly layer: string;
+  /** The fixed shell band holding it (`[data-primary-zone]`, `[data-tab-bar]`, …), or null for content. */
+  readonly band: string | null;
   /**
    * Not on screen: under a fixed shell band it isn't part of (content scrolled under the
    * tab bar or primary zone), scrolled out of the viewport, clipped out of its pane, or
@@ -186,6 +188,8 @@ export function checkOverlaps(m: Measurement): Finding[] {
       const a = live[i];
       const b = live[j];
       if (a.layer !== b.layer) continue;
+      // A fixed band covers the content scrolling under it by design: not an overlap.
+      if (a.band !== b.band) continue;
       if (a.ancestorIds.includes(b.id) || b.ancestorIds.includes(a.id)) continue;
       let w = 0;
       let h = 0;
@@ -335,6 +339,10 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     .map((s) => document.querySelector(s))
     .filter((el): el is Element => !!el && visible(el));
   const scroller = document.querySelector('[data-shell-scroll]');
+  const bandOf = (el: Element): string | null => {
+    for (const s of ['[data-shell-strip]', '[data-goal-line]', '[data-primary-zone]', '[data-tab-bar]']) if (el.closest(s)) return s;
+    return null;
+  };
   const underBand = (el: Element): boolean => {
     const r = el.getBoundingClientRect();
     const cy = r.top + r.height / 2;
@@ -390,6 +398,7 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       disabledReason,
       inScene: !!el.closest('[data-scene="nest"]'),
       layer: layerOf(el),
+      band: bandOf(el),
       offScreen: underBand(el) || clippedOut(el) || covered(el),
     };
   };
@@ -501,9 +510,12 @@ export function measureLayout(opts: MeasureOptions): Measurement {
 
   // Control rows.
   const rows: RowM[] = [];
+  const anyRow = opts.controlRowSelectors.join(', ');
   for (const sel of opts.controlRowSelectors) {
     for (const el of document.querySelectorAll(sel)) {
       if (!visible(el)) continue;
+      // A row holding another listed row is measured through that inner row, once.
+      if (el.querySelector(anyRow)) continue;
       const cs = getComputedStyle(el);
       const lh = parseFloat(cs.lineHeight);
       rows.push({ ...where(el), height: el.getBoundingClientRect().height, lineHeight: Number.isFinite(lh) ? lh : parseFloat(cs.fontSize) * 1.2 });
