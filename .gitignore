@@ -11,3 +11,6 @@ repo/
 # BMAD installer backups (written on every quick-update)
 _bmad/*.bak
 dist-perf/
+
+# pnpm ux:audit output (Story 12.1)
+ux-audit-output/
