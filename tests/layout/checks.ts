@@ -67,7 +67,8 @@ export interface TargetM extends Where {
 export interface BoxM extends Where {
   readonly id: number;
   readonly kind: 'text' | 'control';
-  readonly rect: Rect;
+  /** One rect per line box for text (a wrapped run is not one block), one for a control. */
+  readonly rects: readonly Rect[];
   /** Ids of the boxes that contain this one in the DOM. */
   readonly ancestorIds: readonly number[];
   /** Covered by a layer it isn't part of (a sheet over the base): not what the player sees. */
@@ -184,7 +185,14 @@ export function checkOverlaps(m: Measurement): Finding[] {
       const b = live[j];
       if (a.layer !== b.layer) continue;
       if (a.ancestorIds.includes(b.id) || b.ancestorIds.includes(a.id)) continue;
-      const { w, h } = overlapOf(a.rect, b.rect);
+      let w = 0;
+      let h = 0;
+      for (const ra of a.rects) {
+        for (const rb of b.rects) {
+          const o = overlapOf(ra, rb);
+          if (o.w > 3 && o.h > 3 && o.w * o.h > w * h) ({ w, h } = o);
+        }
+      }
       if (w <= 3 || h <= 3) continue;
       out.push({ check: 'overlap', hook: a.hook, text: a.text, detail: `over ${b.hook} "${b.text}" by ${r1(w)} × ${r1(h)} px`, where: { ...whereOf(a), inScene: a.inScene || b.inScene, inAutomation: a.inAutomation || b.inAutomation } });
     }
@@ -439,28 +447,19 @@ export function measureLayout(opts: MeasureOptions): Measurement {
   });
 
   // Overlap boxes: text-bearing leaves outside controls (their text box), and controls.
-  const boxEls: { el: Element; kind: 'text' | 'control'; rect: Rect }[] = [];
+  const boxEls: { el: Element; kind: 'text' | 'control'; rects: Rect[] }[] = [];
   for (const el of textEls) {
     if (el.closest('button, [role="button"], a[href], [role="tab"]')) continue;
-    let L = Infinity;
-    let T = Infinity;
-    let R = -Infinity;
-    let B = -Infinity;
+    const rects: Rect[] = [];
     for (const c of el.childNodes) {
       if (c.nodeType !== 3 || !c.nodeValue?.trim()) continue;
       const range = document.createRange();
       range.selectNodeContents(c);
-      for (const r of range.getClientRects()) {
-        if (r.width < 1) continue;
-        L = Math.min(L, r.left);
-        T = Math.min(T, r.top);
-        R = Math.max(R, r.right);
-        B = Math.max(B, r.bottom);
-      }
+      for (const r of range.getClientRects()) if (r.width >= 1) rects.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
     }
-    if (L !== Infinity) boxEls.push({ el, kind: 'text', rect: { left: L, top: T, right: R, bottom: B } });
+    if (rects.length) boxEls.push({ el, kind: 'text', rects });
   }
-  for (const el of interactive) boxEls.push({ el, kind: 'control', rect: rect(el) });
+  for (const el of interactive) boxEls.push({ el, kind: 'control', rects: [rect(el)] });
   // Clip each box to its clipping ancestors: content scrolled out of its pane is not on screen.
   const clipRect = (el: Element, r: Rect): Rect => {
     let c = r;
@@ -477,7 +476,7 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     ...where(b.el),
     id,
     kind: b.kind,
-    rect: clipRect(b.el, b.rect),
+    rects: b.rects.map((r) => clipRect(b.el, r)),
     ancestorIds: boxEls.map((o, j) => (j !== id && o.el.contains(b.el) ? j : -1)).filter((j) => j >= 0),
     covered: covered(b.el),
   }));

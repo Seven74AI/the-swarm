@@ -44,7 +44,7 @@ function page(over: Partial<Measurement> = {}): Measurement {
   };
 }
 
-const box = (id: number, rect: BoxM['rect'], over: Partial<BoxM> = {}): BoxM => ({ ...W, id, kind: 'control', rect, ancestorIds: [], covered: false, ...over });
+const box = (id: number, rect: BoxM['rects'][number], over: Partial<BoxM> = {}): BoxM => ({ ...W, id, kind: 'control', rects: [rect], ancestorIds: [], covered: false, ...over });
 
 describe('the layout checks (Story 12.1)', () => {
   it('a clean page has no finding', () => {
@@ -81,7 +81,15 @@ describe('the layout checks (Story 12.1)', () => {
     expect(checkOverlaps(page({ boxes: [a, { ...b, ancestorIds: [0] }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, layer: 'peek' }] }))).toHaveLength(0);
     expect(checkOverlaps(page({ boxes: [a, { ...b, covered: true }] }))).toHaveLength(0);
-    expect(checkOverlaps(page({ boxes: [a, { ...b, rect: { left: 98, top: 0, right: 150, bottom: 40 } }] }))).toHaveLength(0);
+    expect(checkOverlaps(page({ boxes: [a, { ...b, rects: [{ left: 98, top: 0, right: 150, bottom: 40 }] }] }))).toHaveLength(0);
+  });
+
+  it('overlap: a wrapped run is its line boxes, so a sibling on the gap of its lines does not overlap it', () => {
+    // A run on two lines: the end of line 1 and the start of line 2. Its union would cover the sibling.
+    const run = box(0, { left: 200, top: 0, right: 340, bottom: 20 }, { kind: 'text', rects: [{ left: 200, top: 0, right: 340, bottom: 20 }, { left: 0, top: 20, right: 60, bottom: 40 }] });
+    const sibling = box(1, { left: 80, top: 20, right: 180, bottom: 40 }, { kind: 'text' });
+    expect(checkOverlaps(page({ boxes: [run, sibling] }))).toHaveLength(0);
+    expect(checkOverlaps(page({ boxes: [run, { ...sibling, rects: [{ left: 40, top: 20, right: 120, bottom: 40 }] }] }))).toHaveLength(1);
   });
 
   it('tall-row: taller than two line boxes plus a target', () => {
