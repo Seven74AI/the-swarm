@@ -3,7 +3,7 @@ import type { ActionResult } from '../../actions';
 import type { BattleResult } from '../../state/queries';
 import { MATCHUP_LINES } from '../../data/content/enemies';
 import type { TilePeek } from '../../state/selectors';
-import { selectExpeditionPlan, selectForayCharges, selectForayPlan, selectForayPool, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
+import { selectExpeditionPlan, selectExpeditionRows, selectForayCharges, selectForayPlan, selectForayPool, selectFreeWorkers, selectSoldiers } from '../../state/selectors';
 import { useState } from 'preact/hooks';
 import { formatDuration } from '../../utils/format';
 import { formatFull } from '../../utils/format';
@@ -11,6 +11,7 @@ import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { Stepper } from '../primitives/Stepper';
 import { Row } from '../primitives/Row';
+import { backIn } from './ExpeditionsSection';
 import { refusalReason } from '../../data/content/refusals';
 
 /** The actions a tile's peek can call (a subset of `Actions`). */
@@ -27,6 +28,12 @@ export type OnRaid = (result: BattleResult, enemyName: string) => void;
 
 /** A refusal as a control's reason (Story 12.3's copy table). */
 const why = (r: string | null): string | false => refusalReason(r);
+
+/** Every slot out (Story 12.3): `no free slots · back in 14m`, the soonest party's return. */
+function slotsFullReason(): string {
+  const soonest = Math.min(...selectExpeditionRows.peek().map((r) => r.backInSec));
+  return Number.isFinite(soonest) ? `${refusalReason('slots_full')} · ${backIn(soonest).toLowerCase()}` : (refusalReason('slots_full') as string);
+}
 
 /**
  * One action a tile's peek lists (Story 6.4): shown when it applies to the
@@ -93,7 +100,7 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
         verb="SEND"
         target="EXPEDITION"
         onPress={() => actions.startExpedition(sc, wa, { x: p.x, y: p.y })}
-        disabled={why(plan.refusal)}
+        disabled={plan.refusal === 'slots_full' ? slotsFullReason() : why(plan.refusal)}
         cost={
           <>
             BACK IN {formatDuration(plan.durationMs).toUpperCase()}

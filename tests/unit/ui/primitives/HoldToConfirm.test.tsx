@@ -5,6 +5,7 @@ import { signal } from '@preact/signals-core';
 import { HoldToConfirm, type ConfirmSettings } from '../../../../src/ui/primitives/HoldToConfirm';
 import { ARM_MS, RING_CELLS, RING_ORDER, cellsFilled } from '../../../../src/ui/primitives/holdConfirm';
 import { OK } from '../../../../src/actions/result';
+import { REFUSED_EVENT } from '../../../../src/ui/primitives/refused';
 
 /**
  * Story 1.13 (UX-DR21): irreversible actions need a hold or two taps.
@@ -76,6 +77,19 @@ describe('HoldToConfirm, hold mode (Story 1.13)', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it('a tap on a disabled hold raises its reason (Story 12.3), by pointer or keyboard, and confirms nothing', () => {
+    const onConfirm = vi.fn(() => OK);
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={onConfirm} settings={settings()} disabled="needs every requirement met" />);
+    const el = button(container);
+    const heard: string[] = [];
+    container.addEventListener(REFUSED_EVENT, (e) => heard.push((e as CustomEvent<{ reason: string }>).detail.reason));
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(el, { pointerId: 1, button: 0 });
+    fireEvent.click(el, { detail: 0 });
+    expect(heard).toEqual(['needs every requirement met', 'needs every requirement met']);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('fires only when the ring completes, exactly once', async () => {

@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals-core';
-import { UI_REASONS } from '../../data/content/refusals';
+import { REFUSAL_COPY, UI_REASONS, needsMore } from '../../data/content/refusals';
 import type { ComponentChildren } from 'preact';
 import { Abbr } from '../primitives/Deco';
 import type { Actions } from '../../actions';
@@ -176,7 +176,7 @@ function UpgradeCard({ upgrade, actions }: { upgrade: PrestigeUpgrade; actions: 
               type="button"
               class="btn btn-sm btn-tree-purchase"
               disabled={!canPurchase}
-              title={canPurchase ? undefined : short ? `Need ${upgrade.cost - points} more Legacy Points` : 'Already purchased'}
+              title={canPurchase ? undefined : short ? needsMore([{ resource: 'legacy points', amount: upgrade.cost - points }]) : REFUSAL_COPY.already_owned({})}
               onClick={() => actions.buyPrestigeUpgrade(upgrade.id)}
             >
               Purchase

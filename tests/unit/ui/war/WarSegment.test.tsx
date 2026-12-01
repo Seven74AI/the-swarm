@@ -159,6 +159,14 @@ describe('WAR segment (Story 1.25)', () => {
     expect(c.querySelector(`#mutation-card-${free.id} [data-mutation-status="owned"]`)).not.toBeNull();
   });
 
+  it('a locked or short mutation card says why on its reason line (Story 12.3)', () => {
+    const gated = MUTATIONS.find((m) => m.prerequisite !== null)!;
+    const c = mount();
+    const line = c.querySelector(`#mutation-card-${gated.id} [data-reason]`);
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toMatch(/^needs /);
+  });
+
   it('a mutation behind another says what it needs', () => {
     const gated = MUTATIONS.find((m) => m.prerequisite !== null)!;
     const c = mount();

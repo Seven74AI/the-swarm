@@ -8,7 +8,6 @@ import { SheetHost } from '../../../../src/ui/shell/SheetHost';
 import { openRoomJobChoice, openRoomJobs } from '../../../../src/ui/sheets/RoomJobSheet';
 import { RoomJobsLine } from '../../../../src/ui/nest/RoomJobsLine';
 import { roomJobBalance } from '../../../../src/data/balance/roomJobs';
-import { ROOM_JOB_REFUSALS } from '../../../../src/data/content/roomJobs';
 import { testActions } from '../../helpers/actions';
 import { makeState } from '../../helpers/makeState';
 import { EventBus } from '../../../../src/engine/EventBus';
@@ -64,7 +63,8 @@ describe('the room-opened choice', () => {
     act(() => void openRoomJobChoice(sheets, testActions(new EventBus())));
     const pick = q<HTMLButtonElement>('[data-room-job-pick="gallery"]')!;
     expect(pick.getAttribute('aria-disabled')).toBe('true');
-    expect(pick.textContent).toContain(ROOM_JOB_REFUSALS.cannot_afford);
+    // Story 12.3: a stone shortfall names how much is missing (the colony holds none).
+    expect(pick.textContent).toContain(`needs ${formatFull(roomJobBalance.changeCostStone)} more stone`);
   });
 
   it('PLAIN, or closing it, leaves the room plain', () => {
@@ -131,6 +131,6 @@ describe('the room jobs sheet', () => {
     act(() => void openRoomJobs(sheets, testActions(new EventBus())));
     const add = q<HTMLButtonElement>('[data-room-job-add="gallery"]')!;
     expect(add.getAttribute('aria-disabled')).toBe('true');
-    expect(add.closest('[data-room-job-row]')!.textContent).toContain(ROOM_JOB_REFUSALS.cannot_afford);
+    expect(add.closest('[data-room-job-row]')!.textContent).toContain(`needs ${formatFull(roomJobBalance.changeCostStone)} more stone`);
   });
 });

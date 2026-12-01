@@ -43,10 +43,19 @@ export function Row({ info, controls, after, reason, as = 'div', class: cls, ...
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const on = (e: Event) => setTapped((t) => ({ reason: (e as CustomEvent<RefusedDetail>).detail.reason, n: (t?.n ?? 0) + 1 }));
+    const on = (e: Event) => {
+      // Only this row's own controls: a nested row (in `after`) keeps its taps to itself.
+      const controls = (e.target as Element).closest?.('[data-row-controls]');
+      if (!controls || controls.closest('[data-row]') !== el) return;
+      setTapped((t) => ({ reason: (e as CustomEvent<RefusedDetail>).detail.reason, n: (t?.n ?? 0) + 1 }));
+    };
     el.addEventListener(REFUSED_EVENT, on);
     return () => el.removeEventListener(REFUSED_EVENT, on);
   }, []);
+  // Once the main control is enabled again, a tapped reason no longer holds.
+  useEffect(() => {
+    if (!reason) setTapped(null);
+  }, [!reason]);
   useEffect(() => {
     if (!tapped) return;
     const t = setTimeout(() => setTapped(null), TAPPED_REASON_MS);

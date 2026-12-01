@@ -37,6 +37,8 @@ export interface CardProps {
   readonly shortfall?: Shortfall | null;
   /** The one tappable thing on the card (a Button). */
   readonly action: ComponentChildren;
+  /** Why the action is disabled, for the card's reason line (Story 12.3). Default: the action Button's own `disabled` reason. */
+  readonly reason?: string | false;
   readonly selected?: boolean;
   /** Extra content under the cost line (a research progress meter). */
   readonly children?: ComponentChildren;
@@ -63,15 +65,23 @@ function useFirstAffordableHighlight(affordable: boolean): boolean {
   return on;
 }
 
-/** A Button action's `disabled` reason, or false (the action is the card's main control). */
+/** The action's `disabled` reason, found in the action or its children (a fragment holding the Button), or false. */
 function reasonOf(action: ComponentChildren): string | false {
+  if (Array.isArray(action)) {
+    for (const a of action) {
+      const r = reasonOf(a);
+      if (r) return r;
+    }
+    return false;
+  }
   if (action === null || typeof action !== 'object' || !('props' in action)) return false;
-  const d = (action.props as { disabled?: unknown }).disabled;
-  return typeof d === 'string' && d !== '' ? d : false;
+  const props = action.props as { disabled?: unknown; children?: ComponentChildren };
+  if (typeof props.disabled === 'string' && props.disabled !== '') return props.disabled;
+  return props.children !== undefined ? reasonOf(props.children) : false;
 }
 
 export function Card(props: CardProps) {
-  const { title, glyph, level, effect, cost, affordable, shortfall, action, selected, children, id } = props;
+  const { title, glyph, level, effect, cost, affordable, shortfall, action, selected, children, id, reason } = props;
   const highlight = useFirstAffordableHighlight(affordable);
   const short = !affordable && shortfall ? Math.max(0, Math.floor(shortfall.amount)) : 0;
   return (
@@ -85,7 +95,7 @@ export function Card(props: CardProps) {
       <Row
         class="card__row"
         // Story 12.3: the action's reason on the card's line (the action is the card's one control).
-        reason={reasonOf(action)}
+        reason={reason ?? reasonOf(action)}
         info={
           <>
             <h3 class="card__title">

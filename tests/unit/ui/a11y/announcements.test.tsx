@@ -101,6 +101,7 @@ describe('bindAnnouncements', () => {
     document.body.append(button);
     button.dispatchEvent(new CustomEvent(REFUSED_EVENT, { bubbles: true, detail: { reason: 'no free workers' } }));
     expect(t.said).toContain('no free workers');
+    t.stop();
   });
 
   it('announces the goal being met once, when it becomes met', () => {
@@ -154,9 +155,10 @@ describe('bindAnnouncements', () => {
     const announcer = createAnnouncer();
     const said: string[] = [];
     const stop = announcerSpy(announcer, said);
-    bindAnnouncements({ bus, announcer, goalMet: signal(true), starving: signal(true), capacityReached: signal(true) });
+    const unbind = bindAnnouncements({ bus, announcer, goalMet: signal(true), starving: signal(true), capacityReached: signal(true) });
     expect(said).toEqual([]);
     stop();
+    unbind();
   });
 
   it('resource changes are never announced: a stream of ticks says nothing', () => {

@@ -6,6 +6,7 @@ import type { ConfirmStyle } from '../../platform/settings';
 import { ARM_MS, RING_CELLS, RING_ORDER, cellTimeMs, drainStepMs } from './holdConfirm';
 import './Button.css';
 import './HoldToConfirm.css';
+import { raiseRefused } from './refused';
 
 /** The two settings HoldToConfirm reads (a `Settings` signal from main fits). */
 export interface ConfirmSettings {
@@ -169,7 +170,16 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
     else pressed.value = true;
   }
 
+  /** A tap on a disabled hold says why (Story 12.3): it raises its reason, and confirms nothing. */
+  function refuse(e: Event): void {
+    if (isDisabled && typeof disabled === 'string') raiseRefused(e.currentTarget as Element, disabled);
+  }
+
   function onPointerEnd(e: PointerEvent): void {
+    if (isDisabled) {
+      if (e.type === 'pointerup' && e.button === 0) refuse(e);
+      return;
+    }
     if (!holdMode) {
       pressed.value = false;
       return;
@@ -200,7 +210,11 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
 
   function onClick(e: MouseEvent): void {
     e.preventDefault();
-    if (holdMode || isDisabled) return;
+    if (isDisabled) {
+      if (e.detail === 0) refuse(e);
+      return;
+    }
+    if (holdMode) return;
     if (armTimer.current != null) {
       disarm();
       confirm.current();

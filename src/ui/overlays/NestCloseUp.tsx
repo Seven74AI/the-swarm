@@ -22,14 +22,14 @@ import {
 } from '../../state/selectors';
 import { Phase } from '../../phases/phases';
 import { rolesForPhase, type RoleId } from '../../data/content/roles';
-import { ROOM_JOBS, ROOM_JOB_REFUSALS } from '../../data/content/roomJobs';
+import { ROOM_JOBS, roomJobReason } from '../../data/content/roomJobs';
 import { INTRUDER_COPY } from '../../data/content/intruders';
 import { FIND_COPY, FIND_KINDS } from '../../data/content/finds';
 import { sceneBalance } from '../../data/balance/scene';
 import { formatFull } from '../../utils/format';
 import { formatAway } from '../sheets/OfflineSummarySheet';
 import type { RoomJobActions } from '../sheets/RoomJobSheet';
-import type { RoomJobChange } from '../../state/selectors';
+import { selectResources, type RoomJobChange } from '../../state/selectors';
 import './NestCloseUp.css';
 
 /** The parts of the nest the close-up shows (Story 9.27). */
@@ -108,7 +108,7 @@ function WorkerFacts() {
   );
 }
 
-const refusal = (c: RoomJobChange): string | false => (c.refused ? ROOM_JOB_REFUSALS[c.refused] : false);
+const refusal = (c: RoomJobChange): string | false => roomJobReason(c, selectResources.peek().stone);
 const costOf = (c: RoomJobChange): string => (c.stone === 0 ? 'FREE' : `${formatFull(c.stone)} STONE`);
 
 /** Room groups by job, and the job change of Story 9.14 done here (sheets wait while an overlay is up). */

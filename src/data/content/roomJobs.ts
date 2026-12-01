@@ -1,4 +1,5 @@
 import type { RoomJobId, RoomSlot } from '../../systems/RoomJobs';
+import { needsMore } from './refusals';
 
 export type { RoomJobId, RoomSlot };
 
@@ -28,3 +29,13 @@ export const ROOM_JOB_REFUSALS = {
   at_capacity: 'no room left for the workers',
 } as const;
 export type RoomJobRefusal = keyof typeof ROOM_JOB_REFUSALS;
+
+/**
+ * A room-job change's reason (Story 12.3): a stone shortfall names how much is
+ * missing (`needs 40 more stone`); the other refusals read from the table.
+ */
+export function roomJobReason(c: { readonly stone: number; readonly refused: RoomJobRefusal | null }, stoneHeld: number): string | false {
+  if (!c.refused) return false;
+  if (c.refused === 'cannot_afford' && c.stone > stoneHeld) return needsMore([{ resource: 'stone', amount: c.stone - stoneHeld }]);
+  return ROOM_JOB_REFUSALS[c.refused];
+}

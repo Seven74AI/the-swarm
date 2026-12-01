@@ -62,4 +62,24 @@ describe('Row primitive (Story 12.2)', () => {
     expect(line.textContent).toBe('no gatherers');
     expect(line.hasAttribute('data-flash')).toBe(true);
   });
+
+  it('a tap on a disabled control in its after part (a nested row) leaves its line alone', () => {
+    const { container } = render(<Row info="SCOUTS" controls={<button type="button">RECRUIT</button>} reason="no free workers" after={<button type="button" data-nested="">[+]</button>} />);
+    act(() => {
+      container.querySelector('[data-nested]')!.dispatchEvent(new CustomEvent(REFUSED_EVENT, { bubbles: true, detail: { reason: 'at the most' } }));
+    });
+    const line = container.querySelector('[data-reason]')!;
+    expect(line.textContent).toBe('no free workers');
+    expect(line.hasAttribute('data-flash')).toBe(false);
+  });
+
+  it('a tapped reason clears once the main control is enabled again', () => {
+    const view = (reason: string | false) => <Row info="GATHER" controls={<button type="button" data-plus="">[+]</button>} reason={reason} />;
+    const { container, rerender } = render(view('no free workers'));
+    act(() => {
+      container.querySelector('[data-plus]')!.dispatchEvent(new CustomEvent(REFUSED_EVENT, { bubbles: true, detail: { reason: 'no free workers' } }));
+    });
+    rerender(view(false));
+    expect(container.querySelector('[data-reason]')).toBeNull();
+  });
 });
