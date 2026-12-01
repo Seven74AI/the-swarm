@@ -67,5 +67,5 @@
 .prestige-needs-list li {
   margin: 0 0 0.25rem;
   color: var(--color-dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { createInitialState } from '../../src/state/GameState';
 import { openTab } from './helpers/tabs';
 import { settleReveals } from './helpers/reveal';
+import { REFUSAL_COPY } from '../../src/data/content/refusals';
 
 /**
  * #370, Story 6.4: claiming a map tile through the real MapView → FrontSegments wiring.
@@ -95,7 +96,7 @@ test.describe('Map territory (#370, Story 6.4)', () => {
     await press(page, tileAt(page, FAR), touch);
     const claim = page.locator(`[data-tile-peek="${FAR.y * GRID + FAR.x}"] [data-action="claim-tile"]`);
     await expect(claim).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.locator('[data-tile-peek]')).toContainText(/not next to your territory/);
+    await expect(page.locator('[data-tile-peek]')).toContainText(REFUSAL_COPY.not_adjacent({}));
     expect((await territory(page)).claimed).not.toContain(`${FAR.x},${FAR.y}`);
   });
 

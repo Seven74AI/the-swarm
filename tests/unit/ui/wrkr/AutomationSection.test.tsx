@@ -7,6 +7,7 @@ import { AUTOMATION_BUILDINGS, RESEARCHES, getAutoEggRate, getResearchCost, getA
 import { AutomationSection } from '../../../../src/ui/wrkr/AutomationSection';
 import { formatRate } from '../../../../src/utils/format';
 import { testActions } from '../../helpers/actions';
+import { UI_REASONS } from '../../../../src/data/content/refusals';
 
 /**
  * Story 1.23: the automation section of WRKR replaces AutoProductionPanel.
@@ -75,9 +76,7 @@ describe('AutomationSection (Story 1.23)', () => {
     const c = mount();
     expect(researchBtn(c, 'basic_incubation').getAttribute('aria-disabled')).toBe('true');
     expect(researchBtn(c, 'thermal_regulation').getAttribute('aria-disabled')).toBe('true');
-    expect(c.querySelector('[data-research="thermal_regulation"]')!.textContent).toContain(
-      RESEARCHES.queens_pheromones.name.toUpperCase(),
-    );
+    expect(c.querySelector('[data-research="thermal_regulation"]')!.textContent).toContain(UI_REASONS.needsFirst(RESEARCHES.queens_pheromones.name));
   });
 
   it('researches an affordable research: it is spent and marked researched', async () => {
@@ -100,7 +99,7 @@ describe('AutomationSection (Story 1.23)', () => {
     const c = mount();
     const row = c.querySelector('[data-building="nursery"]')!;
     expect(row.querySelector('button')!.getAttribute('aria-disabled')).toBe('true');
-    expect(row.textContent).toContain(`needs ${RESEARCHES.thermal_regulation.name.toUpperCase()}`);
+    expect(row.textContent).toContain(UI_REASONS.needsFirst(RESEARCHES.thermal_regulation.name));
   });
 
   it('builds an affordable automation building one level', async () => {

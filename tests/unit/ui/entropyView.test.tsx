@@ -72,6 +72,7 @@ describe('the dampener card', () => {
     act(() => void (gameState.value = { ...gameState.value, resources: { ...gameState.value.resources, voidCrystals: 0 } }));
     const btn = c.querySelector('[data-action="build-dampener"]')!;
     expect(btn.getAttribute('aria-disabled')).toBe('true');
-    expect(btn.textContent!.toLowerCase()).toContain("can't afford");
+    // Story 12.3: the reason names what is missing.
+    expect(btn.textContent!.toLowerCase()).toMatch(/needs [\d\s\u00a0\u202f]+ more/);
   });
 });

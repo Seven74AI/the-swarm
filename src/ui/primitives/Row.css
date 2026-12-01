@@ -38,3 +38,29 @@
 .row__after {
   flex-basis: 100%;
 }
+
+/* Story 12.3 (UX-DR55): a disabled control in a row shows only its face; its reason
+   stays its accessible description, and the row says why on one line. */
+/* Not drawn and no layout; `aria-describedby` still reads hidden referenced text. */
+.row__controls .swarm-btn[data-variant='disabled'] .swarm-btn__cost {
+  display: none;
+}
+.row__reason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--type-aside);
+  color: var(--color-dim);
+}
+.row__reason[data-flash] {
+  animation: row-reason-flash 0.6s steps(2, jump-none) 1;
+}
+@keyframes row-reason-flash {
+  from { color: var(--color-accent); }
+  to { color: var(--color-dim); }
+}
+:root[data-reduced-motion='true'] .row__reason[data-flash] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row__reason[data-flash] { animation: none; }
+}

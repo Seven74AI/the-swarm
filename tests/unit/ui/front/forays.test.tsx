@@ -12,6 +12,7 @@ import { sendForay } from '../../../../src/systems/Forays';
 import { EventBus } from '../../../../src/engine/EventBus';
 import { EventLog } from '../../../../src/ui/log/EventLog';
 import { testActions } from '../../helpers/actions';
+import { REFUSAL_COPY } from '../../../../src/data/content/refusals';
 
 /** Story 10.3 (UX-DR45): FORAY in a claimed tile's peek, its trip on the map, the pool on MAP, the return line. */
 
@@ -79,7 +80,7 @@ describe('FORAY in the peek (Story 10.3)', () => {
     document.body.replaceChildren();
     gameState.value = sendForay(colony(), MEADOW, 1);
     open(MEADOW);
-    expect(document.querySelector('[data-tile-action="foray"]')!.textContent!.toLowerCase()).toMatch(/already running/);
+    expect(document.querySelector('[data-tile-action="foray"]')!.textContent).toContain(REFUSAL_COPY.already_running({}));
   });
 
   it('home and unclaimed land offer no FORAY', () => {

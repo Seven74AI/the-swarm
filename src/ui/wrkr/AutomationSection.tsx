@@ -15,6 +15,8 @@ import { Card } from '../primitives/Card';
 import { RESOURCES } from '../shell/resourceCatalog';
 import { Abbr, Sep } from '../primitives/Deco';
 import type { ComponentChildren } from 'preact';
+import { UI_REASONS } from '../../data/content/refusals';
+import { cantAfford } from '../build/cost';
 
 /** The actions the automation section uses (a subset of `Actions`). */
 export interface AutomationActions {
@@ -61,7 +63,7 @@ function ResearchRow({ id, actions }: { id: ResearchType; actions: AutomationAct
   const done = selectAutoProduction.value.researches[id] === true;
   const affordable = selectCanResearch(id).value;
   const missing = def.prerequisites.find((p) => selectAutoProduction.value.researches[p] !== true);
-  const reason = missing ? `needs ${RESEARCHES[missing].name.toUpperCase()}` : "can't afford";
+  const reason = missing ? UI_REASONS.needsFirst(RESEARCHES[missing].name) : cantAfford(def.cost);
   return (
     <div class={done ? 'research-row researched' : 'research-row'} data-research={id}>
       <Card
@@ -97,7 +99,7 @@ function BuildingRow({ id, actions }: { id: AutomationBuildingType; actions: Aut
   // #193: a gated building waits for its research (an owned one keeps its levels).
   const gate = researchUnlocking(id);
   const lockedBy = gate && selectAutoProduction.value.researches[gate] !== true ? gate : undefined;
-  const reason = lockedBy ? `needs ${RESEARCHES[lockedBy].name.toUpperCase()}` : "can't afford";
+  const reason = lockedBy ? UI_REASONS.needsFirst(RESEARCHES[lockedBy].name) : cantAfford(getAutoBuildCost(id, level + 1));
   return (
     <div class="auto-building-row" data-building={id}>
       <Card

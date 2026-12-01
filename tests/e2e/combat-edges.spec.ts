@@ -1,6 +1,7 @@
 import { visibleText } from './helpers/text';
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
+import { UI_REASONS } from '../../src/data/content/refusals';
 
 // ─── Helpers ───────────────────────────────────────────────────
 
@@ -229,7 +230,7 @@ test.describe('Combat Edge Cases', () => {
       const w = window as unknown as { __swarm: { manager: { getState(): { combatSoldiers: number } } } };
       return w.__swarm.manager.getState().combatSoldiers;
     });
-    if (soldiers === 0) await expect(page.locator('[data-primary-for="front"]')).toContainText('train soldiers first');
+    if (soldiers === 0) await expect(page.locator('[data-primary-for="front"]')).toContainText(UI_REASONS.needsSoldiers);
   });
 
   test('multiple consecutive battles', async ({ page }) => {
@@ -260,7 +261,7 @@ test.describe('Combat Edge Cases', () => {
   test('FIGHT is disabled without soldiers', async ({ page }) => {
     await setupCombatPhase(page, { combatSoldiers: 0 });
     await expect(fightBtn(page)).toHaveAttribute('aria-disabled', 'true', { timeout: 5000 });
-    await expect(page.locator('[data-primary-for="front"]')).toContainText('train soldiers first');
+    await expect(page.locator('[data-primary-for="front"]')).toContainText(UI_REASONS.needsSoldiers);
   });
 
   test('soldier training visible during battle', async ({ page }) => {

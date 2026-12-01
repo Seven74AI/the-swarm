@@ -1,4 +1,5 @@
 import { useRef } from 'preact/hooks';
+import { needsMore } from '../../data/content/refusals';
 import { Phase } from '../../phases/phases';
 import { eggsPerTap, getUpgradeCost } from '../../state/queries';
 import { selectBuildAction, selectPhase, selectResources, selectUpgrades } from '../../state/selectors';
@@ -61,7 +62,7 @@ export function ClickPowerCard({ buy, place = 'nest' }: { buy: () => { readonly 
           target={`CLICK POWER LV.${level + 1}`}
           repeat
           gain={{ unit: 'LV' }}
-          disabled={affordable ? false : 'NOT ENOUGH FOOD'}
+          disabled={affordable ? false : needsMore([{ resource: 'food', amount: cost - food }])}
           onPress={buy}
           data-action="buy-click-power"
         />

@@ -20,6 +20,7 @@ import { formatDeltaFull } from '../../utils/format';
 import { sheetLayout, needsALook, type SheetGroup } from './resourceSheetLayout';
 import { Sep, decorate } from '../primitives/Deco';
 import './ResourceSheet.css';
+import { UI_REASONS } from '../../data/content/refusals';
 
 /**
  * The resource sheet (Story 1.16; Story 9.10: UX-DR8 changed, DESIGN.md →
@@ -64,7 +65,7 @@ export interface ResourceSheetOptions {
 export type FoodJump = 'gather' | 'idle' | 'outposts' | 'workers' | 'soldiers';
 
 
-export const SETTINGS_NOT_READY = 'Settings are not available yet';
+export const SETTINGS_NOT_READY = UI_REASONS.noSettingsYet;
 const METER_CELLS = 6;
 
 function CapMeter({ row }: { row: ResourceRow }) {

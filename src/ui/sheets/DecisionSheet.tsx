@@ -10,6 +10,7 @@ import { Button } from '../primitives/Button';
 import { Meter } from '../primitives/Meter';
 import type { CoachMarkMemory } from '../primitives/CoachMark';
 import { TypeIn } from '../primitives/TypeIn';
+import { REFUSAL_COPY } from '../../data/content/refusals';
 
 /**
  * The decision sheet (Story 1.28, UX-DR23, N3; Story 1.14 made it a sheet).
@@ -57,7 +58,7 @@ export interface DecisionSheets {
 }
 
 function blockedReason(c: DecisionChoiceDef): string {
-  return c.requires ? `NEEDS ${c.requires.amount} ${DECISION_STOCKS[c.requires.stock].name}` : 'NOT POSSIBLE NOW';
+  return c.requires ? `needs ${c.requires.amount} ${DECISION_STOCKS[c.requires.stock].name.toLowerCase()}` : REFUSAL_COPY.unavailable({});
 }
 
 function ChoiceButton({ c, deps }: { c: DecisionChoiceDef; deps: DecisionSheetDeps }) {

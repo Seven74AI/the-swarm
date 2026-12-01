@@ -129,6 +129,8 @@ function RoleRow({ role, multiplier, actions }: { role: RoleDef; multiplier: Mul
       class="wrkr-role worker-role-row"
       data-role={role.id}
       data-tooltip={role.id === 'dig' ? DIG_TOOLTIP : undefined}
+      // Story 12.3: the [+]'s reason on the row's line (the [−]'s says itself on a tap).
+      reason={free === 0 ? NO_FREE : false}
       info={
         <>
           <span class="wrkr-role__label worker-role-label">{role.label}</span>

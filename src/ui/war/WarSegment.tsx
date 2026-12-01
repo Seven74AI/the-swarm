@@ -1,4 +1,5 @@
 import { MATCHUP_LINES } from '../../data/content/enemies';
+import { REFUSAL_COPY, UI_REASONS } from '../../data/content/refusals';
 import { selectedTile } from '../front/MapView';
 import type { ReadonlySignal } from '@preact/signals-core';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
@@ -165,7 +166,7 @@ function TrainButton({ actions }: { actions: WarActions }) {
     free < workers
       ? 'no free workers'
       : selectStarving.value
-        ? 'the colony is starving'
+        ? REFUSAL_COPY.starving({})
         : food < soldierBalance.costFood
           ? `needs ${formatFull(soldierBalance.costFood - food)} more food`
           : false;
@@ -224,7 +225,7 @@ function EquipmentCard({ item, actions }: { item: (typeof EQUIPMENT)[number]; ac
   const cost = max ? 0 : getEquipmentUpgradeCost(level);
   const affordable = !max && built && have >= cost;
   const reason = max
-    ? 'max level'
+    ? UI_REASONS.atTopLevel
     : !built
       ? `needs ${item.buildingName}`
       : have < cost
@@ -492,7 +493,7 @@ export function WarPrimary({ session, segment }: { session: WarSession; segment:
         target={upper(enemy.name)}
         id="engage-battle"
         onPress={() => session.fight()}
-        disabled={soldiers <= 0 ? 'train soldiers first' : running ? 'battle running' : false}
+        disabled={soldiers <= 0 ? UI_REASONS.needsSoldiers : running ? UI_REASONS.battleRunning : false}
         cost={`${formatFull(soldiers)} SOLDIERS`}
         data-action="fight"
       />

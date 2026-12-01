@@ -123,7 +123,7 @@
   font-size: var(--type-aside);
   font-weight: 400;
   color: inherit;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-shadow: none; /* under 15 px: no glow inherited from the label (Story 8.4) */
 }
 

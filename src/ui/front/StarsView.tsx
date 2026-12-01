@@ -6,13 +6,14 @@ import type { SheetController } from '../shell/SheetController';
 import { Panel } from '../shell/Panel';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
-import { refusalReason } from './refusalText';
+import { refusalReason } from '../../data/content/refusals';
 import { RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
 import { formatDuration, formatFull } from '../../utils/format';
 import { PLANET_GLYPHS, SHIP_GLYPHS } from '../glyphs/planets';
 import { PlanetPeekSheet } from '../sheets/PlanetPeekSheet';
 import type { PlanetActions } from './planetActions';
 import './stars.css';
+import { cantAfford } from '../build/cost';
 
 /** The actions STARS calls (a subset of `Actions`). */
 export interface StarsActions extends PlanetActions {
@@ -53,7 +54,7 @@ function ShipCard({ actions }: { actions: StarsActions }) {
           verb={c.level === 0 ? 'BUILD' : 'UPGRADE'}
           target={c.next.name}
           onPress={() => (c.level === 0 ? actions.buildShip() : actions.upgradeShip())}
-          disabled={refusalReason(c.next.refusal)}
+          disabled={c.next.refusal === 'cannot_afford' ? cantAfford(c.next.cost) : refusalReason(c.next.refusal)}
           cost={costLine(c.next.cost)}
           data-action="ship"
         />

@@ -15,6 +15,7 @@ import { makeState, type StateOverrides } from '../../helpers/makeState';
 import { visibleText } from '../../helpers/a11y';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../../../../src/data/content/enemies';
 import { marksOf } from '../../../../src/systems/Counters';
+import { UI_REASONS } from '../../../../src/data/content/refusals';
 
 /**
  * Story 1.25 (UX-DR10, UX-DR26): FRONT → WAR. Soldiers and training,
@@ -158,6 +159,14 @@ describe('WAR segment (Story 1.25)', () => {
     expect(c.querySelector(`#mutation-card-${free.id} [data-mutation-status="owned"]`)).not.toBeNull();
   });
 
+  it('a locked or short mutation card says why on its reason line (Story 12.3)', () => {
+    const gated = MUTATIONS.find((m) => m.prerequisite !== null)!;
+    const c = mount();
+    const line = c.querySelector(`#mutation-card-${gated.id} [data-reason]`);
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toMatch(/^needs /);
+  });
+
   it('a mutation behind another says what it needs', () => {
     const gated = MUTATIONS.find((m) => m.prerequisite !== null)!;
     const c = mount();
@@ -189,7 +198,7 @@ describe('WAR segment (Story 1.25)', () => {
     const c = mount();
     const btn = fightBtn(c)!;
     expect(btn.getAttribute('aria-disabled')).toBe('true');
-    expect(c.querySelector('[data-primary]')!.textContent).toContain('train soldiers first');
+    expect(c.querySelector('[data-primary]')!.textContent).toContain(UI_REASONS.needsSoldiers);
     const before = gameState.value;
     act(() => tap(btn));
     expect(gameState.value).toBe(before);

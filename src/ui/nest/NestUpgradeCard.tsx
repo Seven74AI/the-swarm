@@ -1,4 +1,5 @@
 import { useRef } from 'preact/hooks';
+import { UI_REASONS, needsMore } from '../../data/content/refusals';
 import { Phase } from '../../phases/phases';
 import { getUpgradeCost } from '../../state/queries';
 import { selectPhase, selectResources, selectUpgrades } from '../../state/selectors';
@@ -61,7 +62,7 @@ export function NestUpgradeCard({ id, buy }: { id: NestUpgradeId; buy: () => { r
           variant="secondary"
           verb="BUY"
           target={`${copy.title} LV.${level + 1}`}
-          disabled={maxed ? 'ALL LEVELS BUILT' : affordable ? false : 'NOT ENOUGH FOOD'}
+          disabled={maxed ? UI_REASONS.atTopLevel : affordable ? false : needsMore([{ resource: 'food', amount: cost - food }])}
           onPress={buy}
           data-action="buy-upgrade"
           data-upgrade={id}

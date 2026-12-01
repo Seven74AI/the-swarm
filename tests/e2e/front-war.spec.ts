@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
+import { UI_REASONS } from '../../src/data/content/refusals';
 
 /**
  * Story 1.25 (UX-DR10, UX-DR26): FRONT and its WAR segment. Combat RNG is
@@ -73,7 +74,7 @@ test.describe('FRONT · WAR', () => {
     await openTab(page, 'front', 'war');
     await expect(fight(page)).toBeVisible();
     await expect(fight(page)).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.locator('[data-primary-for="front"]')).toContainText('train soldiers first');
+    await expect(page.locator('[data-primary-for="front"]')).toContainText(UI_REASONS.needsSoldiers);
   });
 
   test('TRAIN sends a worker to training: the training count rises and food drops', async ({ page }) => {

@@ -11,6 +11,7 @@ import {
 } from '../../../../src/ui/primitives/holdRepeat';
 import { OK, refuse, type ActionResult } from '../../../../src/actions/result';
 import { spoken } from '../../helpers/a11y';
+import { REFUSED_EVENT } from '../../../../src/ui/primitives/refused';
 
 /**
  * Story 1.11 (FR45, UX-DR11, UX-DR20, UX-DR38, NFR1): the Button primitive.
@@ -214,6 +215,19 @@ describe('Button primitive (Story 1.11)', () => {
     });
     expect(onPress.mock.calls.length).toBeGreaterThan(1);
     fireEvent.pointerUp(el, { pointerId: 1, button: 0 });
+  });
+
+  it('a tap on a disabled button raises its reason (Story 12.3), by pointer or keyboard, and fires nothing', () => {
+    const onPress = vi.fn(() => OK);
+    const { container } = render(<Button verb="BUY" onPress={onPress} disabled="needs 60 more food" />);
+    const el = button(container);
+    const heard: string[] = [];
+    container.addEventListener(REFUSED_EVENT, (e) => heard.push((e as CustomEvent<{ reason: string }>).detail.reason));
+    fireEvent.pointerDown(el, { pointerId: 3, button: 0 });
+    fireEvent.pointerUp(el, { pointerId: 3, button: 0 });
+    fireEvent.click(el, { detail: 0 });
+    expect(heard).toEqual(['needs 60 more food', 'needs 60 more food']);
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it('a non-repeatable button does not repeat while held, and fires once on release', () => {

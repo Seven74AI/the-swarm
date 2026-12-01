@@ -86,7 +86,7 @@
 /* ── Below 28 columns: text wraps, borders replace box-drawing, tables stack ── */
 :root[data-grid="narrow"] .shell,
 :root[data-grid="narrow"] .sheet {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   letter-spacing: 0;
 }
 

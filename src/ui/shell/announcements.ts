@@ -5,6 +5,7 @@ import { getDecision } from '../../data/content/decisions';
 import type { BattleOutcome, BattleResult } from '../../state/queries';
 import { PHASE_TITLES } from './GoalMeter';
 import type { Announcer } from './announcer';
+import { REFUSED_EVENT, type RefusedDetail } from '../primitives/refused';
 
 /**
  * What the polite live region says (Story 1.32, UX-DR40): goal met, phase
@@ -43,6 +44,8 @@ export interface AnnouncementDeps {
   readonly capacityReached: ReadonlySignal<boolean>;
   /** Wall clock for the cooldown. Default `Date.now`. */
   readonly now?: () => number;
+  /** Where a disabled control's tapped reason bubbles to (Story 12.3). Default `document`. */
+  readonly refusals?: EventTarget;
 }
 
 const OUTCOME: Record<BattleOutcome, string> = { victory: 'Battle won', defeat: 'Battle lost', draw: 'Battle drawn' };
@@ -82,7 +85,12 @@ export function bindAnnouncements(deps: AnnouncementDeps): () => void {
   ];
   bus.subscribe('phase_committed', onPhase);
   bus.subscribe('decision_spawned', onDecision);
+  // Story 12.3: a tap on a disabled control says its reason.
+  const refusals = deps.refusals ?? (typeof document === 'undefined' ? null : document);
+  const onRefused = (e: Event) => announcer.announce((e as CustomEvent<RefusedDetail>).detail.reason);
+  refusals?.addEventListener(REFUSED_EVENT, onRefused);
   return () => {
+    refusals?.removeEventListener(REFUSED_EVENT, onRefused);
     for (const s of stops) s();
     bus.unsubscribe('phase_committed', onPhase);
     bus.unsubscribe('decision_spawned', onDecision);

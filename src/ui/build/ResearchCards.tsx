@@ -15,7 +15,8 @@ import { HoldToConfirm, type ConfirmSettings } from '../primitives/HoldToConfirm
 import { Meter } from '../primitives/Meter';
 import { highlightedKey } from './BuildingCards';
 import { RESEARCH_EFFECT, RESEARCH_GLYPH } from './buildCatalog';
-import { PriceText, shortfallOf, type Price } from './cost';
+import { PriceText, cantAfford, shortfallOf, type Price } from './cost';
+import { REFUSAL_COPY, UI_REASONS } from '../../data/content/refusals';
 import { decorate } from '../primitives/Deco';
 
 type Act = (id: ResearchProjectId) => { readonly ok: boolean };
@@ -86,12 +87,12 @@ function ResearchCard({ def, step, steps, selected, props }: { def: ResearchProj
   } else {
     const reason =
       status === 'locked'
-        ? `NEEDS ${(getProjects().find((p) => p.id === def.prerequisite)?.name ?? '').toUpperCase()}`
+        ? UI_REASONS.needsFirst(getProjects().find((p) => p.id === def.prerequisite)?.name ?? 'an earlier project')
         : !staffed
-          ? `NEEDS ${crew} · HAVE ${formatFull(researchers)}`
+          ? REFUSAL_COPY.too_few_researchers({ missing: [{ resource: 'researchers', amount: def.requiredResearchers - researchers }] })
           : canStart
             ? false
-            : 'NOT ENOUGH RESOURCES';
+            : cantAfford(def.cost);
     action = (
       <Button
         variant="secondary"

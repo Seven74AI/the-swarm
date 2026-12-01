@@ -6,11 +6,12 @@ import {
   selectResearchStatus,
 } from '../../state/selectors';
 import { getConversionDefs, getParticleLabCost, itemKey, type ConversionDef } from '../../state/queries';
+import { UI_REASONS } from '../../data/content/refusals';
 import { formatFull } from '../../utils/format';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 import { CONVERSION_NOT_READY, CONVERTER_GLYPH, PARTICLE_LAB_GLYPH } from './buildCatalog';
-import { PriceText, shortfallOf } from './cost';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import { highlightedKey } from './BuildingCards';
 import { Arrow, decorate } from '../primitives/Deco';
 
@@ -64,7 +65,7 @@ export function ConverterCard({ convert }: { convert: () => { readonly ok: boole
             variant="secondary"
             verb="CONVERT"
             target="ONCE"
-            disabled={anyUnlocked ? false : 'RESEARCH A STEP FIRST'}
+            disabled={anyUnlocked ? false : UI_REASONS.needsStepResearched}
             onPress={convert}
             data-action="run-conversions"
           />
@@ -108,7 +109,7 @@ export function ParticleLabCard({ build }: { build: () => { readonly ok: boolean
             variant="secondary"
             verb={level === 0 ? 'BUILD' : 'UPGRADE'}
             target={target}
-            disabled={affordable ? false : 'NOT ENOUGH RESOURCES'}
+            disabled={affordable ? false : cantAfford(price)}
             onPress={build}
             data-action="build-particle-lab"
           />

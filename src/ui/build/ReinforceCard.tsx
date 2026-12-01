@@ -1,10 +1,11 @@
 import { selectCanBuyReinforcement, selectReinforceLevel, selectReinforceShown } from '../../state/selectors';
+import { UI_REASONS } from '../../data/content/refusals';
 import { getReinforceCost, itemKey } from '../../state/queries';
 import { reinforceBalance } from '../../data/balance/reinforce';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 import { REINFORCE_GLYPH } from './buildCatalog';
-import { PriceText, shortfallOf } from './cost';
+import { PriceText, shortfallOf, cantAfford } from './cost';
 import { highlightedKey } from './BuildingCards';
 
 /**
@@ -36,7 +37,7 @@ export function ReinforceCard({ buy }: { buy: () => { readonly ok: boolean } }) 
             variant="secondary"
             verb="BUY"
             target={`REINFORCED ROOMS LV.${Math.min(level + 1, reinforceBalance.maxLevel)}`}
-            disabled={maxed ? 'MAX LEVEL' : affordable ? false : 'NOT ENOUGH RESOURCES'}
+            disabled={maxed ? UI_REASONS.atTopLevel : affordable ? false : cantAfford(price)}
             onPress={buy}
             data-action="reinforce-rooms"
           />

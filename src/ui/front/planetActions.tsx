@@ -7,7 +7,10 @@ import { selectForayCharges, selectForayPool, selectSpaceForayPlan } from '../..
 import { Stepper } from '../primitives/Stepper';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
-import { refusalReason } from './refusalText';
+import { refusalReason } from '../../data/content/refusals';
+
+/** In space, `locked` means there is no ship yet (Story 12.3: the reason names it). */
+const NO_SHIP = { what: 'a ship' } as const;
 
 /** The actions a planet's peek can call (a subset of `Actions`). */
 export interface PlanetActions {
@@ -44,7 +47,7 @@ function SpaceForayAction({ p, actions }: { p: PlanetPeek; actions: PlanetAction
   const plan = selectSpaceForayPlan(p.name, n).value;
   const left = selectForayCharges.value;
   const brings = `+${formatFull(plan.loot)} ${RESOURCE_WORDS[plan.resource ?? ''] ?? ''}`;
-  const reason = plan.refusal === 'not_ready' ? `no charge, next in ${formatDuration(selectForayPool.peek().nextInMs ?? 0)}` : refusalReason(plan.refusal);
+  const reason = plan.refusal === 'not_ready' ? `no charge, next in ${formatDuration(selectForayPool.peek().nextInMs ?? 0)}` : refusalReason(plan.refusal, NO_SHIP);
   return (
     <div class="planet-peek__foray" data-planet-foray="">
       <div class="tile-peek__party">
@@ -61,7 +64,7 @@ function SpaceForayAction({ p, actions }: { p: PlanetPeek; actions: PlanetAction
           addLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} more`}
           removeLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} fewer`}
           addDisabled="no more at the busiest outpost"
-          removeDisabled="none chosen"
+          removeDisabled="no one chosen"
           valueClass="stat-value"
           data-party="space-foray"
         />
@@ -103,7 +106,7 @@ export const PLANET_ACTIONS: readonly PlanetActionDef[] = [
         verb="EXPLORE"
         target={p.name}
         onPress={() => actions.explore(p.name)}
-        disabled={refusalReason(p.exploreRefusal)}
+        disabled={refusalReason(p.exploreRefusal, NO_SHIP)}
         cost={
           <>
             {back(p.tripMs)}
@@ -124,7 +127,7 @@ export const PLANET_ACTIONS: readonly PlanetActionDef[] = [
         verb="PROBE"
         target={p.name}
         onPress={() => actions.launchProbe(p.name)}
-        disabled={refusalReason(p.probeRefusal)}
+        disabled={refusalReason(p.probeRefusal, NO_SHIP)}
         cost={
           <>
             {p.probeScouts === 1 ? 'ONE SCOUT' : `${formatFull(p.probeScouts)} SCOUTS`}

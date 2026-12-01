@@ -2,6 +2,7 @@ import { visibleText } from './helpers/text';
 import { test, expect, type Page } from '@playwright/test';
 import { openTab } from './helpers/tabs';
 import { buildingBalance } from '../../src/data/balance/buildings';
+import { REFUSAL_COPY } from '../../src/data/content/refusals';
 
 /**
  * E2E: Expedition Lifecycle & Building Construction.
@@ -189,7 +190,7 @@ test.describe('Expeditions', () => {
     await page.locator(`[data-tile="${await hiddenTile(page)}"]`).click();
     const send = page.locator('[data-action="send-expedition"]');
     await expect(send).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.locator('[data-tile-action="expedition"]')).toContainText(/all slots in use/);
+    await expect(page.locator('[data-tile-action="expedition"]')).toContainText(REFUSAL_COPY.slots_full({}));
   });
 
   test('with no scouts or warriors at home, SEND says why and nothing leaves', async ({ page }) => {

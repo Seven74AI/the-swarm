@@ -230,14 +230,14 @@ Text size follows the browser.
 | NEST | Large colony | Dot cloud with ants moving on top; exact counts in the chamber labels and strip. |
 | NEST | Phase 6 | The final goal meter (VC, antimatter, dark matter, GDD); when met, **> TRANSCEND** plays the ending. |
 | NEST | After the ending | `THE SWARM IS EVERYWHERE NOW.`, then LOG → LEGACY opens with prestige offered (GDD E7). The victory is recorded. |
-| WRKR | No free workers | `[+]` disabled with `no free workers`; reassigning still works. |
-| BUILD | Nothing affordable | Cards show shortfalls; header `NEXT: <item> IN ~<time>`. |
+| WRKR | No free workers | `[+]` disabled; the row's reason line reads `no free workers` (Story 12.3); reassigning still works. |
+| BUILD | Nothing affordable | Cards show shortfalls, and each card's reason line names what is missing (`needs 60 more food`, Story 12.3); header `NEXT: <item> IN ~<time>`. |
 | BUILD | Research running | Progress meter; cancel needs confirmation. |
-| FRONT · WAR | No soldiers | Enemy card shown; **> FIGHT** disabled: `train soldiers first`. |
+| FRONT · WAR | No soldiers | Enemy card shown; **> FIGHT** disabled: `needs soldiers` (Story 12.3). |
 | FRONT · WAR | Training | Training meter and queue count; automation target if unlocked. |
 | FRONT · WAR | Battle running | Round counter on the enemy card; the summary sheet opens at the end. |
 | FRONT · MAP | Nothing discovered | All tiles `?`; one dim line: `SEND SCOUTS TO SEE.` |
-| FRONT · MAP / STARS | 3 of 3 out | Primary action disabled: `3 of 3 out · back in 14m`. |
+| FRONT · MAP / STARS | 3 of 3 out | MAP's line reads `3 of 3 out · back in 14m`; **> SEND EXPEDITION** is disabled: `no free slots · back in 14m` (Story 12.3). |
 | FRONT · STARS | Entropy > 75% | Entropy meter in `warn`; event line. |
 | Any | Costly ignore timed out | The outcome is written to the log and a toast shows it once. |
 | Any | Event due during a reveal, the cinematic or the ending | Held until the overlay ends. |
@@ -389,7 +389,7 @@ Dev is on day 2 of his run and checks in between meetings, resuming the app from
 4. The scouts return: a Meadow and an Enemy Nest (mound, `warn`). She claims the Meadow from its peek sheet.
 5. **Climax:** an expedition to the Enemy Nest brings back a partial success: `−1 WARRIOR · +40 SILK`, with space drops (a 10% chance, GDD) noted when they occur.
 
-*Failure path:* all three expedition slots are out → **> SEND EXPEDITION** is disabled with `3 of 3 out · back in 14m`; a failed expedition returns a result sheet with losses and no loot.
+*Failure path:* all three expedition slots are out → **> SEND EXPEDITION** is disabled with `no free slots · back in 14m`, and MAP's line reads `3 of 3 out · back in 14m`; a failed expedition returns a result sheet with losses and no loot.
 
 ### Flow 7: Marco transcends and prestiges (post-MVP)
 

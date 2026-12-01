@@ -2,8 +2,8 @@ import type { SheetController } from '../shell/SheetController';
 import { PeekSheet } from '../shell/Sheet';
 import { Row } from '../primitives/Row';
 import { Button } from '../primitives/Button';
-import { selectRoomJobRows, type RoomJobChange } from '../../state/selectors';
-import { PLAIN_ROOM, ROOM_JOBS, ROOM_JOB_REFUSALS, type RoomSlot } from '../../data/content/roomJobs';
+import { selectResources, selectRoomJobRows, type RoomJobChange } from '../../state/selectors';
+import { PLAIN_ROOM, ROOM_JOBS, roomJobReason, type RoomSlot } from '../../data/content/roomJobs';
 import { formatFull } from '../../utils/format';
 import type { ActionResult } from '../../actions';
 import './RoomJobSheet.css';
@@ -14,7 +14,7 @@ export interface RoomJobActions {
 }
 
 const costLine = (c: RoomJobChange): string => (c.stone === 0 ? 'FREE' : `${formatFull(c.stone)} STONE`);
-const refusal = (c: RoomJobChange): string | false => (c.refused ? ROOM_JOB_REFUSALS[c.refused] : false);
+const refusal = (c: RoomJobChange): string | false => roomJobReason(c, selectResources.value.stone);
 
 /**
  * The room-opened choice (Story 9.14, FR59): a peek, never a modal, so it
@@ -75,6 +75,7 @@ function RoomJobsSheet({ actions }: { actions: RoomJobActions }) {
             key={row.id}
             class="room-jobs__row"
             data-room-job-row={row.id}
+            reason={refusal(row.add)}
             info={<p class="room-jobs__line">{`${job.label} ${formatFull(row.rooms)} · ${job.hint}`}</p>}
             controls={
               <>
