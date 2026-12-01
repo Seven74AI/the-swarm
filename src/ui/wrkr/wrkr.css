@@ -11,7 +11,8 @@
 .wrkr-role { min-height: 2.75rem; }
 /* The controls are one fixed column, so the value lines up across rows at every width:
    [−] and [+] share the space either side of the value equally, whatever their text. */
-.wrkr-role .row__controls { flex: 0 1 15rem; }
+/* The stepper's own minimum, the same on every row: side by side while the info fits beside it. */
+.wrkr-role .row__controls { flex: 1 0 calc(2 * 2.75rem + 5ch + 1rem); }
 .wrkr-role .role-controls,
 .wrkr-role .stepper { display: block; width: 100%; }
 .wrkr-role .stepper__row { display: grid; grid-template-columns: minmax(2.75rem, 1fr) minmax(3ch, auto) minmax(2.75rem, 1fr); align-items: center; }

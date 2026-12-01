@@ -39,6 +39,15 @@ afterEach(() => {
 });
 
 describe('RECRUIT on MAP', () => {
+  it('each recruit row is a Row: its count, then RECRUIT (Story 12.2)', () => {
+    const c = render(<RecruitSection actions={testActions()} />).container;
+    for (const verb of ['scout', 'warrior']) {
+      const row = c.querySelector(`[data-recruit="${verb}"]`)!;
+      expect(row.hasAttribute('data-row')).toBe(true);
+      expect(row.querySelector(`[data-row-controls] [data-action="recruit-${verb}"]`)).not.toBeNull();
+    }
+  });
+
   it('recruits a scout and a warrior by hand, each counted', () => {
     const c = render(<RecruitSection actions={testActions()} />).container;
     tap(c.querySelector('[data-action="recruit-scout"]')!);

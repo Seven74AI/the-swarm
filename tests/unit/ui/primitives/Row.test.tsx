@@ -33,6 +33,13 @@ describe('Row primitive (Story 12.2)', () => {
     expect(li.classList.contains('row')).toBe(true);
   });
 
+  it('renders its after part last, apart from the two parts', () => {
+    const { container } = render(<Row info="SCOUTS" controls={<button type="button">RECRUIT</button>} after={<p data-note="">AUTO</p>} />);
+    const row = container.querySelector('[data-row]')!;
+    expect(row.lastElementChild!.querySelector('[data-note]')).not.toBeNull();
+    expect(row.lastElementChild!.hasAttribute('data-row-info') || row.lastElementChild!.hasAttribute('data-row-controls')).toBe(false);
+  });
+
   it('a row without controls has no controls part', () => {
     const { container } = render(<Row info="ROOMS" />);
     expect(container.querySelector('[data-row-controls]')).toBeNull();

@@ -103,7 +103,7 @@ export function Card(props: CardProps) {
             {children}
           </>
         }
-        controls={<div class="card__action">{action}</div>}
+        controls={action == null ? undefined : <div class="card__action">{action}</div>}
       />
     </article>
   );
