@@ -70,8 +70,27 @@ for (const phase of PHASES) {
             // CSS transitions (a sheet sliding in) run on real time, not the paused clock.
             await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
             await page.screenshot({ path: join(OUT, 'shots', `${id}.png`) });
-            const m = await page.evaluate(measureLayout, { controlRowSelectors: [...CONTROL_ROW_SELECTORS] });
-            for (const f of runChecks(m)) findings.push({ ...f, phase, view: view.name, width, scale });
+            // Measure every screenful: scroll the shell's content pane a screen at a time
+            // (content under a band is skipped, so content below the fold must be scrolled in).
+            const seen = new Set<string>();
+            const stops = await page.evaluate(() => {
+              const el = document.querySelector('[data-shell-scroll]');
+              if (!el) return [0];
+              const step = Math.max(80, el.clientHeight * 0.6);
+              const out: number[] = [];
+              for (let y = 0; y < el.scrollHeight - el.clientHeight + step; y += step) out.push(Math.min(y, el.scrollHeight - el.clientHeight));
+              return [...new Set(out)];
+            });
+            for (const y of stops) {
+              await page.evaluate((top) => document.querySelector('[data-shell-scroll]')?.scrollTo({ top, behavior: 'instant' }), y);
+              const m = await page.evaluate(measureLayout, { controlRowSelectors: [...CONTROL_ROW_SELECTORS] });
+              for (const f of runChecks(m)) {
+                const key = `${f.check}|${f.hook}|${f.text}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                findings.push({ ...f, phase, view: view.name, width, scale });
+              }
+            }
           } catch (e) {
             failures.push(`${id}: ${String(e).split('\n')[0]}`);
           }
