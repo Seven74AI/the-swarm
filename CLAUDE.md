@@ -73,6 +73,8 @@ Not sure which skill to use? Run `bmad-help`. **Plan in BMAD, build through GitH
    and #596 (the second run), under the same binding rule.
    Same exception (owner, 2026-11-29, GDD decision #103) for Epic 11, the epic it plans for #561 (scouting ends in
    Expansion's first days) and any leftovers of #436–#438, under the same binding rule.
+   Same exception (owner, 2026-12-01, GDD decision #112) for Epic 12, a mobile UX pass over every screen of every
+   phase that folds in #489, #491 and #493, under the same binding rule.
    A story that changes balance names the `pnpm sim` gates it must keep (e.g. no idle gap > 2 min before 30 min of
    play) and asks for their verdicts before and after in the PR. A "critical moment" target (food- or capacity-critical)
    also gets an upper bound on how long it may last, so a wall can't pass as one (retro 2026-11-23).
