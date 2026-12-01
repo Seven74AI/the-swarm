@@ -289,7 +289,9 @@ export function measureLayout(opts: MeasureOptions): Measurement {
     if (anyEl.checkVisibility && !anyEl.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
-    return !el.closest('.visually-hidden, [aria-hidden="true"]');
+    // What is drawn counts, `aria-hidden` or not (a Button's cost line is aria-hidden: its
+    // reason reaches screen readers through `aria-describedby`). Only `.visually-hidden` isn't drawn.
+    return !el.closest('.visually-hidden');
   };
   const hookOf = (el: Element): string => {
     const parts: string[] = [];
@@ -496,7 +498,7 @@ export function measureLayout(opts: MeasureOptions): Measurement {
   for (const sheet of document.querySelectorAll('[data-sheet]')) {
     if (!visible(sheet)) continue;
     for (const btn of sheet.querySelectorAll('button')) {
-      if (btn.closest('[aria-hidden="true"], .visually-hidden')) continue;
+      if (btn.closest('.visually-hidden')) continue;
       const r = btn.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       const inViewport = r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5;
