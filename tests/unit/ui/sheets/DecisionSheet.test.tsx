@@ -90,7 +90,16 @@ describe('decision sheet', () => {
     const def = byPolicy('costly');
     show(def);
     const first = popup()!.querySelector<HTMLElement>(`[data-decision-choices] li[data-choice-effect="${def.choices[0].id}"]`)!;
-    expect(first.textContent).toMatch(/needs |unavailable|not available|no /i);
+    // The line is the choice's cost, then why it can't be chosen, in brackets; the button's reason is the same words.
+    const reason = popup()!.querySelector<HTMLElement>(`button[data-choice="${def.choices[0].id}"] [data-cost]`)!.textContent!;
+    expect(first.textContent).toBe(`${def.choices[0].label}: ${def.choices[0].costLine} (${reason})`);
+  });
+
+  it('an affordable choice has no reason in its line (Story 12.10)', () => {
+    const def = byPolicy('costly');
+    show(def);
+    const first = popup()!.querySelector<HTMLElement>(`[data-decision-choices] li[data-choice-effect="${def.choices[0].id}"]`)!;
+    expect(first.textContent).toBe(`${def.choices[0].label}: ${def.choices[0].costLine}`);
   });
 
   it('a timed event shows a timer meter and its IGNORE line', () => {

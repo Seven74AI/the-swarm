@@ -523,7 +523,9 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       // stacked): each of its visual lines is one row. The footer's own size has its guards
       // (a third of the screen, the room choice's 3 rows: sheets-fit.spec.ts).
       if (el.matches('[data-sheet-actions]')) {
-        const kids = [...el.children].filter(visible).map((k) => ({ k, r: k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
+        // Its controls, wherever they sit inside it (a wrapper, `display: contents`): each is a box on a line.
+        const ctrls = [...el.querySelectorAll('button, [role="button"], a[href]')].filter(visible);
+        const kids = (ctrls.length ? ctrls : [...el.children].filter(visible)).map((k) => ({ k, r: k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
         const lines: { top: number; bottom: number; text: string[] }[] = [];
         for (const { k, r } of kids) {
           const last = lines[lines.length - 1];

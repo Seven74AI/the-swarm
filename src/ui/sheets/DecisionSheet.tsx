@@ -130,8 +130,9 @@ export function DecisionSheet({ deps }: { deps: DecisionSheetDeps }) {
       actions={[<ChoiceButton key={def.choices[0].id} c={def.choices[0]} deps={deps} />, <ChoiceButton key={def.choices[1].id} c={def.choices[1]} deps={deps} />]}
     >
       <p class="decision-popup-desc">{def.situation}</p>
-      <ChoiceEffects def={def} deps={deps} />
+      {/* The timer stays under the situation (DESIGN.md); the choices' effects follow it. */}
       {timed && <Timer def={def} open={open} timers={timers} />}
+      <ChoiceEffects def={def} deps={deps} />
       {def.ignorePolicy !== 'unavoidable' && <p data-ignore-line="">{`IGNORE: ${def.ignoreLine}`}</p>}
       {hint && <p data-timer-hint="">{TIMER_HINT}</p>}
     </ModalSheet>

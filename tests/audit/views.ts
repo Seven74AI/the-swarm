@@ -52,6 +52,8 @@ export function viewsFor(phase: AuditPhase): View[] {
     },
     wait: '[data-settings-sheet]',
   });
+  // Story 12.5's rule sheet (Epic 12's list, every phase): the first automation sentence on screen opens it.
+  views.push({ name: 'rule-sheet', act: (p) => tap(p, '[data-action="edit-automation"]'), wait: '[data-automation-sheet]' });
   if (phase === 'egg_laying') views.push({ name: 'brood-peek', act: (p) => tap(p, '[data-scene="nest"] button[data-chamber="brood"]'), wait: '[data-sheet="peek"]' });
   if (phase === 'colony') {
     views.push({ name: 'room-choice', act: (p) => tap(p, '[data-nest-primary="dig"] button'), wait: '[data-room-job-choice]' });

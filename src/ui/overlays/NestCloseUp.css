@@ -16,7 +16,9 @@
   /* Story 12.10: the containing block of what it holds out of flow (visually hidden labels), so
      they scroll with it instead of spilling out of the overlay (as .sheet__body, Story 12.4). */
   position: relative;
-  flex: 1 1 auto;
+  /* Story 12.10: the scene gives up height first (a far larger shrink), so the panel shrinks
+     only once the scene is down to nothing: on a wide or landscape screen it stays whole. */
+  flex: 1 1000 auto;
   min-height: 0;
   overflow: auto;
 }

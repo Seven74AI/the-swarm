@@ -30,12 +30,19 @@ for (const phase of PHASES) {
   for (const setup of SETUPS) {
     const name = `${setup.width}×${setup.height} @${setup.scale} %`;
     test(`${phase} at ${name}: every layout check passes on every view (Story 12.10)`, async ({ browser }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(420_000);
       const failures: string[] = [];
       for (const view of viewsFor(phase)) {
-        // A view that can't be opened fails the test with its own error (and its phase, view and setup).
-        const { findings } = await test.step(`${phase} · ${view.name} · ${name}`, () => captureView(browser, phase, view, setup, SAVE_VERSION));
-        for (const f of findings) failures.push(`${phase} · ${view.name} · ${name} · ${f.check} · ${f.hook} · "${f.text.slice(0, 80)}" · ${f.detail}`);
+        const where = `${phase} · ${view.name} · ${name}`;
+        // A view that can't be opened, or didn't settle before it was measured, is a failure too;
+        // the phase's other views are still checked.
+        try {
+          const { findings, notes } = await test.step(where, () => captureView(browser, phase, view, setup, SAVE_VERSION));
+          for (const n of notes) failures.push(`${where} · ${n}`);
+          for (const f of findings) failures.push(`${where} · ${f.check} · ${f.hook} · "${f.text.slice(0, 80)}" · ${f.detail}`);
+        } catch (e) {
+          failures.push(`${where} · could not be opened: ${String(e).split('\n')[0]}`);
+        }
       }
       expect(failures, 'layout checks that failed (phase · view · setup · check · hook · text · detail)').toEqual([]);
     });

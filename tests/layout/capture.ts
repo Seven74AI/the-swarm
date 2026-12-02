@@ -104,6 +104,7 @@ export async function captureView(
     }
     return { findings, notes };
   } finally {
-    await context.close();
+    // A close that fails must not hide why the capture failed.
+    await context.close().catch(() => undefined);
   }
 }

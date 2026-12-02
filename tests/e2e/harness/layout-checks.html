@@ -73,8 +73,11 @@
   </div>
 
   <!-- Story 12.10: a footer is a block of control rows; each of its lines is checked as one row. -->
-  <div data-case="footer-line" data-sheet-actions data-expect="tall-row" style="position: absolute; left: 262px; top: 430px; width: 90px; display: flex; flex-direction: column">
-    <button style="height: 200px; width: 80px">TOO TALL</button>
+  <div data-case="footer-line" data-sheet-actions data-expect="tall-row" style="position: absolute; left: 262px; top: 400px; width: 90px">
+    <div style="display: contents">
+      <button style="height: 44px; width: 80px">SHORT</button>
+      <button style="height: 180px; width: 80px">TOO TALL</button>
+    </div>
   </div>
 
   <!-- A clean panel: nothing in it may be reported. -->
