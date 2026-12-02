@@ -9,12 +9,18 @@ import { Phase, PHASE_ORDER } from '../../phases/phases';
  */
 
 export type TabId = 'nest' | 'wrkr' | 'build' | 'front' | 'log';
+/** A tab's line glyph (Story 12.7): `ui/glyphs/tabs.tsx` draws it. */
+export type TabGlyphId = 'nest' | 'workers' | 'build' | 'front' | 'log';
 export type SegmentId = 'war' | 'map' | 'stars';
 
 export interface TabDef {
   readonly id: TabId;
-  /** Label in the tab bar (4 letters at most). */
+  /** Label in the tab bar. */
   readonly label: string;
+  /** The 4-letter form the active tab shows beside its glyph when the labels don't fit (Story 12.7, UX-DR59). */
+  readonly short: string;
+  /** Its line glyph (Story 12.7). */
+  readonly glyph: TabGlyphId;
   /** Full label in the desktop rail (Story 1.29, mockups/key-desktop.html). */
   readonly railLabel: string;
   /** Full name, the accessible name. */
@@ -42,11 +48,11 @@ export interface PanelPlacement {
 
 /** Tabs in bar order. NEST is home; Phase 1 has no tab bar. */
 export const TABS: readonly TabDef[] = [
-  { id: 'nest', label: 'NEST', railLabel: 'NEST', name: 'Nest', unlockPhase: Phase.EGG_LAYING, empty: '' },
-  { id: 'wrkr', label: 'WRKR', railLabel: 'WORKERS', name: 'Workers', unlockPhase: Phase.COLONY, empty: '' },
-  { id: 'build', label: 'BUILD', railLabel: 'BUILD', name: 'Build', unlockPhase: Phase.COLONY, empty: 'NOTHING TO BUILD YET.' },
-  { id: 'front', label: 'FRONT', railLabel: 'FRONTIER', name: 'Frontier', unlockPhase: Phase.COMBAT, empty: '' },
-  { id: 'log', label: 'LOG', railLabel: 'LOG', name: 'Chronicle', unlockPhase: Phase.COLONY, empty: 'THE CHRONICLE FILLS AS THE COLONY GROWS.' },
+  { id: 'nest', short: 'NEST', glyph: 'nest', label: 'NEST', railLabel: 'NEST', name: 'Nest', unlockPhase: Phase.EGG_LAYING, empty: '' },
+  { id: 'wrkr', short: 'WRKR', glyph: 'workers', label: 'WRKR', railLabel: 'WORKERS', name: 'Workers', unlockPhase: Phase.COLONY, empty: '' },
+  { id: 'build', short: 'BLDG', glyph: 'build', label: 'BUILD', railLabel: 'BUILD', name: 'Build', unlockPhase: Phase.COLONY, empty: 'NOTHING TO BUILD YET.' },
+  { id: 'front', short: 'FRNT', glyph: 'front', label: 'FRONT', railLabel: 'FRONTIER', name: 'Frontier', unlockPhase: Phase.COMBAT, empty: '' },
+  { id: 'log', short: 'LOG', glyph: 'log', label: 'LOG', railLabel: 'LOG', name: 'Chronicle', unlockPhase: Phase.COLONY, empty: 'THE CHRONICLE FILLS AS THE COLONY GROWS.' },
 ];
 
 /** FRONT's segment row grows WAR → WAR · MAP → WAR · MAP · STARS. */

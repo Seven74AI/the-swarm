@@ -25,15 +25,28 @@
   min-height: 44px;
 }
 
-/* The tab bar wraps to a second row before a label is cut. */
+/* The tab bar is one row (Story 12.7, UX-DR59): when the labels don't fit it turns to glyphs, never wraps. */
 .tab-bar-list {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .tab-bar-tab,
 .segment-row-tab {
   min-width: max-content;
   padding-inline: 0.25rem;
+}
+
+.tab-bar[data-compact="true"] .tab-bar-tab {
+  flex: 1 1 44px;
+  min-width: 44px;
+  padding-inline: 2px;
+}
+
+/* The active tab takes its glyph and 4-letter form; the others share the rest. */
+.tab-bar[data-compact="true"] .tab-bar-tab[aria-selected="true"] {
+  flex: 0 0 auto;
+  min-width: max-content;
+  padding-inline: 0.5rem;
 }
 
 .segment-row {
@@ -57,6 +70,54 @@
 
 :root[data-grid="narrow"] .shell-strip .pause-btn {
   margin: 0;
+}
+
+/*
+ * Story 12.7: below 28 columns the top bar and the cells share one row. The title
+ * stays the page's heading for screen readers, off screen; pause keeps its 44 px.
+ */
+:root[data-grid="narrow"] .shell-strip {
+  display: flex;
+  align-items: stretch;
+  column-gap: 0.25rem;
+}
+
+:root[data-grid="narrow"] .shell-strip .top-bar {
+  flex: none;
+  width: auto;
+  padding: 0;
+  border-bottom: 0;
+}
+
+:root[data-grid="narrow"] .shell-strip .resource-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:root[data-grid="narrow"] .shell-strip .game-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Each cell is its glyph over its value: the label (its full name is still read)
+ * and the rate give way, and the resource sheet, one tap away, has both. At 200 %
+ * text a cell is about 4 characters wide, so the label and the rate stacked the
+ * strip four rows deep (28 % of a 568 px screen).
+ */
+:root[data-grid="narrow"] .shell-strip .strip-cell__label,
+:root[data-grid="narrow"] .shell-strip .strip-cell__delta {
+  display: none;
+}
+
+/* The condensed goal line stays one line: its meter's cells give way (Meter.tsx), never the line. */
+:root[data-grid="narrow"] .goal-line {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 /* The place name is flavour the phase line repeats: kept for screen readers, off screen. */
@@ -95,7 +156,7 @@
   letter-spacing: inherit;
 }
 
-/* Labels wrap rather than truncate: the target flows under the verb (the primary zone grows). */
+/* Labels wrap rather than truncate: the target flows under the verb. Not in the primary zone (Story 12.7, below). */
 :root[data-grid="narrow"] .swarm-btn__label {
   flex-wrap: wrap;
 }
@@ -110,15 +171,41 @@
   text-overflow: clip;
 }
 
+/*
+ * The primary zone (Story 12.7, amends the rule above): a primary is full width
+ * and one line at any text size. The verb is never cut; the target shows its
+ * short form, or whole words of it (`fitTarget`), so nothing is cut inside a word.
+ */
+.shell-primary .swarm-btn[data-kind="primary"],
+.shell-primary .swarm-btn[data-variant="primary"] {
+  width: 100%;
+}
+
+.shell-primary .swarm-btn__label,
+:root[data-grid="narrow"] .shell-primary .swarm-btn__label {
+  flex-wrap: nowrap;
+}
+
+.shell-primary .swarm-btn__line,
+:root[data-grid="narrow"] .shell-primary .swarm-btn__line,
+:root[data-grid="narrow"] .shell-primary .swarm-btn__target {
+  white-space: nowrap;
+}
+
+:root[data-grid="narrow"] .shell-primary .swarm-btn__target {
+  overflow: hidden;
+}
+
+/* One line on the narrow grid: an enabled primary's cost line gives way (still its description,
+   read by aria-describedby; FIGHT's soldiers are on WAR). A disabled one keeps it: it says why. */
+:root[data-grid="narrow"] .shell-primary .swarm-btn:not([data-variant="disabled"]) .swarm-btn__cost {
+  display: none;
+}
+
 :root[data-grid="narrow"] .meter,
-:root[data-grid="narrow"] .goal-line,
 :root[data-grid="narrow"] .strip-cell__head,
 :root[data-grid="narrow"] .strip-cell__value {
   white-space: normal;
-}
-
-:root[data-grid="narrow"] .goal-line {
-  flex-wrap: wrap;
 }
 
 :root[data-grid="narrow"] .meter__cells {
