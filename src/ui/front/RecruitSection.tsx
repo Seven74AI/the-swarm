@@ -7,6 +7,7 @@ import { Row } from '../primitives/Row';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
+import type { SheetController } from '../shell/SheetController';
 
 /** The actions RECRUIT calls (a subset of `Actions`). */
 export interface RecruitActions extends AutomationRowActions {
@@ -19,7 +20,7 @@ const KINDS = [
   { verb: 'warrior', kind: 'warriors', label: 'WARRIOR', level: R.warriorBarracksLevel, cost: R.warriorFoodCost, cap: 'warriorsCap' },
 ] as const;
 
-function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: RecruitActions }) {
+function RecruitRow({ item, actions, sheets }: { item: (typeof KINDS)[number]; actions: RecruitActions; sheets: SheetController }) {
   const level = selectBuildings.value.barracks.level;
   const have = selectSoldiers.value[item.kind];
   const cap = getEffects('barracks', level)[item.cap] ?? 0;
@@ -62,7 +63,7 @@ function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: 
           data-action={`recruit-${item.verb}`}
         />
       }
-      after={<AutomationRow verb={item.verb} actions={actions} />}
+      after={<AutomationRow verb={item.verb} actions={actions} sheets={sheets} />}
     />
   );
 }
@@ -73,12 +74,12 @@ function RecruitRow({ item, actions }: { item: (typeof KINDS)[number]; actions: 
  * screen recruited them; the automation rows need the verb they take over.
  * Hooks: `[data-recruit=scout|warrior]`, `[data-action="recruit-scout"|"recruit-warrior"]`.
  */
-export function RecruitSection({ actions }: { actions: RecruitActions }) {
+export function RecruitSection({ actions, sheets }: { actions: RecruitActions; sheets: SheetController }) {
   return (
     <section class="war-section recruit-section" data-war="recruit" aria-label="Recruit">
       <h2 class="panel-title">RECRUIT</h2>
       {KINDS.map((k) => (
-        <RecruitRow key={k.verb} item={k} actions={actions} />
+        <RecruitRow key={k.verb} item={k} actions={actions} sheets={sheets} />
       ))}
     </section>
   );

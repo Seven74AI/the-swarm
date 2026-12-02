@@ -235,7 +235,7 @@ export function gameViews(d: GameViewDeps): ShellViews {
       war: (
         <>
           <Panel id="soldier_panel" domId="soldier-panel" class="panel soldier-panel">
-            <SoldiersSection actions={d.actions} />
+            <SoldiersSection actions={d.actions} sheets={d.sheets} />
           </Panel>
           <Panel id="mutation_panel" domId="mutation-panel" class="panel mutation-panel">
             <MutationsSection actions={d.actions} />

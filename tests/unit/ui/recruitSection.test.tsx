@@ -7,6 +7,7 @@ import { testActions } from '../helpers/actions';
 import { makeState, type StateOverrides } from '../helpers/makeState';
 import { visibleText } from '../helpers/a11y';
 import { recruitmentBalance } from '../../../src/data/balance/recruitment';
+import { createSheetController } from '../../../src/ui/shell/SheetController';
 
 /**
  * Story 4.10: recruitment is a verb the player does by hand (FRONT → MAP),
@@ -40,7 +41,7 @@ afterEach(() => {
 
 describe('RECRUIT on MAP', () => {
   it('each recruit row is a Row: its count, then RECRUIT (Story 12.2)', () => {
-    const c = render(<RecruitSection actions={testActions()} />).container;
+    const c = render(<RecruitSection sheets={createSheetController()} actions={testActions()} />).container;
     for (const verb of ['scout', 'warrior']) {
       const row = c.querySelector(`[data-recruit="${verb}"]`)!;
       expect(row.hasAttribute('data-row')).toBe(true);
@@ -49,7 +50,7 @@ describe('RECRUIT on MAP', () => {
   });
 
   it('recruits a scout and a warrior by hand, each counted', () => {
-    const c = render(<RecruitSection actions={testActions()} />).container;
+    const c = render(<RecruitSection sheets={createSheetController()} actions={testActions()} />).container;
     tap(c.querySelector('[data-action="recruit-scout"]')!);
     tap(c.querySelector('[data-action="recruit-warrior"]')!);
     expect(gameState.value.soldiers.scouts).toBe(1);
@@ -60,20 +61,20 @@ describe('RECRUIT on MAP', () => {
 
   it('a closed barracks says what it needs', () => {
     seed({ buildings: { barracks: { level: 0, count: 0 } } });
-    const c = render(<RecruitSection actions={testActions()} />).container;
+    const c = render(<RecruitSection sheets={createSheetController()} actions={testActions()} />).container;
     expect(c.querySelector('[data-action="recruit-scout"]')!.getAttribute('aria-disabled')).toBe('true');
     expect(visibleText(c)).toContain('needs Barracks');
   });
 
   it('shows no target rows in Expansion until learned', () => {
-    const c = render(<RecruitSection actions={testActions()} />).container;
+    const c = render(<RecruitSection sheets={createSheetController()} actions={testActions()} />).container;
     expect(c.querySelector('[data-automation="scout"]')).toBeNull();
     expect(c.querySelector('[data-automation="warrior"]')).toBeNull();
   });
 
   it('from the phase after, a target row sits under each verb', () => {
     seed({ phase: Phase.SPACE });
-    const c = render(<RecruitSection actions={testActions()} />).container;
+    const c = render(<RecruitSection sheets={createSheetController()} actions={testActions()} />).container;
     expect(visibleText(c.querySelector('[data-automation="scout"]')!)).toContain('SCOUTS');
     expect(visibleText(c.querySelector('[data-automation="warrior"]')!)).toContain('WARRIORS');
   });

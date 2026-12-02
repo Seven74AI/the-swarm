@@ -103,7 +103,7 @@ export function NestSceneArea({
       )}
       <NextRoomStrip />
       <StarvingLine />
-      {phase1 ? automation && <AutomationRow verb="lay" actions={automation} /> : <BroodLine automation={automation} />}
+      {phase1 ? automation && <AutomationRow verb="lay" actions={automation} sheets={sheets} /> : <BroodLine automation={automation} sheets={sheets} />}
       {!phase1 && roomJobs && <RoomJobsLine sheets={sheets} actions={roomJobs} />}
     </div>
   );

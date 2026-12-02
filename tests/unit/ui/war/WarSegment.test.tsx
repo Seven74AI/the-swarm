@@ -16,6 +16,7 @@ import { visibleText } from '../../helpers/a11y';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../../../../src/data/content/enemies';
 import { marksOf } from '../../../../src/systems/Counters';
 import { UI_REASONS } from '../../../../src/data/content/refusals';
+import { createSheetController } from '../../../../src/ui/shell/SheetController';
 
 /**
  * Story 1.25 (UX-DR10, UX-DR26): FRONT → WAR. Soldiers and training,
@@ -45,7 +46,7 @@ function mount() {
   session = createWarSession({ actions, onBattleDone: () => {} });
   return render(
     <>
-      <div id="soldier-panel"><SoldiersSection actions={actions} /></div>
+      <div id="soldier-panel"><SoldiersSection sheets={createSheetController()} actions={actions} /></div>
       <div id="mutation-panel"><MutationsSection actions={actions} /></div>
       <div id="battle-panel"><EnemyCard session={session} /></div>
       <div id="combat-log-panel"><CombatLog session={session} /></div>
