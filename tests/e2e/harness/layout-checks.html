@@ -56,6 +56,22 @@
     <div data-shell-scroll style="flex: 1; overflow: auto" data-expect="content-height"></div>
   </div>
 
+  <!-- A sheet whose footer overflows its own cap: the footer button it clips is reported. -->
+  <div data-sheet="peek" style="position: absolute; left: 262px; top: 300px; width: 90px; height: 120px; overflow: hidden">
+    <div data-sheet-actions style="max-height: 50px; overflow-y: auto">
+      <button style="height: 44px; width: 80px">FIRST</button>
+      <button data-expect="sheet-button" data-case="footer-clip" style="height: 44px; width: 80px">CLIPPED</button>
+    </div>
+  </div>
+
+  <!-- A sheet whose pane scrolls: a button taller than the pane is still reachable (a 44 px part of it). -->
+  <div data-sheet="modal" style="position: absolute; left: 262px; top: 150px; width: 90px; height: 100px">
+    <div style="height: 60px; overflow-y: auto">
+      <div style="height: 300px"></div>
+      <button style="height: 200px; width: 80px">TALL REACHABLE</button>
+    </div>
+  </div>
+
   <!-- A clean panel: nothing in it may be reported. -->
   <div data-layout-panel data-clean>
     <p>THE COLONY GROWS. NO FREE WORKERS.</p>

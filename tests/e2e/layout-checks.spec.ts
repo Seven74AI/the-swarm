@@ -23,6 +23,6 @@ test('the measuring feeds every check, and a clean panel trips none (Story 12.1)
   }
   // The clean panel is never named by a finding, as the element or as the one it overlaps.
   const named = (s: string) => s.includes('NO FREE WORKERS') || /\[−\]|\[\+\]|"75"/.test(s);
-  const clean = findings.filter((f) => named(f.text) || named(f.detail) || f.text === '75');
+  const clean = findings.filter((f) => named(f.text) || named(f.detail) || f.text === '75' || f.text.includes('TALL REACHABLE'));
   expect(clean.map((f) => `${f.check}: ${f.hook} ${f.detail}`)).toEqual([]);
 });

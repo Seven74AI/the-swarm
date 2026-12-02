@@ -2,11 +2,37 @@
 .room-jobs__line {
   margin: 0;
 }
+/* Story 12.4: the room choice's picks, in the footer, two to a row; a pick's hint is listed above
+   and stays its accessible description (not drawn), unless the pick is disabled and says why. */
+/* The footer is one grid with [CLOSE]: columns at least a pick's name wide (`[ CLOSE ]`
+   spans two), so 100 % text takes two rows and 200 % three at 320 px. Gaps in px: at
+   200 % text a pick still fits its name on one line. */
+.sheet__actions:has(> .room-jobs__picks) {
+  display: grid;
+  /* 9 characters of a button's mono label (0.6em each) plus its padding and edge. */
+  grid-template-columns: repeat(auto-fit, minmax(min(calc(9 * 0.6 * var(--type-aside) + 20px), calc(50% - 2px)), 1fr));
+  gap: 4px;
+}
 .room-jobs__picks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1ch;
+  display: contents;
+}
+.sheet__actions:has(> .room-jobs__picks) > [data-sheet-close] {
+  grid-column: span 2;
+  width: 100%;
+}
+.room-jobs__picks .swarm-btn {
+  width: 100%;
+  padding-inline: 4px;
+}
+.room-jobs__picks .swarm-btn:not([data-variant='disabled']) .swarm-btn__cost {
+  display: none;
+}
+.room-jobs__hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--type-aside);
+  color: var(--color-dim);
 }
 /* .room-jobs__row is a Row (Story 12.2, Row.css): ASSIGN and CLEAR share its controls line. */
 .room-jobs__row .row__controls {

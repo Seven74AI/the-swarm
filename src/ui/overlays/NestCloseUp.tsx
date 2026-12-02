@@ -256,7 +256,14 @@ export function NestCloseUp({ done, initial = 'workers', roomJobs, chase }: Nest
       </div>
       <div class="nest-closeup__parts" role="group" aria-label="Parts of the nest">
         {parts.map((p) => (
-          <button key={p} type="button" class="nest-closeup__part" data-closeup-part={p} aria-pressed={p === part ? 'true' : 'false'} onClick={() => setPart(p)}>
+          <button
+            key={p}
+            type="button"
+            class="nest-closeup__part"
+            data-closeup-part={p}
+            aria-pressed={p === part ? 'true' : 'false'}
+            onClick={() => setPart(p)}
+          >
             {PART_LABELS[p]}
           </button>
         ))}

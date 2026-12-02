@@ -61,6 +61,18 @@ describe('EXPEDITION in the peek (Story 6.5)', () => {
     expect(s.expeditions[0].warriors).toBe(1);
   });
 
+  it('each party line is a Row, and at its cap the row says why on its line (Story 12.4)', () => {
+    render(<SheetHost sheets={sheets} />);
+    const c = render(<MapView actions={testActions()} sheets={sheets} />).container;
+    act(() => c.querySelector<HTMLButtonElement>(`[data-tile="${HIDDEN}"]`)!.click());
+    const action = document.querySelector('[data-tile-action="expedition"]')!;
+    const scoutsRow = action.querySelector('[data-party="scouts"]')!.closest('[data-row]')!;
+    expect(scoutsRow.querySelector('[data-row-controls] [data-party="scouts"]')).not.toBeNull();
+    // Choose every scout at home: the [+] is at its cap and the row says so.
+    for (let i = 0; i < 10; i++) act(() => press(action.querySelector('[data-party="scouts"] [data-step="add"]')!));
+    expect(scoutsRow.querySelector('[data-reason]')!.textContent).toMatch(/^no more scouts/);
+  });
+
   it('claimed land offers no EXPEDITION', () => {
     render(<SheetHost sheets={sheets} />);
     const c = render(<MapView actions={testActions()} sheets={sheets} />).container;

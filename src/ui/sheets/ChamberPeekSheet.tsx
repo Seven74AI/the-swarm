@@ -8,6 +8,7 @@ import { rolesForPhase, type RoleId } from '../../data/content/roles';
 import { formatFull } from '../../utils/format';
 import type { ChamberId } from '../scenes/nestLayout';
 import '../scenes/scenes.css';
+import { followPeek } from '../shell/peekClearance';
 
 /**
  * A chamber's peek sheet (Story 8.5, UX-DR34): opened from a chamber of the
@@ -73,5 +74,10 @@ export function ChamberPeekSheet({ chamber }: { chamber: ChamberId }) {
 
 /** Open a chamber's peek sheet (a newer peek replaces it); returns its sheet id. */
 export function openChamberPeek(sheets: SheetController, chamber: ChamberId): number {
-  return sheets.open({ priority: 'peek', render: () => <ChamberPeekSheet chamber={chamber} /> });
+  // The chamber tapped stays clear of its peek while it is open (Story 12.4).
+  let stop = () => {};
+  const id = sheets.open({ priority: 'peek', render: () => <ChamberPeekSheet chamber={chamber} />, onClose: () => stop() });
+  const el = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(`[data-scene="nest"] [data-chamber="${chamber}"]`);
+  if (el) stop = followPeek(el, `[data-chamber-peek="${chamber}"]`);
+  return id;
 }

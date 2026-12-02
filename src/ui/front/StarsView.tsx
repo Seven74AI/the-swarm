@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { ActionResult } from '../../actions';
 import { selectDiscoveries, selectShipCard, selectStarMap, selectStarsOut, type StarMapPlanet } from '../../state/selectors';
@@ -14,6 +15,7 @@ import { PlanetPeekSheet } from '../sheets/PlanetPeekSheet';
 import type { PlanetActions } from './planetActions';
 import './stars.css';
 import { cantAfford } from '../build/cost';
+import { followPeek } from '../shell/peekClearance';
 
 /** The actions STARS calls (a subset of `Actions`). */
 export interface StarsActions extends PlanetActions {
@@ -65,7 +67,7 @@ function ShipCard({ actions }: { actions: StarsActions }) {
   );
 }
 
-function Planet({ p, onSelect }: { p: StarMapPlanet; onSelect: (name: string) => void }) {
+function Planet({ p, onSelect }: { p: StarMapPlanet; onSelect: (name: string, el: HTMLElement) => void }) {
   const G = PLANET_GLYPHS[p.type];
   const known = p.state !== 'unknown';
   return (
@@ -76,7 +78,7 @@ function Planet({ p, onSelect }: { p: StarMapPlanet; onSelect: (name: string) =>
       data-state={p.state}
       aria-pressed={selectedPlanet.value === p.name}
       aria-label={`${p.name}, ${STARS_COPY.types[p.type]}, ${STARS_COPY.states[p.state]}${p.out > 0 ? `, ${p.out} OUT` : ''}`}
-      onClick={() => onSelect(p.name)}
+      onClick={(e) => onSelect(p.name, e.currentTarget as HTMLElement)}
     >
       {known ? <G class="stars-planet__glyph" /> : <span class="stars-planet__unknown" aria-hidden="true">?</span>}
       <span class="stars-planet__name" aria-hidden="true">
@@ -133,15 +135,20 @@ function Discoveries() {
  */
 export function StarsView({ actions, sheets }: { actions: StarsActions; sheets: SheetController }) {
   const planets = selectStarMap.value;
-  const select = (name: string) => {
+  const room = useRef<HTMLDivElement>(null);
+  const select = (name: string, el: HTMLElement) => {
     selectedPlanet.value = name;
+    // The planet stays clear of its peek while it is open (Story 12.4).
+    let stop = () => {};
     sheets.open({
       priority: 'peek',
       render: () => <PlanetPeekSheet name={name} actions={actions} />,
       onClose: () => {
+        stop();
         if (selectedPlanet.value === name) selectedPlanet.value = null;
       },
     });
+    stop = followPeek(el, `[data-planet-peek="${name}"]`, room.current);
   };
   return (
     <>
@@ -149,7 +156,7 @@ export function StarsView({ actions, sheets }: { actions: StarsActions; sheets: 
         <ShipCard actions={actions} />
       </Panel>
       <Panel id="starmap_panel" domId="starmap-panel" class="panel stars-panel">
-        <div class="stars-view" data-stars-view="">
+        <div class="stars-view" data-stars-view="" ref={room}>
           <div class="stars-map" role="group" aria-label="Star map">
             {planets.map((p) => (
               <Planet key={p.name} p={p} onSelect={select} />

@@ -20,7 +20,18 @@
 .nest-closeup__scroll .nest-stage {
   width: 100%;
 }
-.nest-closeup__parts,
+/* Story 12.4: the part tabs wrap into evenly filled rows (never a ragged row with a gap), in
+   whole words, every tab on screen; no sideways scroll (Story 1.31). */
+.nest-closeup__parts {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nest-closeup__parts > .nest-closeup__part {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
 .nest-closeup__jobs {
   display: flex;
   flex-wrap: wrap;

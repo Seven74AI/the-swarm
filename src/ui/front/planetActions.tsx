@@ -8,6 +8,7 @@ import { Stepper } from '../primitives/Stepper';
 import { Button } from '../primitives/Button';
 import { Sep } from '../primitives/Deco';
 import { refusalReason } from '../../data/content/refusals';
+import { Row } from '../primitives/Row';
 
 /** In space, `locked` means there is no ship yet (Story 12.3: the reason names it). */
 const NO_SHIP = { what: 'a ship' } as const;
@@ -51,22 +52,28 @@ function SpaceForayAction({ p, actions }: { p: PlanetPeek; actions: PlanetAction
   return (
     <div class="planet-peek__foray" data-planet-foray="">
       <div class="tile-peek__party">
-        <span class="tile-peek__line">ORBIT CREW</span>
-        <Stepper
-          value={n}
-          available={max}
-          onStep={(delta) => {
-            const next = n + delta;
-            if (!Number.isInteger(delta) || next < 0 || next > max) return { ok: false };
-            setParty(next);
-            return { ok: true };
-          }}
-          addLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} more`}
-          removeLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} fewer`}
-          addDisabled="no more at the busiest outpost"
-          removeDisabled="no one chosen"
-          valueClass="stat-value"
-          data-party="space-foray"
+        <Row
+          class="tile-peek__party-row"
+          reason={n >= max ? 'no more at the busiest outpost' : false}
+          info={<span class="tile-peek__line">ORBIT CREW</span>}
+          controls={
+            <Stepper
+              value={n}
+              available={max}
+              onStep={(delta) => {
+              const next = n + delta;
+              if (!Number.isInteger(delta) || next < 0 || next > max) return { ok: false };
+              setParty(next);
+              return { ok: true };
+              }}
+              addLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} more`}
+              removeLabel={(k) => `Send ${k === 1 ? 'one worker' : `${k} workers`} fewer`}
+              addDisabled="no more at the busiest outpost"
+              removeDisabled="no one chosen"
+              valueClass="stat-value"
+              data-party="space-foray"
+            />
+          }
         />
       </div>
       {reason && (

@@ -22,14 +22,20 @@ const refusal = (c: RoomJobChange): string | false => roomJobReason(c, selectRes
  * (the room's first job is free) or PLAIN; closing it or doing nothing leaves
  * the room plain. The jobs come from `data/content/roomJobs.ts`.
  *
- * Hooks: `[data-room-job-choice]`, `[data-room-job-pick="<job>|plain"]`.
+ * Story 12.4 (UX-DR58): the picks are name-only buttons in the footer, two to a
+ * row, always in view; each hint is its pick's accessible description and is
+ * listed in the content above. A disabled pick still shows its reason.
+ *
+ * Hooks: `[data-room-job-choice]`, `[data-room-job-pick="<job>|plain"]`, `[data-room-job-hint]`.
  */
 function RoomJobChoice({ actions, close }: { actions: RoomJobActions; close: () => void }) {
   const rows = selectRoomJobRows.value;
   return (
-    <PeekSheet header="ROOM OPENED." data-room-job-choice="">
-      <p class="room-jobs__line">A NEW ROOM. GIVE IT A JOB?</p>
-      <div class="room-jobs__picks">
+    <PeekSheet
+      header="ROOM OPENED."
+      data-room-job-choice=""
+      action={
+      <div class="room-jobs__picks" role="group" aria-label="Room jobs">
         {ROOM_JOBS.map((job) => (
           <Button
             key={job.id}
@@ -46,6 +52,14 @@ function RoomJobChoice({ actions, close }: { actions: RoomJobActions; close: () 
         ))}
         <Button verb={PLAIN_ROOM.label} cost={PLAIN_ROOM.hint} data-room-job-pick="plain" onPress={close} />
       </div>
+      }
+    >
+      <p class="room-jobs__line">A NEW ROOM. GIVE IT A JOB?</p>
+      <ul class="room-jobs__hints">
+        {[...ROOM_JOBS, PLAIN_ROOM].map((j) => (
+          <li key={j.label} class="room-jobs__line" data-room-job-hint="">{`${j.label} · ${j.hint}`}</li>
+        ))}
+      </ul>
     </PeekSheet>
   );
 }

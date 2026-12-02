@@ -94,3 +94,6 @@
   flex-wrap: wrap;
   --glyph-size: 1.4rem;
 }
+
+/* Story 12.4: room under the star map while a peek is open, so the last planets scroll clear of it. */
+.stars-view { padding-bottom: var(--peek-room, 0); }

@@ -87,6 +87,7 @@ import { createWebPlatform, type Platform } from './platform';
 import { serviceWorkerWanted } from './platform/serviceWorker';
 import { bindHapticFeedback, bindPressHaptics, bindSoundFeedback } from './platform/feedback';
 import type { Audio } from './platform/audio';
+import { bindPeekToTab } from './ui/shell/peekFollowsTab';
 
 /**
  * THE SWARM — Bootstrap
@@ -500,6 +501,8 @@ export function bootstrap(): {
     goalMet: selectGoalMet,
     wide: platform.viewport.wide,
   });
+  // Story 12.4: a peek belongs to its tab; switching tabs closes it.
+  bindPeekToTab(shell.active, sheets, shell.segment);
   // The rail's key hints: the keys bound to tabs 1–5, none while shortcuts are off.
   const tabKeys = computed<readonly string[]>(() => {
     const s = platform.settings.settings.value;

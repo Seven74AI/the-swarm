@@ -71,29 +71,41 @@ function ExpeditionAction({ p, actions }: { p: TilePeek; actions: TileActions })
   return (
     <div class="tile-peek__expedition" data-tile-expedition="">
       <div class="tile-peek__party">
-        <span class="tile-peek__line">SCOUTS</span>
-        <Stepper
-          value={sc}
-          available={held.scouts}
-          onStep={step(setScouts, sc, held.scouts)}
-          addLabel={(n) => `Send ${many(n, 'more scout')}`}
-          removeLabel={(n) => `Send ${many(n, 'fewer scout')}`}
-          addDisabled="no more scouts at home"
-          removeDisabled="no one chosen"
-          valueClass="stat-value"
-          data-party="scouts"
+        <Row
+          class="tile-peek__party-row"
+          reason={sc >= held.scouts ? 'no more scouts at home' : false}
+          info={<span class="tile-peek__line">SCOUTS</span>}
+          controls={
+            <Stepper
+              value={sc}
+              available={held.scouts}
+              onStep={step(setScouts, sc, held.scouts)}
+              addLabel={(n) => `Send ${many(n, 'more scout')}`}
+              removeLabel={(n) => `Send ${many(n, 'fewer scout')}`}
+              addDisabled="no more scouts at home"
+              removeDisabled="no one chosen"
+              valueClass="stat-value"
+              data-party="scouts"
+            />
+          }
         />
-        <span class="tile-peek__line">WARRIORS</span>
-        <Stepper
-          value={wa}
-          available={held.warriors}
-          onStep={step(setWarriors, wa, held.warriors)}
-          addLabel={(n) => `Send ${many(n, 'more warrior')}`}
-          removeLabel={(n) => `Send ${many(n, 'fewer warrior')}`}
-          addDisabled="no more warriors at home"
-          removeDisabled="no one chosen"
-          valueClass="stat-value"
-          data-party="warriors"
+        <Row
+          class="tile-peek__party-row"
+          reason={wa >= held.warriors ? 'no more warriors at home' : false}
+          info={<span class="tile-peek__line">WARRIORS</span>}
+          controls={
+            <Stepper
+              value={wa}
+              available={held.warriors}
+              onStep={step(setWarriors, wa, held.warriors)}
+              addLabel={(n) => `Send ${many(n, 'more warrior')}`}
+              removeLabel={(n) => `Send ${many(n, 'fewer warrior')}`}
+              addDisabled="no more warriors at home"
+              removeDisabled="no one chosen"
+              valueClass="stat-value"
+              data-party="warriors"
+            />
+          }
         />
       </div>
       <Button
@@ -135,22 +147,28 @@ function ForayAction({ p, actions }: { p: TilePeek; actions: TileActions }) {
   return (
     <div class="tile-peek__foray" data-tile-foray="">
       <div class="tile-peek__party">
-        <span class="tile-peek__line">FORAY PARTY</span>
-        <Stepper
-          value={n}
-          available={posted}
-          onStep={(delta) => {
-            const next = n + delta;
-            if (!Number.isInteger(delta) || next < 0 || next > posted) return { ok: false };
-            setParty(next);
-            return { ok: true };
-          }}
-          addLabel={(k) => `Send ${plural(k)} more`}
-          removeLabel={(k) => `Send ${plural(k)} fewer`}
-          addDisabled="no more posted here"
-          removeDisabled="no one chosen"
-          valueClass="stat-value"
-          data-party="foray"
+        <Row
+          class="tile-peek__party-row"
+          reason={n >= posted ? 'no more posted here' : false}
+          info={<span class="tile-peek__line">FORAY PARTY</span>}
+          controls={
+            <Stepper
+              value={n}
+              available={posted}
+              onStep={(delta) => {
+              const next = n + delta;
+              if (!Number.isInteger(delta) || next < 0 || next > posted) return { ok: false };
+              setParty(next);
+              return { ok: true };
+              }}
+              addLabel={(k) => `Send ${plural(k)} more`}
+              removeLabel={(k) => `Send ${plural(k)} fewer`}
+              addDisabled="no more posted here"
+              removeDisabled="no one chosen"
+              valueClass="stat-value"
+              data-party="foray"
+            />
+          }
         />
       </div>
       {reason && (

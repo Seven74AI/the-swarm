@@ -532,7 +532,16 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       if (anyBtn.checkVisibility && !anyBtn.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = btn.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
-      const inViewport = r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5;
+      // In view: inside the viewport, and inside every box between it and the sheet that clips
+      // (a footer pushed past its own cap is clipped by the footer, not by the viewport).
+      let clipped = false;
+      for (let p: Element | null = btn.parentElement; p && !clipped; p = p === sheet ? null : p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const pr = p.getBoundingClientRect();
+        clipped = r.top < pr.top - 0.5 || r.bottom > pr.bottom + 0.5 || r.left < pr.left - 0.5 || r.right > pr.right + 0.5;
+      }
+      const inViewport = !clipped && r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5;
       let reachable = false;
       if (!inViewport && !btn.closest('[data-sheet-actions]')) {
         for (let p = btn.parentElement; p && p !== sheet.parentElement; p = p.parentElement) {
@@ -540,11 +549,12 @@ export function measureLayout(opts: MeasureOptions): Measurement {
           const scrollY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 1;
           const scrollX = (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 1;
           if (scrollY || scrollX) {
-            // Scrolling the pane can bring the button into the part of the pane that is on screen.
+            // Scrolling the pane can bring a tappable part of the button (44 px, or all of a smaller
+            // one) into the part of the pane that is on screen: a button taller than the pane still can.
             const pr = p.getBoundingClientRect();
             const shownH = Math.min(pr.bottom, vh) - Math.max(pr.top, 0);
             const shownW = Math.min(pr.right, vw) - Math.max(pr.left, 0);
-            reachable = r.height <= shownH + 0.5 && r.width <= shownW + 0.5;
+            reachable = Math.min(r.height, 44) <= shownH + 0.5 && Math.min(r.width, 44) <= shownW + 0.5;
             break;
           }
         }

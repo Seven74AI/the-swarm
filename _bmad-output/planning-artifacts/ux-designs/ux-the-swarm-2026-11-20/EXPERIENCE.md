@@ -91,7 +91,8 @@ At most 5 tabs, revealed by phase. A phase adds tabs or segments, never a sixth 
 ### Navigation rules
 
 - Nothing is deeper than tab → segment → sheet. No pushed sub-pages.
-- Modal sheets never stack. Peek sheets close when a modal sheet opens.
+- Modal sheets never stack. Peek sheets close when a modal sheet opens, and when the player switches tab or segment.
+- A peek never covers what it was opened from: the view scrolls the tapped tile, planet or chamber above it.
 - Each tab keeps its scroll position and segment for the session.
 
 ## Voice and Tone

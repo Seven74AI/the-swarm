@@ -8,6 +8,7 @@ import { SheetHost } from '../../../../src/ui/shell/SheetHost';
 import { openRoomJobChoice, openRoomJobs } from '../../../../src/ui/sheets/RoomJobSheet';
 import { RoomJobsLine } from '../../../../src/ui/nest/RoomJobsLine';
 import { roomJobBalance } from '../../../../src/data/balance/roomJobs';
+import { ROOM_JOBS } from '../../../../src/data/content/roomJobs';
 import { testActions } from '../../helpers/actions';
 import { makeState } from '../../helpers/makeState';
 import { EventBus } from '../../../../src/engine/EventBus';
@@ -47,6 +48,18 @@ describe('the room-opened choice', () => {
     expect(sheet.textContent).toContain('ROOM OPENED');
     expect(q('[data-room-job-pick="gallery"]')!.textContent).toContain('GALLERY');
     expect(q('[data-room-job-pick="plain"]')!.textContent).toContain('PLAIN');
+  });
+
+  it('its picks are in the footer, each hint listed above and still its pick’s description (Story 12.4)', () => {
+    gameState.value = colony(1);
+    act(() => void openRoomJobChoice(sheets, testActions(new EventBus())));
+    const picks = [...document.querySelectorAll<HTMLButtonElement>('[data-room-job-pick]')];
+    expect(picks.length).toBe(ROOM_JOBS.length + 1);
+    for (const p of picks) expect(p.closest('[data-sheet-actions]'), p.getAttribute('data-room-job-pick')!).not.toBeNull();
+    expect(document.querySelectorAll('[data-room-job-hint]').length).toBe(ROOM_JOBS.length + 1);
+    const gallery = q<HTMLButtonElement>('[data-room-job-pick="gallery"]')!;
+    const described = document.getElementById(gallery.getAttribute('aria-describedby')!)!;
+    expect(described.textContent).toContain(ROOM_JOBS.find((j) => j.id === 'gallery')!.hint);
   });
 
   it('GALLERY gives the new room the job for free and closes', () => {
