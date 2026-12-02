@@ -221,7 +221,7 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
 
     const tcPanel = page.locator('#transcendence-panel');
     await expect(tcPanel).toBeVisible();
-    await expect(tcPanel.getByRole('heading', { name: /Transcendence/ })).toBeVisible();
+    await expect(tcPanel.getByRole('heading', { name: /TRANSCENDENCE/ })).toBeVisible();
     // Story 12.8: one line until opened; its words show once it is.
     const toggle = tcPanel.locator('button[aria-expanded]');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');

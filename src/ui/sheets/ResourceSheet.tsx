@@ -6,7 +6,7 @@ import { EntropyLine } from '../shell/EntropyMeter';
 import { ModalSheet } from '../shell/Sheet';
 import type { SheetController } from '../shell/SheetController';
 import { GEAR_GLYPH, type ResourceId } from '../shell/resourceCatalog';
-import type { ResourceFeed, ResourceRow } from '../shell/resourceFeed';
+import type { ResourceFeed } from '../shell/resourceFeed';
 import { selectFoodLimitLine, selectFoodParts, selectRunLosses, selectSettlesLine, selectFoodRatePerSec, selectPhase, selectResources, selectSeenResources, selectVerdict } from '../../state/selectors';
 import { foodSpentSince } from './foodLedger';
 import { Phase } from '../../phases/phases';
