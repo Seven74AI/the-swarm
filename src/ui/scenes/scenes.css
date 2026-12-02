@@ -168,6 +168,10 @@
   position: absolute;
   top: 0;
   left: 0;
+  /* No size of its own and clipped: the plates inside are measured, never scroll the page. */
+  width: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
   font-family: var(--font-mono);
@@ -189,6 +193,11 @@
 .nest-chamber--line {
   position: static;
   width: auto;
+  max-width: 100%;
+}
+/* In the line a label may wrap, at spaces only. */
+.nest-chamber--line .nest-chamber__plate {
+  white-space: normal;
 }
 
 .nest-chamber:hover .nest-chamber__plate,

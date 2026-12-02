@@ -13,10 +13,28 @@ import { saveVersion } from '../audit/layout';
  */
 
 const INTRUDER = { kind: 'beetle', msLeft: 600_000, carry: 0, taken: 0, chaseMs: 0 };
+/** Phases whose nest is drawn big enough for a label in a chamber at 100 % text; later nests frame many rooms and draw the chambers small. */
+const DRAWN_BIG = new Set<AuditPhase>(['egg_laying', 'colony', 'combat', 'expansion']);
 
-async function open(page: Page, phase: AuditPhase, width: number, rootPx: number): Promise<void> {
+/** The phase's seed with a full nest (no warehouse bonus, capacity at the workers) and, from Colony on, an intruder. */
+function fullNest(phase: AuditPhase): Record<string, unknown> {
+  const seed = SEEDS[phase] as { resources: { workers: number }; buildings?: Record<string, unknown>; dig?: Record<string, unknown>; workersAssigned?: Record<string, number> };
+  return {
+    ...seed,
+    // A little over full: training, recruiting or upkeep taking a few workers out can't free a room.
+    resources: { ...seed.resources, nestCapacity: Math.max(1, seed.resources.workers - 20) },
+    automation: { ...(seed as { automation?: object }).automation, targets: {} },
+    buildings: { ...seed.buildings, warehouse: { level: 0 } },
+    // Nothing digs, so no room opens and the nest stays full.
+    dig: { ...seed.dig, progress: 0, auto: false },
+    workersAssigned: { ...seed.workersAssigned, dig: 0 },
+    ...(phase === 'egg_laying' ? {} : { intruder: INTRUDER }),
+  };
+}
+
+async function open(page: Page, phase: AuditPhase, width: number, rootPx: number, full = true): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
-  const gameState = { ...SEEDS[phase], ...(phase === 'egg_laying' ? {} : { intruder: INTRUDER }) };
+  const gameState = full ? fullNest(phase) : { ...SEEDS[phase], ...(phase === 'egg_laying' ? {} : { intruder: INTRUDER }) };
   await page.addInitScript(
     ([save, hintKey, px]: [string, string, number]) => {
       localStorage.setItem('the_swarm_save', save);
@@ -37,6 +55,8 @@ async function open(page: Page, phase: AuditPhase, width: number, rootPx: number
 interface Facts {
   overlaps: string[];
   outside: string[];
+  placed: number;
+  broodFace: string;
   chambers: string[];
   intruder: boolean;
   layEgg: boolean;
@@ -62,9 +82,16 @@ const facts = (page: Page) =>
         return p.left < stage.left - 0.5 || p.right > stage.right + 0.5 || p.top < stage.top - 0.5 || p.bottom > stage.bottom + 0.5;
       })
       .map((l) => l.dataset.chamber!);
+    // A placed button (its 44 px hit area) stays inside the stage too.
+    for (const l of labels.filter((x) => !x.closest('[data-scene-line]'))) {
+      const b = box(l);
+      if (b.left < stage.left - 0.5 || b.right > stage.right + 0.5 || b.top < stage.top - 0.5 || b.bottom > stage.bottom + 0.5) outside.push(`${l.dataset.chamber} button`);
+    }
     return {
       overlaps,
       outside,
+      placed: labels.filter((l) => !l.closest('[data-scene-line]')).length,
+      broodFace: scene.querySelector('button[data-chamber="brood"] .nest-chamber__plate')?.textContent ?? '',
       chambers: labels.map((l) => l.dataset.chamber!).sort(),
       intruder: scene.querySelector('[data-intruder]') !== null,
       layEgg: scene.querySelector('#click-egg') !== null,
@@ -83,6 +110,10 @@ for (const phase of PHASES) {
           expect(f.intruder, 'the intruder is in the nest').toBe(true);
           expect(f.layEgg, 'LAY EGG is on the queen').toBe(true);
         }
+        // The nest is full: from Colony on the brood can't feed (the blocked face is the one laid out).
+        if (phase !== 'egg_laying') expect(f.broodFace).toMatch(/^BROOD /);
+        // The placer really places: at 100 % text a label lands on the drawing while the nest is drawn big enough for one.
+        if (rootPx === 16 && DRAWN_BIG.has(phase)) expect(f.placed, 'a label on the drawing').toBeGreaterThanOrEqual(1);
         expect(f.overlaps).toEqual([]);
         expect(f.outside, 'a placed label sits inside the scene').toEqual([]);
       });
@@ -99,12 +130,18 @@ test('a full nest labels the brood BROOD e·l, and FEED\'s reason is the brood l
 });
 
 test('on the narrow grid the chamber buttons sit in the line under the scene, and FEED works from there (Story 12.6)', async ({ page }) => {
-  // 320 px at 200 % text is under 28 columns.
-  await open(page, 'combat', 320, 32);
+  // 320 px at 200 % text is under 28 columns. Not a full nest: FEED can act.
+  await open(page, 'combat', 320, 32, false);
   const line = page.locator('[data-scene="nest"] [data-scene-line]');
   await expect(line.locator('button[data-chamber="brood"]')).toBeVisible();
   await expect(line.locator('button[data-chamber="workers"]')).toBeVisible();
   await expect(page.locator('[data-scene="nest"] .nest-stage button[data-chamber]')).toHaveCount(0);
-  const b = await line.locator('button[data-chamber="workers"]').boundingBox();
-  expect(b!.height).toBeGreaterThanOrEqual(44);
+  for (const id of ['brood', 'workers']) {
+    const b = await line.locator(`button[data-chamber="${id}"]`).boundingBox();
+    expect(b!.height, id).toBeGreaterThanOrEqual(44);
+  }
+  const workers = () => page.evaluate(() => (window as unknown as { __swarm: { manager: { getState(): { resources: { workers: number } } } } }).__swarm.manager.getState().resources.workers);
+  const before = await workers();
+  await line.locator('button[data-chamber="brood"]').click();
+  await expect.poll(workers).toBeGreaterThan(before);
 });

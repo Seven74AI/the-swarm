@@ -6,9 +6,10 @@
  *
  * Rules (each label in order, so earlier labels win the space):
  * - its visible plate sits inside its chamber (all four corners in the ellipse);
- * - its hit area (the plate, grown to at least 44 × 44 px, centred on it) may
- *   reach past the chamber, but never overlaps another control's hit area or a
- *   label placed before it;
+ * - its hit area (the plate, grown to at least 44 × 44 px, centred on it, or
+ *   shifted to stay inside the stage while still holding the plate) may reach
+ *   past the chamber, but never overlaps another control's hit area or a label
+ *   placed before it;
  * - the long form first, then the short form; when neither fits, the label goes
  *   to the text line under the scene. A label is never dropped.
  *
@@ -52,6 +53,8 @@ export interface PlacerInput {
   readonly labels: readonly LabelInput[];
   /** The other controls' hit areas (the queen's LAY EGG, the intruder), in the stage's px. */
   readonly controls: readonly Box[];
+  /** The stage: a hit area stays inside it, so all of a 44 px target can be tapped. */
+  readonly stage?: Box;
 }
 
 export type Placement =
@@ -69,6 +72,22 @@ const plateInside = (b: Box, e: ChamberEllipse): boolean =>
   inEllipse(b.x, b.y, e) && inEllipse(b.x + b.w, b.y, e) && inEllipse(b.x, b.y + b.h, e) && inEllipse(b.x + b.w, b.y + b.h, e);
 
 const centred = (cx: number, cy: number, s: Size): Box => ({ x: cx - s.w / 2, y: cy - s.h / 2, w: s.w, h: s.h });
+
+/** One axis of a hit area moved into the stage, if it can be while still holding the plate; null if not. */
+function fitAxis(start: number, size: number, plateStart: number, plateSize: number, lo: number, hi: number): number | null {
+  const min = Math.max(lo, plateStart + plateSize - size);
+  const max = Math.min(hi - size, plateStart);
+  if (min > max) return null;
+  return Math.min(Math.max(start, min), max);
+}
+
+/** The hit area, inside the stage (when given) and around the plate; null when it can't be both. */
+function hitFor(plate: Box, hit: Box, stage: Box | undefined): Box | null {
+  if (!stage) return hit;
+  const x = fitAxis(hit.x, hit.w, plate.x, plate.w, stage.x, stage.x + stage.w);
+  const y = fitAxis(hit.y, hit.h, plate.y, plate.h, stage.y, stage.y + stage.h);
+  return x === null || y === null ? null : { x, y, w: hit.w, h: hit.h };
+}
 
 /** Plate centres to try, inside the chamber, nearest its centre first. */
 function candidates(e: ChamberEllipse): { x: number; y: number }[] {
@@ -95,8 +114,8 @@ export function placeLabels(input: PlacerInput): Placement[] {
       for (const c of spots) {
         const plate = centred(c.x, c.y, size);
         if (!plateInside(plate, label.chamber)) continue;
-        const hit = centred(c.x, c.y, hitSize);
-        if (taken.some((t) => overlaps(hit, t))) continue;
+        const hit = hitFor(plate, centred(c.x, c.y, hitSize), input.stage);
+        if (!hit || taken.some((t) => overlaps(hit, t))) continue;
         taken.push(hit);
         return { id: label.id, form, plate, hit };
       }

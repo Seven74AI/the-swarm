@@ -11,6 +11,7 @@ import { ANT_BODY, ANT_SCALE, EGG_SHAPE, LARVA_PATH, MIN_STAGE_PX, crackPath, ne
 import { antPose } from './antMotion';
 import { sceneClock, useSceneClock, type SceneClock } from './sceneClock';
 import { placeLabels, type Placement } from './labelPlacer';
+import { raiseRefused } from '../primitives/refused';
 import { gridClass, useGridCols } from '../primitives/charGrid';
 import './scenes.css';
 
@@ -173,7 +174,7 @@ type LabelForm = 'long' | 'short';
  */
 function ChamberText({ id, view, feed, prompt, form }: { id: ChamberId; view: NestView; feed: boolean; prompt: boolean; form: LabelForm }) {
   if (id === 'brood') {
-    // Thin spaces round the dot: `3·2` reads as two numbers, not `32` (WCAG 2.5.3, the name holds what is shown).
+    // Thin spaces round the dot, so `3·2` reads as two numbers.
     if (feed || form === 'short') return <>{`${prompt ? 'FEED' : 'BROOD'} ${formatFull(view.eggs)}${THIN_DOT}${formatFull(view.larvae)}`}</>;
     return (
       <>
@@ -185,7 +186,7 @@ function ChamberText({ id, view, feed, prompt, form }: { id: ChamberId; view: Ne
       </>
     );
   }
-  // `WRKR` drawn, "Workers" read (the strip's abbreviation), so the name holds what is shown (WCAG 2.5.3).
+  // `WRKR` drawn, "Workers" read: the strip's abbreviation.
   if (form === 'short') return <><Abbr shown="WRKR" full="Workers" />{` ${formatFull(view.workers)}`}</>;
   return (
     <>
@@ -236,11 +237,13 @@ function ChamberButton({
       data-label-form={form}
       aria-disabled={blocked ? 'true' : undefined}
       style={style}
-      onClick={() => {
-        if (!blocked) onChamber(chamber.id);
+      onClick={(e) => {
+        // Blocked: no action, but its reason is said (Story 12.3, UX-DR55); the brood line shows it.
+        if (blocked) raiseRefused(e.currentTarget, `feed: ${blocked.toLowerCase()}`);
+        else onChamber(chamber.id);
       }}
     >
-      {/* Named by its words, not its face (Story 12.6): the short face (`FEED 3 · 2`, `WRKR 100`) is drawn, the name is read. */}
+      {/* Named by its words (Story 12.6): the face (`FEED 3 · 2`, `WRKR 100`) is drawn, the full name is read. The face's words lead the name (FEED, BROOD), but its numbers are abbreviated, so a speech user says the name's words. */}
       <span class="nest-chamber__plate" aria-hidden="true">
         <ChamberText id={chamber.id} view={view} feed={feeds} prompt={prompt} form={form} />
       </span>
@@ -357,45 +360,56 @@ function useLabelPlacement(layout: ReturnType<typeof nestLayout>, narrow: boolea
   const stage = useRef<HTMLDivElement | null>(null);
   const [placed, setPlaced] = useState<Record<string, Placement> | null>(null);
   const last = useRef('');
-  useLayoutEffect(() => {
+  // The latest measure, so one observer (made once) always runs it with the current layout.
+  const measureRef = useRef<() => void>(() => {});
+  measureRef.current = () => {
     const el = stage.current;
     if (!el || narrow) return;
-    const measure = () => {
-      const box = el.getBoundingClientRect();
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      if (w < 1 || h < 1 || box.width < 1) return;
-      // A milestone pull scales the stage: measure in its own px.
-      const k = box.width / w;
-      const rel = (r: DOMRect) => ({ x: (r.left - box.left) / k, y: (r.top - box.top) / k, w: r.width / k, h: r.height / k });
-      const size = (sel: string) => {
-        const m = el.querySelector(sel);
-        const r = m ? m.getBoundingClientRect() : null;
-        return r ? { w: Math.ceil(r.width / k) + 1, h: Math.ceil(r.height / k) } : { w: 0, h: 0 };
-      };
-      const controls = [...el.querySelectorAll('[data-queen-tap] button, [data-intruder]')].map((c) => rel(c.getBoundingClientRect()));
-      const sx = w / layout.width;
-      const sy = h / layout.height;
-      const out = placeLabels({
-        labels: layout.chambers.map((c) => ({
-          id: c.id,
-          chamber: { cx: c.cx * sx, cy: c.cy * sy, rx: c.rx * sx, ry: c.ry * sy },
-          long: size(`[data-measure="${c.id}-long"]`),
-          short: size(`[data-measure="${c.id}-short"]`),
-        })),
-        controls,
-      });
-      const key = JSON.stringify(out);
-      if (key === last.current) return;
-      last.current = key;
-      setPlaced(Object.fromEntries(out.map((p) => [p.id, p])));
+    const box = el.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (w < 1 || h < 1 || box.width < 1) return;
+    // A milestone pull scales the stage: measure in its own px.
+    const k = box.width / w;
+    const rel = (r: DOMRect) => ({ x: (r.left - box.left) / k, y: (r.top - box.top) / k, w: r.width / k, h: r.height / k });
+    const size = (sel: string) => {
+      const m = el.querySelector(sel);
+      const r = m ? m.getBoundingClientRect() : null;
+      return r ? { w: Math.ceil(r.width / k) + 1, h: Math.ceil(r.height / k) } : { w: 0, h: 0 };
     };
-    measure();
+    const controls = [...el.querySelectorAll('[data-queen-tap] button, [data-intruder]')].map((c) => rel(c.getBoundingClientRect()));
+    const sx = w / layout.width;
+    const sy = h / layout.height;
+    const out = placeLabels({
+      labels: layout.chambers.map((c) => ({
+        id: c.id,
+        chamber: { cx: c.cx * sx, cy: c.cy * sy, rx: c.rx * sx, ry: c.ry * sy },
+        long: size(`[data-measure="${c.id}-long"]`),
+        short: size(`[data-measure="${c.id}-short"]`),
+      })),
+      controls,
+      stage: { x: 0, y: 0, w, h },
+    });
+    const key = JSON.stringify(out);
+    if (key === last.current) return;
+    last.current = key;
+    setPlaced(Object.fromEntries(out.map((p) => [p.id, p])));
+  };
+  // Re-place when what is drawn changes (counts, forms, the controls), not on every new view object.
+  useLayoutEffect(() => measureRef.current(), [narrow, ...deps]);
+  // And when the stage or a plate changes size: a resize, a font swap, a text-size change.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const run = () => measureRef.current();
+    void document.fonts?.ready.then(run);
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(run);
     ro.observe(el);
+    // Each plate (its container has no size of its own): the same elements across draws (keyed).
+    for (const plate of el.querySelectorAll('[data-measure]')) ro.observe(plate);
     return () => ro.disconnect();
-  }, [layout, narrow, ...deps]);
+  }, [narrow]);
   return { placed: narrow ? null : placed, stage };
 }
 
@@ -416,7 +430,18 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
   const layout = useMemo(() => nestLayout(view), [view]);
   // Story 12.6 (UX-DR57): below 28 columns the chamber buttons live in the line under the scene.
   const narrow = gridClass(useGridCols()) === 'narrow';
-  const { placed, stage: placeRef } = useLabelPlacement(layout, narrow, [view, feed?.blocked ?? null, feed === null, intruder?.kind ?? null, intruder?.target ?? null, queen ? 1 : 0]);
+  const { placed, stage: placeRef } = useLabelPlacement(layout, narrow, [
+    layout.width,
+    layout.height,
+    view.eggs,
+    view.larvae,
+    view.workers,
+    feed?.blocked ?? null,
+    feed === null,
+    intruder?.kind ?? null,
+    intruder?.target ?? null,
+    queen ? 1 : 0,
+  ]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
   useEffect(() => {
