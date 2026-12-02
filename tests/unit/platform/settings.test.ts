@@ -54,6 +54,7 @@ describe('settings store (Story 1.10)', () => {
       keyBindings: DEFAULT_KEY_BINDINGS,
       coachMarksSeen: [],
       tips: true,
+      buildGroupsOpen: {},
     });
   });
 
@@ -306,5 +307,27 @@ describe('TIPS (Story 9.25)', () => {
     const store = createSettingsStore({ storage, capabilities: caps() });
     expect(store.settings.value.sound).toBe(true);
     expect(store.settings.value.tips).toBe(true);
+  });
+});
+
+describe('BUILD group state (Story 12.8)', () => {
+  it('defaults to no group remembered, and keeps which groups the player opened or closed', () => {
+    const storage = memoryStore();
+    const store = createSettingsStore({ storage, capabilities: caps() });
+    expect(store.settings.value.buildGroupsOpen).toEqual({});
+    store.update({ buildGroupsOpen: { war: true, stars: false } });
+    expect(store.settings.value.buildGroupsOpen).toEqual({ war: true, stars: false });
+    // It outlives the session (the settings store, not the save).
+    const again = createSettingsStore({ storage, capabilities: caps() });
+    expect(again.settings.value.buildGroupsOpen).toEqual({ war: true, stars: false });
+  });
+
+  it('refuses a malformed value and keeps the last good one', () => {
+    const store = createSettingsStore({ storage: memoryStore(), capabilities: caps() });
+    store.update({ buildGroupsOpen: { war: true } });
+    for (const bad of [null, 'open', ['war'], { war: 'yes' }, { '': true }]) {
+      store.update({ buildGroupsOpen: bad as never });
+      expect(store.settings.value.buildGroupsOpen).toEqual({ war: true });
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { h } from 'preact';
-import { cleanup, render } from '@testing-library/preact';
+import { Fragment, h } from 'preact';
+import { act, cleanup, render } from '@testing-library/preact';
 import '@preact/signals';
 import { Phase } from '../../src/phases/phases';
 import { conditionMet, goalFor } from '../../src/phases/transitions';
@@ -18,6 +18,8 @@ import { LOSS_CAUSES, WIN_CAUSES, causeLine } from '../../src/systems/BattleCaus
 import type { BattleOutcome } from '../../src/systems/CombatRounds';
 import { armyUpkeepPerSec, computeResourceRates } from '../../src/systems/ResourceSystem';
 import { GoalMeter } from '../../src/ui/shell/GoalMeter';
+import { createSheetController } from '../../src/ui/shell/SheetController';
+import { SheetHost } from '../../src/ui/shell/SheetHost';
 import { dominates, freshIn, purchasablesIn } from './helpers/choices';
 import { makeState } from './helpers/makeState';
 import { surfaceWon } from './helpers/surface';
@@ -136,8 +138,11 @@ describe.each(MVP_PHASES)('depth bar: %s (Story 4.11)', (phase) => {
     it('shows one condition row per guard condition', () => {
       const goal = goalFor(phase)!;
       gameState.value = freshIn(phase);
-      const { container } = render(h(GoalMeter, null));
-      const rows = [...container.querySelectorAll('[data-goal-conditions] > li[data-condition]')];
+      // Story 12.8: the rows live in the goal peek; open it.
+      const sheets = createSheetController();
+      render(h(Fragment, null, h(GoalMeter, { sheets }), h(SheetHost, { sheets })));
+      act(() => document.querySelector<HTMLElement>('[data-goal-open]')!.click());
+      const rows = [...document.querySelectorAll('[data-goal-conditions] > li[data-condition]')];
       expect(rows.map((r) => r.getAttribute('data-condition'))).toEqual(goal.conditions.map((c) => c.id));
       for (const row of rows) expect(row.querySelector('[data-condition-value]')?.textContent?.length).toBeGreaterThan(0);
     });

@@ -584,6 +584,11 @@ export function bootstrap(): {
     actions,
     // Irreversible actions read the confirm style and hold duration from the settings (Story 1.13).
     confirmSettings: platform.settings.settings,
+    // BUILD's late groups remember which ones the player opened or closed (Story 12.8).
+    buildGroups: {
+      open: computed(() => platform.settings.settings.value.buildGroupsOpen),
+      set: (id, open) => platform.settings.update({ buildGroupsOpen: { ...platform.settings.settings.value.buildGroupsOpen, [id]: open } }),
+    },
     // The resource strip and resource sheet (Story 1.16) share one sampled feed (ADR 0012).
     feed: resourceFeed,
     sheets,

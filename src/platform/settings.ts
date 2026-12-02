@@ -78,6 +78,11 @@ export interface Settings {
   readonly coachMarksSeen: readonly string[];
   /** First-time lines (Story 9.25): on by default; off, no tip is written and none is marked seen. */
   readonly tips: boolean;
+  /**
+   * BUILD's late groups (Story 12.8): which ones the player opened (true) or closed (false).
+   * A group not in it opens when it holds the next suggested item. Kept here, not in the save.
+   */
+  readonly buildGroupsOpen: Readonly<Record<string, boolean>>;
 }
 
 /** Allowed hold-to-confirm durations, in ms. */
@@ -90,6 +95,7 @@ export interface KeyValueStore {
 }
 
 const NO_CONCEPTS: readonly string[] = Object.freeze([]);
+const NO_GROUPS: Readonly<Record<string, boolean>> = Object.freeze({});
 
 export function defaultSettings(capabilities: Capabilities): Settings {
   return Object.freeze({
@@ -105,6 +111,7 @@ export function defaultSettings(capabilities: Capabilities): Settings {
     keyBindings: DEFAULT_KEY_BINDINGS,
     coachMarksSeen: NO_CONCEPTS,
     tips: true,
+    buildGroupsOpen: NO_GROUPS,
   });
 }
 
@@ -117,6 +124,10 @@ const isConceptList = (v: unknown): v is readonly string[] =>
   Array.isArray(v) && v.every((c) => typeof c === 'string' && c.length > 0);
 
 const MAX_KEY_LENGTH = 32;
+/** `{ <group id>: open }`: short, non-empty ids and booleans only. */
+const isGroupMap = (v: unknown): v is Record<string, boolean> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) &&
+  Object.entries(v as Record<string, unknown>).every(([k, open]) => k.length > 0 && k.length <= MAX_KEY_LENGTH && typeof open === 'boolean');
 const isKey = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_KEY_LENGTH;
 const isBindingMap = (v: unknown): v is Partial<Record<ShortcutId, unknown>> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -151,6 +162,7 @@ const VALID: { readonly [K in keyof Settings]: (v: unknown) => boolean } = {
   keyBindings: isBindingMap,
   coachMarksSeen: isConceptList,
   tips: isBoolean,
+  buildGroupsOpen: isGroupMap,
 };
 
 /** The stored form of a valid field: whole ms, key maps merged onto `base`, concept lists without repeats, frozen. */
@@ -158,6 +170,7 @@ function normalize(base: Settings, key: keyof Settings, v: unknown): unknown {
   if (key === 'confirmHoldMs') return Math.floor(v as number);
   if (key === 'keyBindings') return mergeBindings(base.keyBindings, v as Partial<Record<ShortcutId, unknown>>);
   if (key === 'coachMarksSeen') return Object.freeze([...new Set(v as string[])]);
+  if (key === 'buildGroupsOpen') return Object.freeze({ ...(v as Record<string, boolean>) });
   return v;
 }
 

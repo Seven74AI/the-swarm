@@ -1,0 +1,26 @@
+/* BUILD's late groups (Story 12.8): a header button over its cards. */
+.build-group + .build-group {
+  margin-top: 0.5rem;
+}
+
+.build-group__title {
+  margin: 0;
+}
+
+.build-group__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--type-aside);
+  letter-spacing: 0.05em;
+  text-align: left;
+  cursor: pointer;
+}

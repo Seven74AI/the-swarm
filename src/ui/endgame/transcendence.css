@@ -1,0 +1,35 @@
+/* Story 12.8: the Transcendence panel on NEST, one line until opened. */
+.transcendence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1ch;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.transcendence-summary::-webkit-details-marker {
+  display: none;
+}
+
+.transcendence-summary::after {
+  content: "▸" / "";
+  margin-left: auto;
+  color: var(--color-dim);
+}
+
+.transcendence-details[open] > .transcendence-summary::after {
+  content: "▾" / "";
+}
+
+.transcendence-summary__title {
+  display: inline;
+  margin: 0;
+}
+
+/* On the narrow grid the panel's box is lighter: one line until opened. */
+:root[data-grid="narrow"] .shell-scroll .transcendence-panel {
+  padding-block: 0.25rem;
+  margin-bottom: 0.5rem;
+}

@@ -204,6 +204,8 @@ test.describe('FRONT segment row', () => {
     await seed(page, combat());
     await openTab(page, 'front');
     await expect(page.locator('[data-segment-row] [data-segment]')).toHaveCount(1);
-    await expect(page.locator('[data-segment="war"]')).toHaveAttribute('aria-selected', 'true');
+    // Story 12.8: a lone segment is a heading, not a full-width inverse bar.
+    await expect(page.getByRole('heading', { name: 'WAR', exact: true })).toBeVisible();
+    await expect(page.locator('[data-segment-row][role="tablist"]')).toHaveCount(0);
   });
 });

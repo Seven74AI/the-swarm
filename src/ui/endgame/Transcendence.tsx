@@ -1,6 +1,7 @@
 import { selectPhase, selectPrestige } from '../../state/selectors';
 import { Phase } from '../../phases/phases';
 import { formatFull } from '../../utils/format';
+import './transcendence.css';
 
 /**
  * The Transcendence status on NEST (Phase 6; Preact since Story 1.36,
@@ -19,10 +20,12 @@ export function Transcendence() {
     ['Lifetime Food', formatFull(totalFoodProduced)],
   ];
   return (
-    <>
-      <h2 class="panel-title">
-        Transcendence
-      </h2>
+    // Story 12.8: one line under the phase line (the status), its words and legacy stats behind the
+    // disclosure, so the nest scene stays on the first screen.
+    <details class="transcendence-details" data-transcendence-details="">
+      <summary class="transcendence-summary">
+        <h2 class="panel-title transcendence-summary__title">Transcendence</h2>
+      </summary>
       <div class="transcendence-status">
         <div class="transcendence-status-label">{victory ? 'THE SWARM TRANSCENDS.' : 'THE STARS ARE STILL OUT OF REACH.'}</div>
         <div class="transcendence-status-desc">
@@ -38,6 +41,6 @@ export function Transcendence() {
           </div>
         ))}
       </div>
-    </>
+    </details>
   );
 }

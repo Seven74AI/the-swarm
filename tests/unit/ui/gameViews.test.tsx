@@ -38,6 +38,7 @@ function setup(saveFailing = signal(false)) {
     getState: () => gameState.value,
     actions,
     confirmSettings: confirmSettings(),
+    buildGroups: { open: signal({}), set: () => {} },
     feed: createResourceFeed(),
     sheets: createSheetController(),
     onOpenSettings: () => {},
@@ -98,12 +99,12 @@ describe('the game views', () => {
     expect(c.querySelector('#soldier-panel')).toBeNull();
   });
 
-  it('lay NEST out top to bottom: phase line, scene, event lines, Click Power card, Transcendence', () => {
+  it('lay NEST out top to bottom: phase line, Transcendence (Story 12.8), scene, event lines, Click Power card', () => {
     const { c, revealAll } = setup();
     revealAll();
     const nest = c.querySelector('[data-tab-content="nest"]')!;
     const order = [...nest.children].map((el) => el.getAttribute('data-panel') ?? el.getAttribute('data-nest-host'));
-    expect(order).toEqual(['phase_indicator', 'scene', 'event_log', 'click-power', 'transcendence_panel']);
+    expect(order).toEqual(['phase_indicator', 'transcendence_panel', 'scene', 'event_log', 'click-power']);
     expect(nest.querySelector('#activity-log')).not.toBeNull();
     expect(c.querySelector('[data-primary-for="nest"] [data-nest-primary]')).not.toBeNull();
   });

@@ -174,7 +174,8 @@ export function Shell({ shell, views = {}, onContinue, tabKeys, grid }: ShellPro
                   <div
                     key={s.id}
                     id={`segment-panel-${s.id}`}
-                    role="tabpanel"
+                    // A lone segment's panel is a region its heading names (Story 12.8).
+                    role={shell.segments.value.length > 1 ? 'tabpanel' : 'region'}
                     aria-labelledby={`segment-${s.id}`}
                     data-segment-panel={s.id}
                     hidden={segment !== s.id}

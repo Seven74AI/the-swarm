@@ -21,3 +21,27 @@
 .entropy-meter--strip {
   margin: 0;
 }
+
+/* Story 12.8: entropy shows once. NEST has its meter, so the strip's line steps aside while NEST is open. */
+.shell:has([data-tab-panel="nest"]:not([hidden])) [data-entropy-meter="strip"] {
+  display: none;
+}
+
+/* Story 12.8: NEST's meter is one line, ENTROPY and its meter; a production cut takes a line of its own. */
+:root[data-grid] .entropy-meter[data-entropy-meter="nest"] .meter {
+  white-space: nowrap;
+}
+
+.entropy-meter[data-entropy-meter="nest"] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+}
+
+.entropy-meter[data-entropy-meter="nest"] .meter {
+  overflow: hidden;
+}
+
+.entropy-meter[data-entropy-meter="nest"] .entropy-meter__cut {
+  grid-column: 1 / -1;
+}

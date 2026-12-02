@@ -135,11 +135,11 @@ function BuildingCard({ def, selected, buy, setStarveOrder }: { def: BuildingCar
  * Hooks kept from the legacy BuildingPanel: `[data-building=<id>]`; each holds a Card
  * (`[data-card=<id>]`) and its BUY button (`[data-action="buy-building"]`).
  */
-export function BuildingCards({ buy, setStarveOrder }: { buy: Buy; setStarveOrder?: SetStarveOrder }) {
+export function BuildingCards({ buy, setStarveOrder, only }: { buy: Buy; setStarveOrder?: SetStarveOrder; only?: readonly string[] }) {
   const selected = highlightedKey();
   return (
     <>
-      {BUILDING_CARDS.filter((def) => selectBuildingUnlocked(def.id).value).map((def) => (
+      {BUILDING_CARDS.filter((def) => selectBuildingUnlocked(def.id).value && (!only || only.includes(def.id))).map((def) => (
         <BuildingCard key={def.id} def={def} selected={selected === itemKey({ kind: 'building', id: def.id })} buy={buy} setStarveOrder={setStarveOrder} />
       ))}
     </>

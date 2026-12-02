@@ -32,15 +32,18 @@ test.describe('Goal meter', () => {
     await seed(page, COLONY);
     const meter = page.locator('#phase-indicator [data-goal-meter="full"]');
     await expect(meter).toBeVisible();
-    await expect(meter.locator('[data-goal-next]')).toHaveText(/^NEXT: /);
     await expect(page.locator('#phase-indicator')).toContainText('The Colony');
-
-    const items = meter.getByRole('list').getByRole('listitem');
-    await expect(items).toHaveCount(2);
-    await expect(meter.locator('[data-condition="guard"]')).toHaveAttribute('data-met', 'false');
-    await expect(meter.locator('[data-condition="guard"]')).toContainText('not met');
-    await expect(meter.locator('[data-condition="guard"] [data-condition-value]')).toHaveText(/^\d[\d ]*\/\d[\d ]*$/);
     await expect(meter.getByRole('progressbar')).toBeVisible();
+    // Story 12.8: one line of progress plus `n OF m MET ▸`, which opens the conditions as a peek.
+    await expect(meter.locator('[data-goal-open]')).toHaveText(/^\d+ OF 2 MET/);
+    await meter.locator('[data-goal-open]').click();
+    const peek = page.locator('[data-sheet="peek"][data-goal-peek]');
+    await expect(peek.locator('[data-goal-next]')).toHaveText(/^NEXT: /);
+    const items = peek.getByRole('list').getByRole('listitem');
+    await expect(items).toHaveCount(2);
+    await expect(peek.locator('[data-condition="guard"]')).toHaveAttribute('data-met', 'false');
+    await expect(peek.locator('[data-condition="guard"]')).toContainText('not met');
+    await expect(peek.locator('[data-condition="guard"] [data-condition-value]')).toHaveText(/^\d[\d ]*\/\d[\d ]*$/);
   });
 
   test('NEST never names the next phase', async ({ page }) => {
@@ -66,15 +69,18 @@ test.describe('Goal meter', () => {
 
   test('a met condition turns its row to met', async ({ page }) => {
     await seed(page, { ...COLONY, resources: { ...COLONY.resources, workers: 10 } });
-    const guard = page.locator('[data-condition="guard"]');
+    const guard = page.locator('[data-goal-peek] [data-condition="guard"]');
+    const open = page.locator('#phase-indicator [data-goal-open]');
+    await open.click();
     await expect(guard).toHaveAttribute('data-met', 'false');
     await openTab(page, 'wrkr');
-    // Assign guards through the real control until the condition reports met (its target lives in transitions.ts).
+    // Assign guards through the real control until the goal counts the condition met (its target lives in transitions.ts).
     const plus = page.locator('#worker-assignment [data-role="guard"] button', { hasText: '+' });
-    for (let i = 0; i < 10 && (await guard.getAttribute('data-met')) !== 'true'; i++) {
+    for (let i = 0; i < 10 && !/^2 OF 2/.test((await open.textContent()) ?? ''); i++) {
       await plus.click();
     }
     await openTab(page, 'nest');
+    await open.click();
     await expect(guard).toHaveAttribute('data-met', 'true');
     await expect(guard).not.toContainText('not met');
   });

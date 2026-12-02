@@ -2824,7 +2824,7 @@ So that the diggers carry on without me once I know how it works.
 
 **Given** auto-dig bought
 **When** the game runs, in the foreground or offline
-**Then** the diggers press DIG on their own at a rate from the balance (each press worth the usual chunk), `selectNextRoom` reports it and the NEXT ROOM strip reads `NEXT ROOM · AUTO-DIG ON` with the time at the auto-dig rate, and NEST's primary action becomes `> AUTO-DIG ON` with the hint `tap to boost the dig`; a press still adds a chunk
+**Then** the diggers press DIG on their own at a rate from the balance (each press worth the usual chunk), `selectNextRoom` reports it and the NEXT ROOM strip reads `NEXT ROOM · AUTO-DIG ON` with the time at the auto-dig rate, and NEST's primary action becomes `> AUTO-DIG ON` with the hint `tap to boost the dig`; a press still adds a chunk. Amended by Story 12.8: the primary reads `> DIG` with the hint `auto-dig on · tap to boost` (the verb stays the verb); NEXT ROOM keeps `· AUTO-DIG ON`
 **And** the result is the same for any step length, and the purchase is saved (numbered migration if it adds a field)
 
 **Given** that this story adds content
@@ -4359,6 +4359,12 @@ So that the late game reads as well as the first week.
 **Given** a segment row with a single segment (a lone `WAR`)
 **When** it renders
 **Then** it renders as a heading, not as a full-width inverse bar.
+
+Amended in the build:
+- **Transcendence has no next goal**, so its panel sits under the phase line and its entropy meter. To keep the nest scene on the first screen at 320 × 568 with 200 % text, the panel is one line, `TRANSCENDENCE ▸`, and its words and legacy stats open below it. On the narrow grid the phase line's box, the phase name and NEST's entropy meter are tighter (the entropy meter is one line, with a production cut on a second).
+- **"Entropy shows once"** is NEST's meter: the strip's `ENTROPY n%` line steps aside while NEST is open.
+- **BUILD's groups** are `ROOMS & FOOD`, `WAR`, `TERRITORY`, `THE STARS`, `RESEARCH` and `CONVERSION` (`data/content/buildGroups.ts`). A stored choice wins over the suggestion opening a group.
+
 
 ### Story 12.9: One visual language
 
