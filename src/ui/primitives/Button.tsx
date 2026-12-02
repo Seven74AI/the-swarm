@@ -80,7 +80,7 @@ interface Hold {
  */
 export function Button(props: ButtonProps) {
   const { variant = 'secondary', verb, target, shortTarget, label, onPress, repeat = false, gain, disabled = false, cost, id, className, ...hooks } = props;
-  const shownTarget = useFittedTarget(target, shortTarget);
+  const shownTarget = useFittedTarget(target, shortTarget, typeof verb === 'string' ? verb : '');
   const floats = useFloats();
   const pressed = useSignal(false);
   const blink = useComputed(() => String(!pressed.value));
@@ -226,10 +226,18 @@ export function Button(props: ButtonProps) {
           </span>
           {target && ' '}
           {target && (
-            <span class="swarm-btn__target" data-target="" data-target-form={shownTarget.form} ref={shownTarget.ref}>
+            <span
+              class="swarm-btn__target"
+              data-target=""
+              data-target-form={shownTarget.form}
+              ref={shownTarget.ref}
+              aria-hidden={shownTarget.form !== 'full' ? 'true' : undefined}
+            >
               {decorate(shownTarget.text)}
             </span>
           )}
+          {/* A shortened face is drawn; the full target is read (Story 12.7). */}
+          {target && shownTarget.form !== 'full' && <span class="visually-hidden">{target}</span>}
         </span>
         {primary && !isDisabled && (
           <span key={blinkRun} class="swarm-btn__cursor" data-cursor="" data-blink={blink} aria-hidden="true">
@@ -253,7 +261,7 @@ export function Button(props: ButtonProps) {
  * measured with a hidden probe at the target's type, and `fitTarget` picks the
  * longest form that fits; again on resize and once the web font is in.
  */
-function useFittedTarget(target: string | undefined, short: string | undefined) {
+function useFittedTarget(target: string | undefined, short: string | undefined, verbText: string) {
   const ref = useRef<HTMLSpanElement>(null);
   const [text, setText] = useState(target ?? '');
   useLayoutEffect(() => {
@@ -262,34 +270,44 @@ function useFittedTarget(target: string | undefined, short: string | undefined) 
     if (!target || short === undefined || !el) return;
     const label = el.parentElement;
     const verb = label?.querySelector<HTMLElement>('.swarm-btn__verb');
-    if (!label || !verb) return;
-    const btn = label.closest<HTMLElement>('.swarm-btn');
-    if (!btn) return;
+    const btn = label?.closest<HTMLElement>('.swarm-btn');
+    if (!label || !verb || !btn) return;
+    let cancelled = false;
+    const width = (e: Element) => e.getBoundingClientRect().width;
     const measure = () => {
-      // The line's room: the button's content box, less the prefix, the cursor, the verb and the gap after it.
+      if (cancelled) return;
+      // The line's room: the button's content box, less the prefix, the cursor, the verb and the gap
+      // after it; a pixel kept back, so rounding never clips the last letter.
       const bs = getComputedStyle(btn);
-      const inner = btn.clientWidth - (parseFloat(bs.paddingLeft) || 0) - (parseFloat(bs.paddingRight) || 0);
-      const beside = [...btn.querySelectorAll<HTMLElement>('.swarm-btn__prefix, .swarm-btn__cursor')].reduce((w, e) => w + e.offsetWidth, 0);
-      const room = inner - beside - verb.offsetWidth - (parseFloat(getComputedStyle(label).columnGap) || 0);
-      if (inner < 1 || room <= 0) return;
+      const inner = width(btn) - (parseFloat(bs.paddingLeft) || 0) - (parseFloat(bs.paddingRight) || 0) - (parseFloat(bs.borderLeftWidth) || 0) - (parseFloat(bs.borderRightWidth) || 0);
+      const beside = [...btn.querySelectorAll('.swarm-btn__prefix, .swarm-btn__cursor')].reduce((w, e) => w + width(e), 0);
+      const room = inner - beside - width(verb) - (parseFloat(getComputedStyle(label).columnGap) || 0) - 1;
+      if (inner < 1) return;
       const probe = document.createElement('span');
       probe.className = 'swarm-btn__target';
       probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;overflow:visible;max-width:none;width:auto';
       label.append(probe);
       const fits = (t: string) => {
         probe.textContent = t;
-        return probe.getBoundingClientRect().width <= room + 0.5;
+        return width(probe) <= room;
       };
       setText(fitTarget(target, short, fits));
       probe.remove();
     };
     measure();
     void document.fonts?.ready.then(measure);
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        cancelled = true;
+      };
+    }
     const ro = new ResizeObserver(measure);
     ro.observe(btn);
-    return () => ro.disconnect();
-  }, [target, short]);
-  const form = !target || text === target ? 'full' : text === short ? 'short' : 'cut';
-  return { ref, text: target ? text || target : '', form };
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [target, short, verbText]);
+  const form = !target || text === target ? 'full' : text === short ? 'short' : text === '' ? 'none' : 'cut';
+  return { ref, text: target ? text : '', form };
 }

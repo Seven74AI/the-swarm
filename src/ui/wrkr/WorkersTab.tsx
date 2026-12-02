@@ -249,7 +249,8 @@ export function WorkersPrimary({ actions, now = () => Date.now() }: { actions: W
         variant="primary"
         verb="MOVE"
         target={`${formatFull(r.count)} TO ${labelOf(r.to)}`}
-        shortTarget={`${formatFull(r.count)} TO ${labelOf(r.to)}`}
+        // Short: the count and where they go, one word (`12→DIG`), so a cut never loses the destination.
+        shortTarget={`${formatFull(r.count)}→${labelOf(r.to)}`}
         label={`Move ${r.count} from ${from} to ${labelOf(r.to).toLowerCase()}`}
         onPress={() => actions.moveWorkers(r.from, r.to, r.count)}
         data-action="reallocate"

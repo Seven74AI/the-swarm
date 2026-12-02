@@ -78,8 +78,14 @@
  */
 :root[data-grid="narrow"] .shell-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   column-gap: 0.25rem;
+}
+
+/* The SAVE FAILED marker keeps a row of its own under the strip. */
+:root[data-grid="narrow"] .shell-strip .save-failed-marker {
+  flex: 1 1 100%;
 }
 
 :root[data-grid="narrow"] .shell-strip .top-bar {
@@ -90,7 +96,8 @@
 }
 
 :root[data-grid="narrow"] .shell-strip .resource-panel {
-  flex: 1 1 auto;
+  /* A zero basis: the cells take the row beside pause and never wrap under it. */
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -109,9 +116,26 @@
  * text a cell is about 4 characters wide, so the label and the rate stacked the
  * strip four rows deep (28 % of a 568 px screen).
  */
-:root[data-grid="narrow"] .shell-strip .strip-cell__label,
-:root[data-grid="narrow"] .shell-strip .strip-cell__delta {
+:root[data-grid="narrow"] .shell-strip .strip-cell__label {
   display: none;
+}
+
+/* The rate is still read (off screen); a falling value turns warn with ▼, so a loss keeps its sign. */
+:root[data-grid="narrow"] .shell-strip .strip-cell__delta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root[data-grid="narrow"] .shell-strip .strip-cell:has([data-trend="down"]) .strip-cell__value {
+  color: var(--color-warn);
+}
+
+:root[data-grid="narrow"] .shell-strip .strip-cell:has([data-trend="down"]) .strip-cell__value::after {
+  content: "▼" / "";
 }
 
 /* The condensed goal line stays one line: its meter's cells give way (Meter.tsx), never the line. */

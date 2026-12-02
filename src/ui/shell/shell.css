@@ -224,10 +224,11 @@
 }
 
 .tab-bar-measures .tab-bar-measure {
+  /* The roomy tab's type (shell.css .tab-bar-tab), its padding left out (the bar adds the tab's own). */
   display: inline-block;
-  min-height: 0;
-  padding: 0;
   white-space: nowrap;
+  font-size: var(--type-aside);
+  letter-spacing: 0.05em;
 }
 
 .segment-row {

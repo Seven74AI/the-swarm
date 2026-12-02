@@ -984,7 +984,7 @@ So that I can read everything at 200% zoom or 320 px wide.
 
 **Given** viewports of 320 px wide, 200% text, a height below 560 px and below 480 px (landscape)
 **When** each tab is checked in Playwright
-**Then** there is no horizontal scrolling and no clipped text; below 560 px NEST shows 1 event line and primary actions carry their cost line inside; below 480 px the primary zone un-pins and content scrolls
+**Then** there is no horizontal scrolling and no clipped text; below 560 px NEST shows 1 event line and primary actions carry their cost line inside; below 480 px the primary zone un-pins and content scrolls Amended by Story 12.7: in the primary zone a primary is one line on every grid (its target fits by its short name or whole words, never wrapping under the verb), and on the narrow grid an enabled primary's cost line gives way; a disabled one keeps it.
 **And** zoom is never disabled, sizes are in rem, and margins drop from 14 px to 8 px below 360 px
 
 **Covers:** UX-DR4, UX-DR5 (height rules), UX-DR6 (landscape) · NFR7
@@ -4319,6 +4319,11 @@ So that I still see what I'm playing at 200 % text.
 **Given** BUILD, WRKR, LOG and FRONT at 320×568 at 200 % text, in every phase that shows them
 **When** the screen renders
 **Then** the content area between the chrome bands is at least half the viewport height (Story 12.1's check; the audit measured 24 %).
+
+Amended in the build:
+- **Short names** are one table, `data/content/shortNames.ts`, keyed by the item's name; a test holds every buyable item's short form to 16 characters at `LV.99`. A primary tries its full target, then its short name, then whole words of it, and shows only its verb when not even the first word fits. No ellipsis, as the Epic 12 proposal (B.10) says. A shortened face is drawn and the full target is read.
+- **On the narrow grid an enabled primary's cost line gives way**: the content needs its line to reach half of 320 × 568 at 200 % text (FIGHT's `60 SOLDIERS`). It is still the button's description, and a disabled primary keeps its line, which says why.
+- **Below 28 columns each strip cell is its glyph over its value.** At 200 % text a cell is about 4 characters wide, so the label and the rate stacked the strip four rows deep (28 % of the screen). The label and the rate are still read, and a falling value turns `warn` with ▼. The resource sheet, one tap away, shows both.
 
 ### Story 12.8: The late-game screens fit too
 

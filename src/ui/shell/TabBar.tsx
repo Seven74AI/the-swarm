@@ -18,7 +18,7 @@ export function tabsFit(labelWidths: readonly number[], barWidth: number, pad = 
 }
 
 /** Measures the full labels (drawn hidden) against the bar: true while they don't fit. */
-function useCompact(bar: { current: HTMLElement | null }, enabled: boolean): boolean {
+function useCompact(bar: { current: HTMLElement | null }, enabled: boolean, shape: string): boolean {
   const [compact, setCompact] = useState(false);
   useLayoutEffect(() => {
     const el = bar.current;
@@ -27,7 +27,11 @@ function useCompact(bar: { current: HTMLElement | null }, enabled: boolean): boo
       const widths = [...el.querySelectorAll<HTMLElement>('[data-tab-measure]')].map((m) => m.getBoundingClientRect().width);
       const w = el.clientWidth;
       if (w < 1) return;
-      setCompact(!tabsFit(widths, w));
+      // A tab's own side padding, as drawn (it grows with the text): its roomy face's padding.
+      const tab = el.querySelector<HTMLElement>('[data-tab]');
+      const cs = tab ? getComputedStyle(tab) : null;
+      const pad = Math.max(TAB_PAD_PX, cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0);
+      setCompact(!tabsFit(widths, w, pad));
     };
     measure();
     void document.fonts?.ready.then(measure);
@@ -36,7 +40,8 @@ function useCompact(bar: { current: HTMLElement | null }, enabled: boolean): boo
     ro.observe(el);
     for (const m of el.querySelectorAll('[data-tab-measure]')) ro.observe(m);
     return () => ro.disconnect();
-  }, [enabled]);
+    // Again when a tab unlocks or a dot appears: the bar's size doesn't change then.
+  }, [enabled, shape]);
   return compact;
 }
 
@@ -68,9 +73,9 @@ export function TabBar({
   const dots = shell.dots.value;
   const rail = shell.columns.value;
   const bar = useRef<HTMLElement | null>(null);
-  const measured = useCompact(bar, !rail && forced === undefined);
-  const compact = !rail && (forced ?? measured);
   const shown = TABS.filter((t) => tabs.includes(t.id));
+  const measured = useCompact(bar, !rail && forced === undefined, `${shown.map((t) => t.id).join(',')}|${[...dots].join(',')}`);
+  const compact = !rail && (forced ?? measured);
   return (
     <nav
       class="tab-bar"
@@ -137,8 +142,9 @@ export function TabBar({
         // The full labels, drawn hidden at the tabs' type, so the bar knows whether they fit (Story 12.7).
         <div class="tab-bar-measures" aria-hidden="true">
           {shown.map((t) => (
-            <span key={t.id} class="tab-bar-tab tab-bar-measure" data-tab-measure="">
+            <span key={t.id} class="tab-bar-measure" data-tab-measure="">
               {t.label}
+              {dots.has(t.id) && <span class="tab-bar-dot">•</span>}
             </span>
           ))}
         </div>

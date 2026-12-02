@@ -47,15 +47,14 @@ for (const [width, height] of [[320, 568], [360, 640], [412, 915]] as const) {
       // Each tab keeps its accessible name, whatever it shows.
       for (const t of TABS) await expect(page.locator(`[data-tab="${t.id}"]`)).toHaveAccessibleName(new RegExp(`^${t.railLabel}`));
       // No label is cut: a tab's visible text is its label in full, its 4-letter form, or nothing beside its glyph.
-      const compact = (await page.locator('[data-tab-bar]').getAttribute('data-compact')) === 'true';
-      if (rootPx === 32) expect(compact, 'at 200 % text the labels give way to glyphs').toBe(true);
-      if (width === 412 && rootPx === 16) expect(compact, 'roomy: the labels stay').toBe(false);
+      // At 100 % text the five labels fit from 320 px; at 200 % they give way to glyphs.
+      const compact = rootPx === 32;
+      await expect(page.locator('[data-tab-bar]')).toHaveAttribute('data-compact', String(compact));
       const cut = await tabs.evaluateAll((els) => els.filter((e) => [...e.querySelectorAll<HTMLElement>('span')].filter((c) => !c.closest('.visually-hidden') && c.getAttribute('aria-hidden') !== 'true' || c.classList.contains('tab-bar-short')).some((c) => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5)).map((e) => (e as HTMLElement).dataset.tab));
       expect(cut).toEqual([]);
-      if (compact) {
-        await expect(page.locator('[data-tab][aria-selected="true"] .tab-bar-short')).toHaveText(/^[A-Z]{3,4}$/);
-        await expect(page.locator('[data-tab][aria-selected="false"] .tab-bar-short')).toHaveCount(0);
-      }
+      // Only the active tab shows its 4-letter form, and only in the glyph bar.
+      await expect(page.locator('[data-tab][aria-selected="true"] .tab-bar-short')).toHaveCount(compact ? 1 : 0);
+      await expect(page.locator('[data-tab][aria-selected="false"] .tab-bar-short')).toHaveCount(0);
     });
   }
 }
@@ -115,7 +114,7 @@ for (const [phase, tab, segment] of [['combat', 'log'], ['combat', 'wrkr'], ['ex
       // The scroll area's own room at its bottom: only the tab bar's height, no primary zone.
       return parseFloat(getComputedStyle(scroll).paddingBottom) - bar.height;
     });
-    expect(gap, 'the bottom padding follows').toBeLessThan(32);
+    expect(gap, 'the bottom padding follows: the tab bar only').toBeLessThan(2);
   });
 }
 
@@ -188,3 +187,29 @@ for (const phase of ['colony', 'combat', 'expansion', 'space', 'transcendence'] 
     }
   });
 }
+
+test('a long target at 320 px, 200 % text shows its short form or whole words of it, never a cut word or an ellipsis, and its full name is read (Story 12.7)', async ({ page }) => {
+  // Space's BUILD suggests VOID CRYSTAL SYNTHESIS: too long for the line.
+  await open(page, 'space', 320, 568, 32);
+  await openTab(page, 'build');
+  const btn = page.locator('[data-primary-for="build"] .swarm-btn[data-kind="primary"]');
+  const target = btn.locator('[data-target]');
+  await expect(target).not.toHaveAttribute('data-target-form', 'full');
+  const shown = ((await target.textContent()) ?? '').trim();
+  expect(shown).not.toContain('…');
+  for (const word of shown.split(' ').filter(Boolean)) expect(['VOID', 'SYNTHESIS', 'CRYSTAL']).toContain(word);
+  await expect(btn).toHaveAccessibleName(/VOID CRYSTAL SYNTHESIS/);
+});
+
+test('a tab unlocking while the game runs keeps the bar one row on screen (Story 12.7)', async ({ page }) => {
+  // 412 px at 150 % text: four labels fit, five may not; FRONT arrives with Combat.
+  await open(page, 'colony', 412, 915, 24);
+  await expect(page.locator('[data-tab]')).toHaveCount(4);
+  await page.evaluate(() => (window as unknown as { __swarm: { cheats: { setPhase(p: string): void } } }).__swarm.cheats.setPhase('combat'));
+  await expect(page.locator('[data-tab="front"]')).toBeVisible();
+  const boxes = await page.locator('[data-tab-bar] [data-tab]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, right: r.right })));
+  for (const b of boxes) {
+    expect(Math.abs(b.top - boxes[0].top)).toBeLessThan(1);
+    expect(b.right).toBeLessThanOrEqual(412.5);
+  }
+});

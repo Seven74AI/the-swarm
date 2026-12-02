@@ -35,13 +35,20 @@ describe('fitTarget', () => {
     expect(fitTarget('FUNGUS GARDEN LV.3', 'FUNGUS LV.3', room(12))).toBe('FUNGUS LV.3');
   });
 
-  it('then drops whole words from the end, never cutting inside one', () => {
+  it('then drops whole words from the end, with no ellipsis, never cutting inside one', () => {
     const out = fitTarget('VOID CRYSTAL SYNTHESIS', 'VOID SYNTHESIS', room(6));
-    expect(out).toBe('VOID…');
-    for (const word of out.replace('…', '').split(' ')) expect('VOID SYNTHESIS'.split(' ')).toContain(word);
+    expect(out).toBe('VOID');
+    expect(out).not.toContain('…');
   });
 
-  it('keeps at least the first word when nothing fits', () => {
-    expect(fitTarget('ACCELERATED HATCHING', 'HATCHING', room(2))).toBe('HATCHING');
+  it('shows no target at all when not even its first word fits (the verb alone, never a cut word)', () => {
+    expect(fitTarget('ACCELERATED HATCHING', 'HATCHING', room(2))).toBe('');
+  });
+
+  it('whatever it returns fits, or is empty', () => {
+    for (const n of [0, 3, 5, 8, 12, 20, 40]) {
+      const out = fitTarget('ANTIMATTER CONTAINMENT', 'CONTAINMENT', room(n));
+      expect(out === '' || out.length <= n, `${n}: ${out}`).toBe(true);
+    }
   });
 });

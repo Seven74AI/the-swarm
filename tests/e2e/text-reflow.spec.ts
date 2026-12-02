@@ -131,8 +131,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
       if (r.right > vw + 1 || r.left < -1) problems.push(`off screen (${Math.round(r.left)}..${Math.round(r.right)} of ${vw}): ${name(el)}`);
       const cs = getComputedStyle(el);
       // DESIGN.md: on the full and medium grid a primary label truncates its target, never its verb.
-      // Story 12.7: in the primary zone on any grid, a one-line primary fits its target by whole words.
-      const designedTruncation = el.matches('.swarm-btn__target') && (document.documentElement.dataset.grid !== 'narrow' || el.closest('.shell-primary') !== null);
+      const designedTruncation = el.matches('.swarm-btn__target') && document.documentElement.dataset.grid !== 'narrow';
       if (cs.overflowX !== 'visible' && !designedTruncation && el.scrollWidth > el.clientWidth + 1) {
         problems.push(`cut off sideways (${el.scrollWidth} > ${el.clientWidth}): ${name(el)}`);
       }
