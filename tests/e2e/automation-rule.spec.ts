@@ -60,6 +60,7 @@ interface RowFacts {
   lineHeight: number;
   autoTopGap: number;
   autoAfterSentence: boolean;
+  overflowPx: number;
   text: string;
 }
 
@@ -110,7 +111,8 @@ const measureRow = (row: Element): RowFacts => {
     brokenWords,
     lineHeight: row.querySelector('.automation-row__line')!.getBoundingClientRect().height,
     autoTopGap: Math.abs(ar.top - rr.top),
-    autoAfterSentence: ar.left >= textRight - 0.5,
+    autoAfterSentence: ar.left >= textRight - 0.5 && ar.left >= rr.right - 0.5,
+    overflowPx: (rule as HTMLElement).scrollWidth - (rule as HTMLElement).clientWidth,
     text: (rule as HTMLElement).innerText,
   };
 };
@@ -132,7 +134,8 @@ for (const place of PLACES) {
         expect(f.text, verb).toContain(`KEEP ${MAX} `);
         expect(f.sentenceLines, `${verb}: the sentence is one line`).toBe(1);
         expect(f.lineHeight, `${verb}: the row is one 44 px line`).toBeLessThanOrEqual(44.5);
-        expect(f.statusLines, `${verb}: the status line is under it`).toBeGreaterThanOrEqual(1);
+        expect(f.statusLines, `${verb}: one status line under it`).toBe(1);
+        expect(f.overflowPx, `${verb}: the words stay inside the button`).toBeLessThanOrEqual(1);
       }
     });
   }
@@ -143,6 +146,7 @@ for (const place of PLACES) {
       for (const verb of place.verbs) {
         const f = await facts(page, verb);
         expect(f.brokenWords, `${verb}: no word split across lines`).toEqual([]);
+        expect(f.overflowPx, `${verb}: no word runs out of the button`).toBeLessThanOrEqual(1);
         expect(f.autoTopGap, `${verb}: [AUTO] on the sentence's first line`).toBeLessThan(2);
         expect(f.autoAfterSentence, `${verb}: [AUTO] after the sentence, never between its words`).toBe(true);
         if (rootPx === 16) expect(f.sentenceLines + f.statusLines, `${verb}: at most 3 lines with the status line`).toBeLessThanOrEqual(3);
@@ -158,7 +162,18 @@ test('Phase 1 at 360 px (#493): the brood automation row is one 44 px line plus 
   const f = await facts(page, 'lay');
   expect(f.text).toMatch(/^KEEP 20 IN THE BROOD\s*▸$/);
   expect(f.lineHeight).toBeLessThanOrEqual(44.5);
-  expect(f.statusLines).toBeGreaterThanOrEqual(1);
+  expect(f.statusLines).toBe(1);
+});
+
+test('on the brood line the rule sits on its own line under BROOD n EGGS · n LARVAE (Story 12.5)', async ({ page }) => {
+  await open(page, 'colony', 360, 16);
+  await openTab(page, 'nest');
+  const counts = (await page.locator('[data-brood-feed] [data-brood-counts]').boundingBox())!;
+  const row = (await page.locator('[data-brood-feed] [data-automation="lay"]').boundingBox())!;
+  expect(row.y).toBeGreaterThanOrEqual(counts.y + counts.height - 1);
+  // Its own line: it takes the line's width, not a share of the counts' line.
+  const line = (await page.locator('[data-brood-feed]').boundingBox())!;
+  expect(row.width).toBeGreaterThanOrEqual(line.width - 1);
 });
 
 test('the sentence opens the rule sheet: a step applies at once, [AUTO] toggles, DONE gives focus back (Story 12.5)', async ({ page }) => {

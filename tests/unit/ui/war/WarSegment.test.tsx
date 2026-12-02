@@ -1,4 +1,3 @@
-import { createSheetController } from '../../../../src/ui/shell/SheetController';
 import { combatBalance } from '../../../../src/data/balance/combat';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/preact';
@@ -17,6 +16,7 @@ import { visibleText } from '../../helpers/a11y';
 import { ENEMIES, TRAITS, enemyCardTitle } from '../../../../src/data/content/enemies';
 import { marksOf } from '../../../../src/systems/Counters';
 import { UI_REASONS } from '../../../../src/data/content/refusals';
+import { createSheetController } from '../../../../src/ui/shell/SheetController';
 
 /**
  * Story 1.25 (UX-DR10, UX-DR26): FRONT → WAR. Soldiers and training,

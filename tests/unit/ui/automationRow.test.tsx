@@ -138,13 +138,54 @@ describe('the automation target row', () => {
   it('the rule sheet takes focus to its header, and DONE returns it to the sentence', () => {
     seed({ automation: { performed: { train: N } } });
     const c = mount();
-    sentence(c).focus();
+    // No focus before the tap: a tap doesn't focus a button on iOS, focus must still come back.
+    (document.activeElement as HTMLElement | null)?.blur();
     act(() => sentence(c).click());
     const header = ruleSheet()!.querySelector('[data-sheet-header]')!;
     expect(document.activeElement).toBe(header);
     act(() => (ruleSheet()!.querySelector('[data-sheet-close]') as HTMLButtonElement).click());
     expect(ruleSheet()).toBeNull();
     expect(document.activeElement).toBe(sentence(c));
+  });
+
+  it('[AUTO] is described by its rule, so two rows never read as two bare AUTO buttons', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    const toggle = c.querySelector('[data-automation="train"] [data-action="toggle-automation"]')!;
+    const ids = (toggle.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    expect(ids.map((id) => document.getElementById(id)).some((el) => el === sentence(c))).toBe(true);
+  });
+
+  it('taps while another sheet holds the screen queue one rule sheet, not one per tap', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => void sheets.open({ priority: 'decision', dismissible: false, render: () => <div data-test-decision="" /> }));
+    act(() => {
+      sentence(c).click();
+      sentence(c).click();
+      sentence(c).click();
+    });
+    expect(sheets.state.value.queue.length).toBe(1);
+  });
+
+  it('the rule sheet replaces an open peek and never stacks on it', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => void sheets.open({ priority: 'peek', render: () => <div data-test-peek="" /> }));
+    act(() => sentence(c).click());
+    expect(document.querySelectorAll('[data-sheet], [data-test-peek]').length).toBe(1);
+    expect(ruleSheet()).not.toBeNull();
+  });
+
+  it('the rule sheet closes when its row goes away', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => sentence(c).click());
+    expect(ruleSheet()).not.toBeNull();
+    // The verb can no longer be automated (an earlier phase, nothing performed): the row is gone.
+    act(() => seed({ phase: Phase.COLONY }));
+    expect(c.querySelector('[data-automation="train"]')).toBeNull();
+    expect(ruleSheet()).toBeNull();
   });
 
   it('shows holding at N once the target is met', () => {

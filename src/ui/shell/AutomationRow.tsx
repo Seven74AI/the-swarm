@@ -12,7 +12,8 @@ import { automationBalance } from '../../data/balance/automation';
 import { formatFull } from '../../utils/format';
 import { Stepper } from '../primitives/Stepper';
 import { Sep } from '../primitives/Deco';
-import { PeekSheet } from './Sheet';
+import { PeekSheet, SheetContext } from './Sheet';
+import { useContext, useEffect, useId } from 'preact/hooks';
 import type { SheetController } from './SheetController';
 import './AutomationRow.css';
 
@@ -52,13 +53,14 @@ function Status({ verb }: { verb: AutomationVerb }) {
 }
 
 /** `[AUTO]`, inverse when on; one tap turns the rule on or off. */
-function AutoToggle({ verb, actions }: { verb: AutomationVerb; actions: AutomationRowActions }) {
+function AutoToggle({ verb, actions, describedBy }: { verb: AutomationVerb; actions: AutomationRowActions; describedBy?: string }) {
   const on = selectAutomationOn(verb).value;
   return (
     <button
       type="button"
       class="automation-row__auto"
       aria-pressed={on ? 'true' : 'false'}
+      aria-describedby={describedBy}
       data-action="toggle-automation"
       onClick={() => actions.setAutomation(verb, !selectAutomationOn(verb).peek())}
     >
@@ -79,11 +81,18 @@ const ruleText = (verb: AutomationVerb, target: number): string => `KEEP ${forma
  * Hooks: `[data-automation-sheet=<verb>]`, `[data-automation-target]`, `[data-step]`.
  */
 function RuleSheet({ verb, actions }: { verb: AutomationVerb; actions: AutomationRowActions }) {
+  const { close } = useContext(SheetContext);
   const def = automationVerb(verb);
   const target = selectAutomationTarget(verb).value;
+  const shown = selectAutomationShown(verb).value;
+  // Its row went away (the verb can't be automated any more): nothing left to edit.
+  useEffect(() => {
+    if (!shown) close();
+  }, [shown, close]);
+  const headerId = useId();
   const things = (n: number) => `${n === 1 ? 'one' : n} ${n === 1 ? def.one : def.many}`;
   return (
-    <PeekSheet header={ruleText(verb, target)} closeLabel="DONE" focus data-automation-sheet={verb}>
+    <PeekSheet header={<span id={headerId}>{ruleText(verb, target)}</span>} closeLabel="DONE" focus data-automation-sheet={verb}>
       <div class="automation-sheet__line">
         <Stepper
           value={target}
@@ -95,16 +104,31 @@ function RuleSheet({ verb, actions }: { verb: AutomationVerb; actions: Automatio
           removeDisabled="at none"
           data-automation-target=""
         />
-        <AutoToggle verb={verb} actions={actions} />
+        <AutoToggle verb={verb} actions={actions} describedBy={headerId} />
       </div>
       <Status verb={verb} />
     </PeekSheet>
   );
 }
 
-/** Open a verb's rule sheet; returns its sheet id. */
+/** Each controller's rule sheets, open or waiting, by verb: one per verb, however many taps. */
+const ruleSheets = new WeakMap<SheetController, Map<AutomationVerb, number>>();
+
+/** Open a verb's rule sheet, unless it is already open or waiting; returns its sheet id. */
 export function openRuleSheet(sheets: SheetController, verb: AutomationVerb, actions: AutomationRowActions): number {
-  return sheets.open({ priority: 'peek', render: () => <RuleSheet verb={verb} actions={actions} /> });
+  let byVerb = ruleSheets.get(sheets);
+  if (!byVerb) ruleSheets.set(sheets, (byVerb = new Map()));
+  const known = byVerb.get(verb);
+  if (known !== undefined) return known;
+  const id = sheets.open({
+    priority: 'peek',
+    render: () => <RuleSheet verb={verb} actions={actions} />,
+    onClose: () => {
+      if (byVerb.get(verb) === id) byVerb.delete(verb);
+    },
+  });
+  byVerb.set(verb, id);
+  return id;
 }
 
 /**
@@ -137,6 +161,7 @@ export function AutomationRow({
   sheets: SheetController;
   compact?: boolean;
 }) {
+  const ruleId = useId();
   if (!selectAutomationShown(verb).value) return null;
   const target = selectAutomationTarget(verb).value;
   const on = selectAutomationOn(verb).value;
@@ -145,15 +170,19 @@ export function AutomationRow({
       <div class="automation-row__line">
         <button
           type="button"
+          id={ruleId}
           class="automation-row__rule"
           aria-haspopup="dialog"
           data-action="edit-automation"
-          onClick={() => openRuleSheet(sheets, verb, actions)}
+          onClick={(e) => {
+            // The sheet gives focus back to its trigger: a tap doesn't focus a button everywhere (iOS).
+            e.currentTarget.focus({ preventScroll: true });
+            openRuleSheet(sheets, verb, actions);
+          }}
         >
-          <span class="automation-row__room" aria-hidden="true" />
           {ruleText(verb, target)} <span aria-hidden="true">▸</span>
         </button>
-        <AutoToggle verb={verb} actions={actions} />
+        <AutoToggle verb={verb} actions={actions} describedBy={ruleId} />
       </div>
       <Status verb={verb} />
     </div>

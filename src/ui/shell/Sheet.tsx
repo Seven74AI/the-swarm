@@ -22,7 +22,9 @@ import './Sheet.css';
  *
  * Peek: no scrim, a header naming the target, sized to its content up to half the
  * screen and sitting above the primary zone and tab bar (Story 12.4); its footer holds
- * its own choices and `[ CLOSE ]`. The close shortcut closes it. It doesn't take focus.
+ * its own choices and `[ CLOSE ]`. The close shortcut closes it. It doesn't take focus,
+ * unless it opts in with `focus` (Story 12.5's rule sheet): then to its header on open,
+ * back to its trigger on close.
  */
 
 /** A downward drag of at least this many px closes a dismissible modal sheet. */
@@ -234,11 +236,11 @@ export function PeekSheet({ header, children, action, closeLabel, focus = false,
   useLayoutEffect(() => {
     if (!focus) return;
     const el = panel.current;
-    head.current?.focus();
+    head.current?.focus({ preventScroll: true });
     return () => {
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected || (el?.contains(active) ?? false);
-      if (lost && trigger?.isConnected) trigger.focus();
+      if (lost && trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [focus, trigger]);
   return (

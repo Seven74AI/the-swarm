@@ -1,4 +1,3 @@
-import { createSheetController } from '../../../src/ui/shell/SheetController';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/preact';
 import { gameState } from '../../../src/state/gameSignal';
@@ -8,6 +7,7 @@ import { testActions } from '../helpers/actions';
 import { makeState, type StateOverrides } from '../helpers/makeState';
 import { visibleText } from '../helpers/a11y';
 import { recruitmentBalance } from '../../../src/data/balance/recruitment';
+import { createSheetController } from '../../../src/ui/shell/SheetController';
 
 /**
  * Story 4.10: recruitment is a verb the player does by hand (FRONT → MAP),

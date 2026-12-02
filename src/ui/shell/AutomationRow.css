@@ -1,24 +1,27 @@
 /* Automation target row (Story 4.10, UX-DR16; Story 12.5, UX-DR56). DESIGN.md → Automation target row; colours only from the phase aliases. */
 .automation-row {
-  --auto-w: max(44px, calc(6ch + 0.5rem + 2px));
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   margin: 0.5rem 0;
-  font-size: var(--type-body);
-  line-height: 1.4;
+  /* `aside`, as secondary actions: the sentence and [AUTO] share 320 px at 200 % text. */
+  font-size: var(--type-aside);
+  line-height: 1.3;
 }
 /*
- * The sentence takes the row; [AUTO] sits at the end of its first line. A float as
- * wide as [AUTO] (and as tall as its 44 px) opens the room for it, so only that line
- * gives way, the sentence wraps at spaces only, and [AUTO] never sits between its words.
+ * The sentence, then [AUTO] at the end of its first line, side by side and never
+ * overlapping: the sentence wraps at spaces only in its own column, so [AUTO]
+ * never sits between its words. Gaps and padding in px, so 200 % text keeps
+ * the room for the words.
  */
-.automation-row__line { position: relative; min-height: 44px; }
+.automation-row__line { display: flex; align-items: flex-start; gap: 6px; }
 .automation-row__rule {
-  display: block;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
-  padding: max(0px, calc((44px - 1lh) / 2 - 1px)) 0.5rem;
+  padding: 2px 6px;
   font: inherit;
   color: var(--color-accent);
   text-align: left;
@@ -31,23 +34,14 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.automation-row__room {
-  float: right;
-  width: calc(var(--auto-w) - 0.5rem);
-  /* One line: the sentence's first line, centred on [AUTO]'s 44 px. */
-  height: 1lh;
-}
 .automation-row__auto {
-  position: absolute;
-  top: 0;
-  right: 0;
-  box-sizing: border-box;
-  width: var(--auto-w);
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 0.25rem;
+  padding: 0 4px;
   font: inherit;
   color: var(--color-accent);
-  background: var(--color-bg, transparent);
+  background: transparent;
   border: 1px solid var(--color-edge);
   border-radius: 0;
   touch-action: manipulation;
@@ -67,4 +61,4 @@
 /* The rule sheet (Story 12.5): the stepper and [AUTO], wrapping on a narrow screen. */
 .automation-sheet__line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
 .automation-sheet__line .stepper { max-width: 100%; }
-.automation-sheet__line .automation-row__auto { position: static; width: auto; min-width: 44px; padding: 0 0.5rem; }
+.automation-sheet__line .automation-row__auto { padding: 0 0.5rem; }

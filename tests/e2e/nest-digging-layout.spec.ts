@@ -61,7 +61,7 @@ for (const size of [
       expect(log.y + log.height).toBeLessThanOrEqual(zone.y + 1);
     });
 
-    test('the goal block takes at most 4 lines, and the brood line one', async ({ page }) => {
+    test('the goal block takes at most 4 lines, and the brood line is its counts then the laying rule (Story 12.5)', async ({ page }) => {
       const lines = (sel: string) =>
         page.locator(sel).first().evaluate((el) => {
           // Distinct line tops of the text inside (each text node's client rects).
@@ -76,10 +76,11 @@ for (const size of [
           return tops.size;
         });
       expect(await lines('[data-tab-panel="nest"] [data-goal-meter="full"]')).toBeLessThanOrEqual(4);
-      const brood = (await page.locator('[data-brood-feed]').boundingBox())!;
-      const control = (await page.locator('[data-brood-feed] button').first().boundingBox())!;
-      // One row: the line is no taller than its tallest control plus a little.
-      expect(brood.height).toBeLessThan(control.height * 1.6);
+      // Story 12.5 amends Story 9.7's one line: the counts, then the laying rule on its own line under them.
+      const counts = (await page.locator('[data-brood-feed] [data-brood-counts]').boundingBox())!;
+      const rule = (await page.locator('[data-brood-feed] [data-automation="lay"] button[data-action="edit-automation"]').boundingBox())!;
+      expect(rule.y, 'the rule sits under the counts').toBeGreaterThanOrEqual(counts.y + counts.height - 1);
+      expect(rule.height, 'the rule is one 44 px line').toBeLessThanOrEqual(44.5);
       // And it fits the screen: nothing in it is cut off at either side.
       const fits = await page.locator('[data-brood-feed]').evaluate((el) => {
         const r = el.getBoundingClientRect();

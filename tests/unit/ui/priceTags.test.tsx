@@ -1,4 +1,3 @@
-import { createSheetController } from '../../../src/ui/shell/SheetController';
 /**
  * Story 11.4 (#437): the controls that change who eats show the food it
  * costs. A role's `[+]` moves a free worker, so its tag is the net food
@@ -20,6 +19,7 @@ import { formatSheetRate } from '../../../src/utils/format';
 import { PRICE_TAG_COPY } from '../../../src/data/content/verdicts';
 import { testActions } from '../helpers/actions';
 import { makeState } from '../helpers/makeState';
+import { createSheetController } from '../../../src/ui/shell/SheetController';
 
 afterEach(() => {
   cleanup();
