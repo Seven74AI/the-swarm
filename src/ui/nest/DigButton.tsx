@@ -13,8 +13,8 @@ export interface DigButtonProps {
  * Each press digs a chunk of the current room through the action; hold
  * repeats at the hold-repeat rate, like every primary action. Space presses it
  * through the primary-action shortcut (Story 1.30). Once auto-dig is bought
- * (Story 9.5) it reads `> AUTO-DIG ON` with the hint `tap to boost the dig`,
- * and a press still adds a chunk. Before that its hint line (Story 9.7) says
+ * (Story 9.5) it still reads `> DIG`, with the hint `auto-dig on · tap to boost`
+ * (Story 12.8: the verb stays the verb), and a press still adds a chunk. Before that its hint line (Story 9.7) says
  * what a press digs: `chunk +12 · 1 stone / 17 digs`, plus the FEED tip while
  * a room is free (`selectDigHint`).
  *
@@ -28,11 +28,11 @@ export function DigButton({ dig }: DigButtonProps) {
   const auto = selectAutoDigOn.value;
   const hint = selectDigHint.value;
   const step = rhythm.value;
-  const text = auto ? 'tap to boost the dig' : hint;
+  const text = auto ? 'auto-dig on · tap to boost' : hint;
   return (
     <Button
       variant="primary"
-      verb={auto ? 'AUTO-DIG ON' : 'DIG'}
+      verb="DIG"
       cost={
         step > 0 ? (
           <>

@@ -31,6 +31,8 @@ export async function openTab(page: Page, tab: TabId, segment?: SegmentId): Prom
   if (segment) {
     const seg = page.locator(`[data-segment="${segment}"]`);
     await expect(seg).toBeVisible({ timeout: 10_000 });
+    // A lone segment is a heading, already open (Story 12.8): nothing to press.
+    if (await seg.evaluate((el) => el.closest('h2[data-segment-row]') !== null)) return;
     await press(page, seg);
   }
 }

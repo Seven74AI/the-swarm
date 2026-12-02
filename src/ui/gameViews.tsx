@@ -6,7 +6,7 @@ import type { SegmentId } from '../data/content/tabs';
 import type { GameState } from '../state/GameState';
 import type { Chronicle } from '../state/chronicle';
 import { selectPhase } from '../state/selectors';
-import type { Phase } from '../phases/phases';
+import { Phase } from '../phases/phases';
 import type { LayMode } from '../platform/settings';
 import type { ShellViews } from './shell/Shell';
 import type { SheetController } from './shell/SheetController';
@@ -48,6 +48,49 @@ import { LogSettingsEntry } from './log/LogSettingsEntry';
 import { LegacySection } from './log/LegacySection';
 import { PrestigeCard, PrestigeTree } from './log/Prestige';
 import type { LineJump } from './log/jump';
+import { BuildGroup, type BuildGroupsState } from './build/BuildGroup';
+import { BUILDING_GROUP, type BuildGroupId } from '../data/content/buildGroups';
+
+/**
+ * BUILD's buildings and dig cards. Before Space, one list in the catalog's order, as it always was;
+ * in Space and Transcendence, grouped by what each is for (Story 12.8).
+ */
+function BuildingList({ d }: { d: GameViewDeps }) {
+  const phase = selectPhase.value;
+  const buy = (id: Parameters<GameViewDeps['actions']['buyBuilding']>[0]) => d.actions.buyBuilding(id);
+  const order = (o: Parameters<GameViewDeps['actions']['setStarveOrder']>[0]) => d.actions.setStarveOrder(o);
+  const digCards = (
+    <>
+      <AutoDigCard buy={() => d.actions.buyAutoDig()} />
+      <MandiblesCard buy={() => d.actions.buyMandibles()} />
+      <ReinforceCard buy={() => d.actions.reinforceRooms()} />
+    </>
+  );
+  if (phase !== Phase.SPACE && phase !== Phase.TRANSCENDENCE) {
+    return (
+      <>
+        <BuildingCards buy={buy} setStarveOrder={order} />
+        {digCards}
+      </>
+    );
+  }
+  return (
+    <>
+      <BuildGroup id="rooms" state={d.buildGroups}>
+        <BuildingCards only={groupBuildings('rooms')} buy={buy} setStarveOrder={order} />
+        {digCards}
+      </BuildGroup>
+      {(['war', 'reach', 'stars'] as const).map((g) => (
+        <BuildGroup key={g} id={g} state={d.buildGroups}>
+          <BuildingCards only={groupBuildings(g)} buy={buy} setStarveOrder={order} />
+        </BuildGroup>
+      ))}
+    </>
+  );
+}
+
+/** The buildings of one of BUILD's late groups (Story 12.8). */
+const groupBuildings = (g: BuildGroupId): string[] => Object.entries(BUILDING_GROUP).filter(([, id]) => id === g).map(([b]) => b);
 
 /** What the game's views need; main builds every one of them once (Story 1.36). */
 export interface GameViewDeps {
@@ -57,6 +100,8 @@ export interface GameViewDeps {
   actions: Actions;
   /** Confirm style and hold duration for irreversible actions (platform settings, Story 1.13). */
   confirmSettings: ReadonlySignal<ConfirmSettings>;
+  /** BUILD's late groups' open state, kept in the settings store (Story 12.8). */
+  buildGroups: BuildGroupsState;
   /** The resource strip's sampled feed and the sheet controller its resource sheet opens in (Story 1.16). */
   feed: ResourceFeed;
   sheets: SheetController;
@@ -79,11 +124,11 @@ export interface GameViewDeps {
 }
 
 /** `#phase-indicator` keeps PhaseIndicator's per-phase class (`phase-colony` …), which main.css styles. */
-function PhaseIndicator() {
+function PhaseIndicator({ sheets }: { sheets: SheetController }) {
   const cls = phaseClass(selectPhase.value as Phase);
   return (
     <Panel id="phase_indicator" domId="phase-indicator" class={cls ? `phase-indicator ${cls}` : 'phase-indicator'}>
-      <PhaseLine />
+      <PhaseLine sheets={sheets} />
     </Panel>
   );
 }
@@ -134,8 +179,12 @@ export function gameViews(d: GameViewDeps): ShellViews {
       // NEST (Story 1.22): phase line and goal meter, the scene, the event lines, the Click Power and egg-chamber cards.
       nest: (
         <>
-          <PhaseIndicator />
+          <PhaseIndicator sheets={d.sheets} />
           <EntropyMeter where="nest" />
+          {/* Story 12.8: the endgame under the phase line, not at the bottom of the page. */}
+          <Panel id="transcendence_panel" domId="transcendence-panel" class="panel transcendence-panel">
+            <Transcendence />
+          </Panel>
           <div data-nest-host="scene">
             <NestSceneArea lay={d.actions.layEgg} feed={d.actions.feed} automation={d.actions} roomJobs={d.actions} chase={d.actions.chaseIntruder} sheets={d.sheets} overlays={d.overlays} />
           </div>
@@ -148,9 +197,6 @@ export function gameViews(d: GameViewDeps): ShellViews {
             {/* The egg-chamber upgrades (Story 4.6): Phase 1 choices beside Click Power. */}
             <NestUpgradeCards buy={(id) => d.actions.buyUpgrade(id)} />
           </div>
-          <Panel id="transcendence_panel" domId="transcendence-panel" class="panel transcendence-panel">
-            <Transcendence />
-          </Panel>
         </>
       ),
       // WRKR (Story 1.23): upkeep and role rows, the food stock, automation.
@@ -185,17 +231,16 @@ export function gameViews(d: GameViewDeps): ShellViews {
             />
           </Panel>
           <Panel id="building_panel" tag="section" domId="building-panel" class="build-section building-panel">
-            <BuildingCards buy={(id) => d.actions.buyBuilding(id)} setStarveOrder={(o) => d.actions.setStarveOrder(o)} />
-            <AutoDigCard buy={() => d.actions.buyAutoDig()} />
-            <MandiblesCard buy={() => d.actions.buyMandibles()} />
-            <ReinforceCard buy={() => d.actions.reinforceRooms()} />
+            <BuildingList d={d} />
           </Panel>
           <Panel id="research_panel" tag="section" domId="research-panel" class="build-section research-panel">
-            <ResearchCards
-              start={(id) => d.actions.startResearch(id)}
-              cancel={(id) => d.actions.cancelResearch(id)}
-              confirmSettings={d.confirmSettings}
-            />
+            <BuildGroup id="research" state={d.buildGroups}>
+              <ResearchCards
+                start={(id) => d.actions.startResearch(id)}
+                cancel={(id) => d.actions.cancelResearch(id)}
+                confirmSettings={d.confirmSettings}
+              />
+            </BuildGroup>
           </Panel>
           <Panel
             id="resource_converter_panel"
@@ -203,9 +248,11 @@ export function gameViews(d: GameViewDeps): ShellViews {
             domId="resource-converter-panel"
             class="build-section resource-converter-panel"
           >
-            <ParticleLabCard build={() => d.actions.buildParticleLab()} />
-            <ConverterCard convert={() => d.actions.runConversions()} />
-            <DampenerCard build={() => d.actions.buildDampener()} />
+            <BuildGroup id="conversion" state={d.buildGroups}>
+              <ParticleLabCard build={() => d.actions.buildParticleLab()} />
+              <ConverterCard convert={() => d.actions.runConversions()} />
+              <DampenerCard build={() => d.actions.buildDampener()} />
+            </BuildGroup>
           </Panel>
         </>
       ),

@@ -49,7 +49,9 @@ test.describe('CONTINUE', () => {
     await gameTimePasses(page, 500);
     expect(await phaseOf(page)).toBe('egg_laying');
     await expect(page.locator('#click-egg')).toBeHidden();
-    await expect(page.locator('[data-goal-meter="full"] [data-goal-next]')).toHaveText(/^GOAL MET/);
+    // Story 12.8: the meter is latched (accent) and counts every condition met.
+    await expect(page.locator('[data-goal-meter="full"]')).toHaveAttribute('data-goal-met', '');
+    await expect(page.locator('[data-goal-meter="full"] [data-goal-open]')).toHaveText(/^(\d+) OF \1 MET/);
 
     await tapContinue(page);
     expect(await phaseOf(page)).toBe('colony');
@@ -67,13 +69,18 @@ test.describe('CONTINUE', () => {
   test('a latched goal that dipped still reads GOAL MET, explains the dip, survives a reload and commits', async ({ page }) => {
     await seed(page, 15, DIPPED_COLONY);
     const meter = page.locator('#phase-indicator [data-goal-meter="full"]');
-    const row = meter.locator('[data-condition="workers"]');
+    // Story 12.8: the rows are in the goal peek, opened from the meter's `n OF m MET ▸`.
+    const row = page.locator('[data-goal-peek] [data-condition="workers"]');
     const check = async () => {
-      await expect(meter.locator('[data-goal-next]')).toHaveText(/^GOAL MET/);
+      await expect(meter).toHaveAttribute('data-goal-met', '');
+      await expect(meter.locator('[data-goal-open]')).toHaveText(/^(\d+) OF \1 MET/);
+      await meter.locator('[data-goal-open]').click();
+      await expect(page.locator('[data-goal-peek] [data-goal-next]')).toHaveText(/^GOAL MET/);
       await expect(row).toHaveAttribute('data-dipped', 'true');
       await expect(row).toHaveAttribute('data-met', 'true');
       await expect(row).toContainText(/now, reached 999 at /);
       await expect(page.locator('[data-action="continue"]')).toBeVisible();
+      await page.locator('[data-goal-peek] [data-sheet-close]').click();
     };
     await check();
 

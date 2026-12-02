@@ -132,6 +132,19 @@ describe('Shell (Story 1.15)', () => {
     expect(segPanel('stars').hidden).toBe(false);
   });
 
+  it('a lone segment (Combat: WAR) is a heading, not a one-tab bar, and its panel is a region it names (Story 12.8)', () => {
+    const { tab, view } = setup(Phase.COMBAT);
+    fireEvent.click(tab('front')!);
+    const row = view.container.querySelector('[data-segment-row]')!;
+    expect(row.tagName).toBe('H2');
+    expect(row.getAttribute('role')).toBeNull();
+    expect(view.container.querySelector('[role="tablist"][data-segment-row]')).toBeNull();
+    expect(row.textContent).toBe('WAR');
+    const panel = view.container.querySelector<HTMLElement>('[data-segment-panel="war"]')!;
+    expect(panel.getAttribute('role')).toBe('region');
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)!.textContent).toBe('WAR');
+  });
+
   it('every tab in the registry has a panel container', () => {
     const { panel } = setup();
     for (const t of TABS) expect(panel(t.id)).not.toBeNull();

@@ -41,3 +41,52 @@
 .goal-meter__row {
   white-space: nowrap;
 }
+
+/* Story 12.8: NEST's meter is a line of progress and `2 OF 3 MET ▸`, which opens the conditions as a peek. */
+.goal-meter__progress {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5ch;
+  white-space: nowrap;
+}
+
+.goal-meter__progress .goal-meter__met {
+  color: var(--color-accent);
+}
+
+.goal-meter__open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-dim);
+  font: inherit;
+  font-size: var(--type-meta);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.goal-meter[data-goal-met] .goal-meter__open {
+  color: var(--color-accent);
+}
+
+/* One line each, at any text size: the meter's percent and cells, and the button's ▸. */
+:root[data-grid] .goal-meter__progress .meter,
+.goal-meter__open {
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+/* On the narrow grid the phase name is a size smaller, so it stays one line and the scene keeps the first screen. */
+:root[data-grid="narrow"] body .phase-indicator .phase-text {
+  font-size: var(--type-value);
+}
+
+/* On the narrow grid the phase line's box gives its rem padding back to the scene (it doubles at 200 % text). */
+:root[data-grid="narrow"] .shell-scroll .phase-indicator {
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.25rem;
+}

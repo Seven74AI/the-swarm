@@ -4,7 +4,7 @@
  * victory, and once met NEST's primary reads `> TRANSCEND`.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup } from '@testing-library/preact';
+import { render, cleanup, act } from '@testing-library/preact';
 import { signal } from '@preact/signals-core';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
@@ -14,6 +14,25 @@ import { createTabShell } from '../../src/ui/shell/tabShell';
 import { Shell } from '../../src/ui/shell/Shell';
 import { GoalMeter } from '../../src/ui/shell/GoalMeter';
 import { gameState } from '../../src/state/gameSignal';
+import { createSheetController } from '../../src/ui/shell/SheetController';
+import { SheetHost } from '../../src/ui/shell/SheetHost';
+
+/** The full meter with its sheets, its peek opened (Story 12.8: the conditions live in the peek). */
+function openMeter(): { container: HTMLElement } {
+  const sheets = createSheetController();
+  render(
+    <>
+      <GoalMeter sheets={sheets} />
+      <SheetHost sheets={sheets} />
+    </>,
+  );
+  const open = document.querySelector<HTMLElement>('[data-goal-open]');
+  // The meter always has its button while there is a goal: no button is a failure, not a skip.
+  expect(open, 'the meter opens its conditions').not.toBeNull();
+  act(() => open!.click());
+  return { container: document.body };
+}
+
 
 const SPACE_KEYS = ['voidCrystals', 'antimatter', 'darkMatter'] as const;
 
@@ -52,14 +71,14 @@ describe('the Transcendence guard (Story 7.7)', () => {
 describe('NEST shows the final goal (Story 7.7, UX-DR46)', () => {
   it('one row per condition, marked as the final goal', () => {
     gameState.value = withStocks((_, t) => Math.floor(t / 2));
-    const c = render(<GoalMeter />).container;
+    const c = openMeter().container;
     expect(c.querySelector('[data-goal-meter="full"]')!.hasAttribute('data-goal-final')).toBe(true);
     expect([...c.querySelectorAll<HTMLElement>('[data-condition]')].map((r) => r.dataset.condition).sort()).toEqual([...SPACE_KEYS].sort());
   });
 
   it('an earlier goal is not marked final', () => {
     gameState.value = { ...createInitialState(), phase: Phase.COLONY };
-    const c = render(<GoalMeter />).container;
+    const c = openMeter().container;
     expect(c.querySelector('[data-goal-meter="full"]')!.hasAttribute('data-goal-final')).toBe(false);
   });
 

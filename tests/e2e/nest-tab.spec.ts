@@ -252,7 +252,7 @@ test.describe('NEST tab', () => {
     await expect.poll(digsLeft).toBeLessThan(before);
   });
 
-  test('auto-dig: bought on BUILD, NEST reads > AUTO-DIG ON with its hint and the strip says so (Story 9.5)', async ({ page }) => {
+  test('auto-dig: bought on BUILD, NEST reads > DIG with the auto-dig hint and the strip says so (Story 9.5, Story 12.8)', async ({ page }) => {
     await seed(page, {
       ...COLONY,
       resources: { ...COLONY.resources, stone: 1_000_000 },
@@ -269,8 +269,9 @@ test.describe('NEST tab', () => {
     await expect(card).toHaveAttribute('data-auto-dig', 'on');
     await page.locator('[data-tab="nest"]').click();
     const dig = page.locator('[data-primary-for="nest"] button[data-action="dig"]');
-    await expect(dig).toContainText('AUTO-DIG ON');
-    await expect(page.locator('[data-primary-for="nest"]')).toContainText('tap to boost the dig');
+    await expect(dig.locator('[data-verb]')).toHaveText('DIG');
+    await expect(dig).toHaveAttribute('data-auto-dig', 'on');
+    await expect(page.locator('[data-primary-for="nest"]')).toContainText(/auto-dig on ·,? tap to boost/);
     // The primary zone keeps its height with the hint line.
     expect(Math.round((await zone.boundingBox())!.height)).toBe(zoneHeight);
     await expect(page.locator('[data-next-room]')).toHaveAttribute('data-auto-dig', 'on');
