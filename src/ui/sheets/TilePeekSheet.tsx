@@ -26,7 +26,17 @@ export function TilePeekSheet({ index, actions, onRaid }: { index: number; actio
         <span data-tile-fact="state">{state}</span>
         <Sep />
         <span data-tile-fact="yield">
-          {p.yield ? `+${p.yield.perWorkerPerSec}/S ${p.yield.resource.toUpperCase()} · PER WORKER` : p.state === 'hidden' ? MAP_COPY.risks.unknown : MAP_COPY.noYield}
+          {p.yield ? (
+            <>
+              {`+${p.yield.perWorkerPerSec}/S ${p.yield.resource.toUpperCase()} `}
+              {/* Story 12.9: the dot is drawn, not read (`+0.5/S WOOD PER WORKER`). */}
+              <span aria-hidden="true">·</span> PER WORKER
+            </>
+          ) : p.state === 'hidden' ? (
+            MAP_COPY.risks.unknown
+          ) : (
+            MAP_COPY.noYield
+          )}
         </span>
         <Sep />
         <span data-tile-fact="risk">RISK: {MAP_COPY.risks[p.risk]}</span>

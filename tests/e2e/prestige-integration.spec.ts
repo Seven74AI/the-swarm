@@ -129,9 +129,9 @@ async function holdPrestige(page: any) {
   await btn.dispatchEvent('pointerup', { pointerId: 1, button: 0, isPrimary: true });
 }
 
-/** The prestige panel's `Legacy … N` count reads `n`. */
+/** The prestige panel's `LEGACY … N` count reads `n` (Story 12.9: the shell's register). */
 async function expectPrestigeCount(page: Page, n: number) {
-  await expect(page.locator('#prestige-panel')).toContainText(new RegExp(`Legacy[\\s\\S]*?${n}`), { timeout: 10000 });
+  await expect(page.locator('#prestige-panel')).toContainText(new RegExp(`LEGACY[\\s\\S]*?${n}`), { timeout: 10000 });
 }
 
 /** A critical stat (`resources.eggs`, `resources.food`, …) as a number. */
@@ -187,7 +187,7 @@ test.describe('Prestige Integration — Slice 5', () => {
     const panelBefore = page.locator('#prestige-panel');
     await expect(panelBefore).toBeAttached({ timeout: 10000 });
     const beforeText = await panelBefore.textContent();
-    expect(beforeText).toMatch(/Legacy[\s\S]*?0/);
+    expect(beforeText).toMatch(/LEGACY[\s\S]*?0/);
 
     // Execute prestige
     await holdPrestige(page);

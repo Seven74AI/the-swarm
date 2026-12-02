@@ -85,7 +85,7 @@ test.describe('Prestige System — Legacy Layer', () => {
     // The seed is in TRANSCENDENCE, where the lazy prestige panel is mounted.
     const panel = page.locator('#prestige-panel');
     await expect(panel).toHaveCount(1);
-    await expect(panel).toContainText('Legacy');
+    await expect(panel).toContainText('LEGACY');
   });
 
   test('prestige button resets resources and increments legacy points', async ({ page }) => {
@@ -107,7 +107,7 @@ test.describe('Prestige System — Legacy Layer', () => {
     await prestigeBtn.dispatchEvent('pointerup', { pointerId: 1, button: 0, isPrimary: true });
 
     // After prestige the panel shows the new count (was 0).
-    await expect(page.locator('#prestige-panel')).toContainText(/Legacy.*?1/);
+    await expect(page.locator('#prestige-panel')).toContainText(/LEGACY.*?1/);
   });
 
   test('prestige button is disabled when requirements not met', async ({ page }) => {

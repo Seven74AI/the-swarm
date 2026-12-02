@@ -22,7 +22,9 @@ import { Transcendence } from '../../../src/ui/endgame/Transcendence';
 import { FoodStock } from '../../../src/ui/wrkr/FoodStock';
 import { ResourceRowView } from '../../../src/ui/sheets/ResourceRow';
 import { RESOURCES } from '../../../src/ui/shell/resourceCatalog';
+import { PRESTIGE_UPGRADES } from '../../../src/data/prestigeTree';
 import { testActions } from '../helpers/actions';
+import { sparkline } from '../../../src/utils/format';
 import { confirmSettings } from '../helpers/confirm';
 
 const COMPONENTS = [
@@ -52,9 +54,15 @@ describe('the late-game panels in the shell register: source (Story 12.9)', () =
     const src = source(file);
     // Text between tags (no expression), e.g. `>Purchase<`.
     const texts = [...src.matchAll(/>([^<>{}=;()'"`?]*[A-Za-z][^<>{}=;()'"`?]*)</g)].map((m) => m[1].trim()).filter(Boolean);
-    // Labels handed to a stat line or a heading, e.g. `label="Legacy Points"`.
-    const labels = [...src.matchAll(/\b(?:label|headline|verb|title)="([^"]*)"/g)].map((m) => m[1]);
-    expect([...texts, ...labels].filter((t) => /[a-z]/.test(t))).toEqual([]);
+    // Labels handed to a stat line, e.g. `<Stat label="Legacy Points"`, and a face's words (`verb=`, `headline=`).
+    // A Button's own `label=` is its accessible name and may be sentence case: not checked.
+    const labels = [
+      ...[...src.matchAll(/<Stat\b[^>]*?\blabel="([^"]*)"/g)].map((m) => m[1]),
+      ...[...src.matchAll(/\b(?:headline|verb)="([^"]*)"/g)].map((m) => m[1]),
+    ];
+    // Short strings typed in an expression (`{'Owned'}`, `['Prestige Count', …]`), not prose or keys.
+    const literals = [...src.matchAll(/[{[,(?:]\s*'([A-Z][A-Za-z ]{2,24})'/g)].map((m) => m[1]);
+    expect([...texts, ...labels, ...literals].filter((t) => /[a-z]/.test(t))).toEqual([]);
   });
 });
 
@@ -113,9 +121,19 @@ describe('the late-game panels in the shell register: what they show (Story 12.9
     expect(c.querySelector('#prestige-panel .btn-tree')?.classList.contains('swarm-btn')).toBe(true);
   });
 
-  it('the Transcendence panel, opened, reads in capitals', () => {
+  it.each([Phase.SPACE, Phase.TRANSCENDENCE])('the Transcendence panel, opened, reads in capitals (%s)', (phase) => {
+    gameState.value = { ...lateGame(), phase };
     const c = render(<Transcendence />).container;
     act(() => c.querySelector<HTMLButtonElement>('[aria-expanded]')!.click());
+    expect(mixed(interfaceText(c))).toEqual([]);
+  });
+
+  it('an owned upgrade, and a tree with every upgrade owned, read in capitals', () => {
+    const s = lateGame();
+    gameState.value = { ...s, prestigeTree: { ...s.prestigeTree, purchased: PRESTIGE_UPGRADES.map((u) => u.id) } };
+    const c = render(<PrestigeTree actions={testActions()} />).container;
+    expect(c.querySelector('.prestige-tree-purchased-badge')).not.toBeNull();
+    expect(c.querySelector('.prestige-tree-complete')).not.toBeNull();
     expect(mixed(interfaceText(c))).toEqual([]);
   });
 
@@ -137,9 +155,11 @@ describe('the late-game panels in the shell register: what they show (Story 12.9
   });
 
   it('a resource sheet row with no history shows no sparkline, not a placeholder', () => {
+    // A flat window draws nothing (sparkline), and a row with an empty spark draws no cell.
+    expect(sparkline([10, 10, 10])).toBe('');
     const c = render(
       <ul>
-        <ResourceRowView row={{ id: 'food', amount: 10, rate: 0, ratePerSec: 0, cap: null, capped: false, unlocked: true, spark: '' }} isNew={false} open={false} onToggle={() => {}} />
+        <ResourceRowView row={{ id: 'food', amount: 10, rate: 0, ratePerSec: 0, cap: null, capped: false, unlocked: true, spark: sparkline([10, 10, 10]) }} isNew={false} open={false} onToggle={() => {}} />
       </ul>,
     ).container;
     expect(c.querySelector('[data-col="spark"]')).toBeNull();
