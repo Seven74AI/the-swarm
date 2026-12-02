@@ -19,6 +19,7 @@ import {
   runChecks,
   MIN_TARGET_PX,
   type BoxM,
+  type CheckId,
   type Measurement,
   type SetupFinding,
   type Where,
@@ -49,6 +50,26 @@ const box = (id: number, rect: BoxM['rects'][number], over: Partial<BoxM> = {}):
 describe('the layout checks (Story 12.1)', () => {
   it('a clean page has no finding', () => {
     expect(runChecks(page())).toEqual([]);
+  });
+
+  // Story 12.10: the CI spec runs `runChecks`, so a check dropped from it would pass silently there.
+  it('runChecks runs every check: a page failing each one reports each one', () => {
+    const all = runChecks(
+      page({
+        scrollWidth: 400,
+        tab: 'build',
+        contentHeight: 100,
+        words: [{ ...W, word: 'KEPLER', lines: 2, unbrokenWidth: 50, lineBoxWidth: 300 }],
+        clips: [{ ...W, overX: 20, overY: 0 }],
+        targets: [{ ...W, width: 13, height: 13 }],
+        boxes: [box(0, { left: 0, top: 0, right: 100, bottom: 20 }), box(1, { left: 50, top: 0, right: 150, bottom: 20 })],
+        rows: [{ ...W, height: 300, lineHeight: 20 }],
+        sheetButtons: [{ ...W, inViewport: false, reachable: false }],
+        texts: [{ ...W, fontSize: 7 }],
+      }),
+    );
+    const ids: CheckId[] = ['overflow', 'broken-word', 'clipped-text', 'small-target', 'overlap', 'tall-row', 'sheet-button', 'content-height', 'tiny-text'];
+    expect([...new Set(all.map((f) => f.check))].sort()).toEqual([...ids].sort());
   });
 
   it('overflow: only when the page scrolls sideways', () => {
