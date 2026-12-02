@@ -171,7 +171,14 @@ function UpgradeCard({ upgrade, actions }: { upgrade: PrestigeUpgrade; actions: 
   const short = !purchased && points < upgrade.cost;
   const state = purchased ? 'prestige-card-purchased' : short ? 'prestige-card-unaffordable' : 'prestige-card-available';
   const name = upgrade.name.toUpperCase();
-  const reason = canPurchase ? false : short ? needsMore([{ resource: 'legacy points', amount: upgrade.cost - points }]) : REFUSAL_COPY.already_owned({});
+  // Not short and not owned, yet not buyable: an unlock waits for the start of a run (`canPurchasePrestigeUpgrade`).
+  const reason = canPurchase
+    ? false
+    : short
+      ? needsMore([{ resource: 'legacy points', amount: upgrade.cost - points }])
+      : upgrade.phaseRequired
+        ? UI_REASONS.needsNewRun
+        : REFUSAL_COPY.already_owned({});
   return (
     <div class={`prestige-tree-card ${state}`}>
       <Card

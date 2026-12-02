@@ -6,7 +6,7 @@ import { testActions } from '../../helpers/actions';
 import { gameState } from '../../../../src/state/gameSignal';
 import { EventBus } from '../../../../src/engine/EventBus';
 import { createInitialState, type GameState } from '../../../../src/state/GameState';
-import { PHASE_ORDER } from '../../../../src/phases/phases';
+import { PHASE_ORDER, Phase } from '../../../../src/phases/phases';
 import { calculateLegacyPoints, getPhaseScore, legacyPointsAward } from '../../../../src/state/queries';
 import { ENTROPY_MAX } from '../../../../src/systems/EntropySystem';
 import { progressionBalance } from '../../../../src/data/balance/progression';
@@ -251,6 +251,25 @@ describe('PrestigeTree', () => {
     expect(gameState.value.prestigeTree.purchased).toContain(upgrade.id);
     expect(gameState.value.prestige.legacyPoints).toBeLessThan(upgrade.cost);
     expect(cardOf(upgrade.name).querySelector('.prestige-tree-purchased-badge')).not.toBeNull();
+  });
+});
+
+describe('PrestigeTree BUY reasons (Story 12.9 review)', () => {
+  beforeEach(() => {
+    gameState.value = createInitialState();
+  });
+
+  it('an affordable unlock outside its phase says it waits for a new run, never "no more to buy"', () => {
+    const upgrade = PRESTIGE_UPGRADES.find((u) => u.phaseRequired)!;
+    set({ ...gameState.value, phase: Phase.COLONY, prestige: { ...gameState.value.prestige, legacyPoints: upgrade.cost } });
+    const view = render(<PrestigeTree actions={testActions()} />);
+    const card = [...view.container.querySelectorAll<HTMLElement>('.prestige-tree-card')].find(
+      (c) => c.querySelector('.prestige-tree-card-name')?.textContent === upgrade.name.toUpperCase(),
+    )!;
+    const buy = card.querySelector<HTMLElement>('.btn-tree-purchase')!;
+    expect(buy.getAttribute('aria-disabled')).toBe('true');
+    expect(card.textContent).toMatch(/needs a new run/);
+    expect(card.textContent).not.toContain('no more to buy');
   });
 });
 

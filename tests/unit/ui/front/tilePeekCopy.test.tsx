@@ -61,7 +61,7 @@ describe('the tile peek in the shell register (Story 12.9)', () => {
     const { tile, peek } = openPeek(NEXT_TO_HOME);
     const header = peek.querySelector('.sheet__header, [data-sheet-header]')?.textContent?.trim() ?? '';
     const mapName = (tile.getAttribute('aria-label') ?? '').split(',').slice(0, 2).join(',');
-    expect(header.length).toBeGreaterThan(0);
+    expect(mapName).toMatch(/^[A-Z]+ \d+,\d+$/);
     expect(header.startsWith(mapName)).toBe(true);
   });
 });

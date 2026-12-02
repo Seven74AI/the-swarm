@@ -62,12 +62,28 @@ describe('HoldToConfirm, hold mode (Story 1.13)', () => {
     vi.useRealTimers();
   });
 
-  it('reads its progress as text on a meter: HOLD, then HOLD · n % as it fills (Story 12.9)', async () => {
+  it('says "done" only when the confirmed action is accepted, not when it is refused (Story 12.9)', async () => {
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => ({ ok: false })} settings={settings()} />);
+    const el = button(container);
+    const said: string[] = [];
+    container.addEventListener(SAY_EVENT, (e) => said.push((e as CustomEvent<{ line: string }>).detail.line));
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    await advance(HOLD_MS);
+    expect(said).toHaveLength(1);
+    expect(said.join(' ')).not.toMatch(/done/i);
+  });
+
+  it('a disabled hold shows no meter: there is nothing to hold for (Story 12.9)', () => {
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => OK} settings={settings()} disabled="needs every requirement met" />);
+    expect(button(container).querySelector('[data-hold-meter]')).toBeNull();
+  });
+
+  it('reads its progress as text on a meter: an empty bar, then HOLD · n % as it fills (Story 12.9)', async () => {
     const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => OK} settings={settings()} />);
     const el = button(container);
     const meter = el.querySelector<HTMLElement>('[data-hold-meter]')!;
     expect(meter).not.toBeNull();
-    expect(meter.textContent).toBe('HOLD');
+    expect(meter.textContent).toBe('');
     fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
     await advance(HOLD_MS / 2);
     const text = meter.textContent ?? '';

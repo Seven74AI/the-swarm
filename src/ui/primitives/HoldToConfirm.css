@@ -11,7 +11,7 @@
 
 /*
  * The hold meter (Story 12.9): a bar at least 12 px tall on its own line, then
- * its words (`HOLD · 60 %`). The track is the edge token, the fill the text color.
+ * its words while it fills (`HOLD · 60 %`). The track is the edge token, the fill the text color.
  */
 .swarm-confirm__meter {
   display: flex;

@@ -93,7 +93,7 @@
   width: 100%;
 }
 
-/* The next reset: a rule above it, its value dim until prestige is ready. */
+/* The next reset: a dashed rule above it. */
 .prestige-panel .stat-row.projected {
   margin-top: 0.25rem;
   padding-top: 0.5rem;

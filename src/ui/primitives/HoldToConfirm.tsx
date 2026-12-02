@@ -130,8 +130,9 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
       hold.current = null;
       pressed.value = false;
       show(0);
-      sayLine(`${spoken.current}: done.`);
-      confirm.current();
+      const result = confirm.current();
+      // A refused action says its own reason (Story 12.3); only an accepted one is "done".
+      if (!(result && result.ok === false)) sayLine(`${spoken.current}: done.`);
       return;
     }
     show(h.cells);
@@ -291,7 +292,7 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
           </span>
         )}
       </span>
-      {holdMode && <HoldMeter steps={cells} />}
+      {holdMode && !isDisabled && <HoldMeter steps={cells} />}
       {/* A space between the label and the cost line keeps their words apart in the name. */}
       {costLine != null && ' '}
       {costLine != null && (
@@ -304,8 +305,9 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
 }
 
 /**
- * The hold's progress (Story 12.9): a bar at least 12 px tall and its words,
- * `HOLD` at rest and `HOLD · 60 %` while it fills. Hidden from the name: the
+ * The hold's progress (Story 12.9): a bar at least 12 px tall, empty at rest, and
+ * `HOLD · 60 %` beside it while it fills. No words at rest, so the face reads as
+ * the button's name (`Hold to PRESTIGE`, WCAG 2.5.3). Hidden from the name: the
  * hold's start and end are said in the live region instead.
  */
 function HoldMeter({ steps }: { steps: number }) {
@@ -315,7 +317,7 @@ function HoldMeter({ steps }: { steps: number }) {
       <span class="swarm-confirm__bar">
         <span class="swarm-confirm__fill" data-hold-fill="" style={{ width: `${pct}%` }} />
       </span>
-      <span class="swarm-confirm__meter-text">{steps > 0 ? `HOLD · ${pct} %` : 'HOLD'}</span>
+      {steps > 0 && <span class="swarm-confirm__meter-text">{`HOLD · ${pct} %`}</span>}
     </span>
   );
 }

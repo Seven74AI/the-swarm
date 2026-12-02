@@ -370,7 +370,7 @@ Visual specs only. Behavior lives in EXPERIENCE.md → Component Patterns (its n
 - **Reason copy** (Story 12.3, `src/data/content/refusals.ts`): sentence case, starting with `needs`, `no` or `at`. A shortfall names the resource and how much is missing (`needs 60 more food`), never a bare "not enough".
 - **Focus indicator:** a 2 px `accent` outline at a 2 px offset on every focusable control. It doesn't rely on glow.
 - **Stepper:** `[−]` value `[+]`, each bracket a 44 px target. Multiplier row above it: `×1  ×10  ×MAX`, the active one in inverse video.
-- **Hold-to-confirm:** a meter under the label fills over the hold duration (changed by Story 12.9, which replaced the 7 px ring of block cells): a bar at least 12 px tall, its track in `edge`, read as `HOLD`, then `HOLD · 60 %`. The hold's start and end (done, or let go) are said in the polite live region. **Two-tap mode** (setting): the first tap re-labels the button `> TAP AGAIN TO PRESTIGE` in inverse video for 5 s.
+- **Hold-to-confirm:** a meter under the label fills over the hold duration (changed by Story 12.9, which replaced the 7 px ring of block cells): a bar at least 12 px tall, its track in `edge`, empty at rest, read as `HOLD · 60 %` while it fills. The hold's start and end (done, or let go) are said in the polite live region. **Two-tap mode** (setting): the first tap re-labels the button `> TAP AGAIN TO PRESTIGE` in inverse video for 5 s.
 
 ### Rows, cards and meters
 

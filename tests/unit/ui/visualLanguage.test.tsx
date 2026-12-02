@@ -43,7 +43,8 @@ const source = (file: string): string =>
 describe('the late-game panels in the shell register: source (Story 12.9)', () => {
   it.each(COMPONENTS)('%s has no raw <button> doing an action: actions use the Button primitive', (file) => {
     // A raw button is allowed only as a disclosure (it opens and closes what follows it: aria-expanded).
-    const raw = [...source(file).matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
+    // The tag runs to the first `>` that isn't an arrow's (`=>`), so attribute order doesn't matter.
+    const raw = [...source(file).matchAll(/<button\b(?:=>|[^>])*>/g)].map((m) => m[0]);
     expect(raw.filter((tag) => !/aria-expanded=/.test(tag))).toEqual([]);
   });
 

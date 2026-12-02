@@ -37,15 +37,33 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.locator('[data-settings-sheet]')).toBeVisible();
 }
 
-test('PRESTIGE\'s hold meter is at least 12 px tall and reads HOLD (Story 12.9)', async ({ page }) => {
-  await open(page, 'space', 360);
+test('PRESTIGE\'s hold meter is at least 12 px tall and reads HOLD · n % while held (Story 12.9)', async ({ page }) => {
+  // The longest hold, so the check reads the meter and lets go well before it completes.
+  await page.addInitScript(() => localStorage.setItem('the_swarm_settings', JSON.stringify({ version: 5, settings: { confirmHoldMs: 3000 } })));
+  // Every prestige requirement met (prestigeBalance.unlock), so PRESTIGE can be held.
+  const seed = SEEDS.space as { buildings: Record<string, unknown>; prestige?: Record<string, unknown> };
+  await open(page, 'space', 360, 16, {
+    buildings: { ...seed.buildings, barracks: { level: 5, count: 1 }, walls: { level: 5 }, warehouse: { level: 5 } },
+    prestige: { ...seed.prestige, totalFoodProduced: 1_000_000, totalWoodProduced: 500_000, totalStoneProduced: 500_000, totalNectarProduced: 250_000 },
+  });
   await openTab(page, 'log');
   const hold = page.locator('#prestige-panel [data-action="prestige"]');
   await hold.scrollIntoViewIfNeeded();
-  await expect(hold.locator('[data-hold-meter]')).toHaveText('HOLD');
+  await expect(hold).not.toHaveAttribute('aria-disabled', 'true');
+  const meter = hold.locator('[data-hold-meter]');
+  await expect(meter).toHaveText('');
   const bar = (await hold.locator('.swarm-confirm__bar').boundingBox())!;
   expect(bar.height).toBeGreaterThanOrEqual(12);
   expect(bar.width).toBeGreaterThan(bar.height);
+  // Hold part of the way: the meter reads its progress, then let go before it completes.
+  const box = (await hold.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(meter).toHaveText(/^HOLD · \d+ %$/);
+  await page.mouse.up();
+  await expect(meter).toHaveText('');
+  // Let go early: nothing was reset.
+  expect(await page.evaluate(() => (window as unknown as { __swarm: { manager: { getState(): { phase: string } } } }).__swarm.manager.getState().phase)).toBe('space');
 });
 
 test('Transcendence WRKR\'s auto-production toggle is a 44 × 44 px toggle button (Story 12.9)', async ({ page }) => {
