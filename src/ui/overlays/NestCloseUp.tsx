@@ -263,10 +263,6 @@ export function NestCloseUp({ done, initial = 'workers', roomJobs, chase }: Nest
             data-closeup-part={p}
             aria-pressed={p === part ? 'true' : 'false'}
             onClick={() => setPart(p)}
-            ref={(el) => {
-              // The selected part stays in view in the one scrolling row (Story 12.4).
-              if (el && p === part) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-            }}
           >
             {PART_LABELS[p]}
           </button>

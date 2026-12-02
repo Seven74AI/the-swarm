@@ -73,8 +73,9 @@ export function Shell({ shell, views = {}, onContinue, tabKeys, grid }: ShellPro
     if (!el || typeof ResizeObserver !== 'function') return;
     const zone = el.querySelector<HTMLElement>('[data-primary-zone]');
     const bar = el.querySelector<HTMLElement>('[data-tab-bar]');
-    // Also on the root: a peek (rendered outside the shell) sits above both (Story 12.4).
-    const roots = [el, document.documentElement];
+    // Also on the body: a peek (rendered outside the shell) sits above both (Story 12.4). Not on
+    // the root element, whose only styling is the phase attribute (Story 8.1: no inline style).
+    const roots = [el, document.body];
     const write = () => {
       for (const r of roots) {
         r.style.setProperty('--shell-primary-h', `${zone?.offsetHeight ?? 0}px`);

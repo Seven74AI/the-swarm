@@ -4215,7 +4215,7 @@ So that a choice is never off screen, and a peek never blocks play.
 
 **Given** the nest close-up (`NestCloseUp.tsx`) at 320×568 at 200 % text
 **When** it opens
-**Then** its part tabs are one row (short forms, as Story 12.7's tab bar), and its panel scrolls inside the overlay and never clips.
+**Then** its part tabs are one row (short forms, as Story 12.7's tab bar), and its panel scrolls inside the overlay and never clips. Amended in the build: one row can't hold six 44 px tabs at 320 px with 200 % text (304 px against 288), and a sideways-scrolling row breaks Story 1.31 (no sideways scroll). So the tabs wrap into evenly filled rows, in whole words, every tab on screen, at most two rows at 100 % text.
 **And** `CLOSE` stays in view (Story 9.27).
 
 ### Story 12.5: An automation rule reads as one line and opens to edit

@@ -11,8 +11,8 @@ import { openTab, viewsFor, type View } from '../audit/views';
  * viewport or brought into it by scrolling the sheet's own content (never the
  * page, never the footer); a peek sits above the primary zone and the tab bar;
  * DIG stays tappable under the room choice; a timed decision's choices are in
- * view from the moment it opens; the nest close-up keeps its part tabs on one
- * row and CLOSE in view. The views are the audit's (`tests/audit/views.ts`).
+ * view from the moment it opens; the nest close-up keeps every part tab on
+ * screen in whole words (at most two rows at 100 % text) and CLOSE in view. The views are the audit's (`tests/audit/views.ts`).
  */
 const SHEETS = new Set(['brood-peek', 'room-choice', 'room-jobs-sheet', 'decision', 'intruder-part', 'nest-closeup', 'battle-summary', 'tile-peek', 'planet-peek', 'resource-sheet', 'settings']);
 const SETUPS = [
@@ -62,7 +62,12 @@ const facts = (page: Page) =>
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       digTappable = !!hit && dig.contains(hit);
     }
-    const tabs = [...document.querySelectorAll('[data-nest-closeup] .nest-closeup__part')].map((t) => t.getBoundingClientRect().top);
+    const tabEls = [...document.querySelectorAll('[data-nest-closeup] .nest-closeup__part')];
+    const tabs = tabEls.map((t) => t.getBoundingClientRect().top);
+    const tabsOnScreen = tabEls.every((t) => {
+      const r = t.getBoundingClientRect();
+      return r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5;
+    });
     const close = document.querySelector('[data-nest-closeup] [data-closeup-close]');
     const closeRect = close?.getBoundingClientRect();
     return {
@@ -70,6 +75,7 @@ const facts = (page: Page) =>
       bandTop: Number.isFinite(bandTop) ? bandTop : null,
       digTappable,
       closeupTabRows: new Set(tabs.map((t) => Math.round(t))).size,
+      tabsOnScreen,
       closeInView: closeRect ? closeRect.top >= 0 && closeRect.bottom <= innerHeight + 0.5 : null,
     };
   });
@@ -87,7 +93,8 @@ for (const phase of PHASES) {
           if (f.peekBottom !== null && f.bandTop !== null) expect(f.peekBottom, 'a peek sits above the primary zone and tab bar').toBeLessThanOrEqual(f.bandTop + 1);
           if (view.name === 'room-choice') expect(f.digTappable, 'DIG stays tappable under the room choice').toBe(true);
           if (view.name === 'nest-closeup') {
-            expect(f.closeupTabRows, 'the close-up part tabs are one row').toBe(1);
+            expect(f.tabsOnScreen, 'every close-up part tab is on screen').toBe(true);
+            if (rootPx === 16) expect(f.closeupTabRows, 'the close-up part tabs take at most two rows').toBeLessThanOrEqual(2);
             expect(f.closeInView, 'CLOSE in view').toBe(true);
           }
         });

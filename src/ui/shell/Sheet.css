@@ -116,6 +116,20 @@
   max-height: 33dvh;
   overflow-y: auto;
 }
+/* A footer button is never wider than the footer: its label wraps at spaces instead. */
+.sheet__actions .swarm-btn {
+  max-width: 100%;
+}
+.sheet__actions .swarm-btn__line,
+.sheet__actions .swarm-btn__label,
+.sheet__actions .swarm-btn__verb {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+.sheet__actions .swarm-btn__verb {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 /* A sheet that can't be closed (a timed decision: its choices are the sheet) shows every choice:
    it may take the full height, its footer takes what the choices need, and the text above scrolls. */
 .sheet[data-dismissible='false'] {
