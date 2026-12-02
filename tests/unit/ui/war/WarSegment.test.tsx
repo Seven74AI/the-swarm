@@ -168,13 +168,18 @@ describe('WAR segment (Story 1.25)', () => {
     expect(line!.textContent).toMatch(/^needs /);
   });
 
-  it('a mutation behind another says what it needs', () => {
+  it('a mutation behind another says what it needs, once, on its reason line (Story 12.10: no REQUIRES line too)', () => {
     const gated = MUTATIONS.find((m) => m.prerequisite !== null)!;
     const c = mount();
-    const card = c.querySelector(`#mutation-card-${gated.id}`)!;
-    expect(card.querySelector('[data-mutation-status="locked"]')).not.toBeNull();
+    const card = c.querySelector<HTMLElement>(`#mutation-card-${gated.id}`)!;
+    expect(card.dataset.status).toBe('locked');
     const pre = MUTATIONS.find((m) => m.id === gated.prerequisite)!;
-    expect(card.textContent!.toUpperCase()).toContain(pre.name.toUpperCase());
+    expect(card.querySelector('[data-reason]')!.textContent!.toUpperCase()).toContain(pre.name.toUpperCase());
+    // Said once: no separate `REQUIRES X` line besides the reason (a disabled Button's own cost line is hidden by Row.css).
+    expect(visibleText(card).toUpperCase()).not.toContain('REQUIRES');
+    // BUY doesn't repeat the card's title on its face (the title is the card's heading).
+    const buy = card.querySelector<HTMLElement>('[data-action="buy-mutation"]')!;
+    expect(visibleText(buy).toUpperCase()).not.toContain(gated.name.toUpperCase());
   });
 
   it('the enemy card titles the enemy with its trait before the fight: ARMORED BEETLE · THICK SHELL (Story 4.1)', () => {

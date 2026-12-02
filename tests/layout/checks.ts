@@ -16,7 +16,7 @@
  *   3 clipped-text   text cut by overflow or an ellipsis
  *   4 small-target   a control under 44 × 44 px
  *   5 overlap        a label or control over another that is not its ancestor
- *   6 tall-row       a listed control row taller than 2 line boxes + 44 px
+ *   6 tall-row       a listed control row taller than 2 line boxes + 44 px (each line of a sheet's footer is a row: Story 12.10)
  *   7 sheet-button   a sheet button outside the viewport that scrolling the sheet's content can't bring in
  *   8 content-height under 50 % of the viewport between the shell bands, on WRKR, BUILD, LOG, FRONT
  * plus `tiny-text` (text under 12 px at the user's text size), which the audit's theme 8 counts.
@@ -518,7 +518,25 @@ export function measureLayout(opts: MeasureOptions): Measurement {
       if (el.querySelector(anyRow)) continue;
       const cs = getComputedStyle(el);
       const lh = parseFloat(cs.lineHeight);
-      rows.push({ ...where(el), height: el.getBoundingClientRect().height, lineHeight: Number.isFinite(lh) ? lh : parseFloat(cs.fontSize) * 1.2 });
+      const lineHeight = Number.isFinite(lh) ? lh : parseFloat(cs.fontSize) * 1.2;
+      // Story 12.10: a sheet's footer is a block of control rows (its choices two to a row, or
+      // stacked): each of its visual lines is one row. The footer's own size has its guards
+      // (a third of the screen, the room choice's 3 rows: sheets-fit.spec.ts).
+      if (el.matches('[data-sheet-actions]')) {
+        const kids = [...el.children].filter(visible).map((k) => ({ k, r: k.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
+        const lines: { top: number; bottom: number; text: string[] }[] = [];
+        for (const { k, r } of kids) {
+          const last = lines[lines.length - 1];
+          if (last && r.top < last.bottom - 1) {
+            last.bottom = Math.max(last.bottom, r.bottom);
+            last.text.push((k as HTMLElement).innerText ?? '');
+          } else lines.push({ top: r.top, bottom: r.bottom, text: [(k as HTMLElement).innerText ?? ''] });
+        }
+        const base = where(el);
+        for (const line of lines) rows.push({ ...base, text: line.text.join(' ').replace(/\s+/g, ' ').trim().slice(0, 120), height: line.bottom - line.top, lineHeight });
+        continue;
+      }
+      rows.push({ ...where(el), height: el.getBoundingClientRect().height, lineHeight });
     }
   }
 

@@ -101,7 +101,11 @@ function OutList() {
     <ul class="stars-out" data-stars-out="">
       {out.map((o) => (
         <li key={o.id} data-out-kind={o.kind}>
-          {STARS_COPY.out[o.kind]} TO {o.destination}
+          {STARS_COPY.out[o.kind]} TO{' '}
+          {/* Story 12.10: one name, never split at a hyphen (KEPLER-442B). */}
+          <span class="stars-out__place" data-out-destination="">
+            {o.destination}
+          </span>
           <Sep />
           BACK IN {formatDuration(o.remainingMs).toUpperCase()}
         </li>

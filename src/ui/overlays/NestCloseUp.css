@@ -13,6 +13,9 @@
   overflow: hidden;
 }
 .nest-closeup__scroll {
+  /* Story 12.10: the containing block of what it holds out of flow (visually hidden labels), so
+     they scroll with it instead of spilling out of the overlay (as .sheet__body, Story 12.4). */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -57,7 +60,11 @@
   color: var(--color-on-accent);
 }
 .nest-closeup__panel {
-  flex: 0 0 auto;
+  /* Story 12.10: it shrinks (and scrolls inside) when the tabs, the panel and CLOSE don't fit the
+     screen: at 320×568 with 200 % text, Space's three rows of tabs pushed CLOSE 45 px off it. */
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 44px;
   max-height: 40dvh;
   overflow: auto;
   overflow-wrap: break-word;

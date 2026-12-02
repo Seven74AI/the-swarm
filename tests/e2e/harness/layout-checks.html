@@ -72,10 +72,21 @@
     </div>
   </div>
 
+  <!-- Story 12.10: a footer is a block of control rows; each of its lines is checked as one row. -->
+  <div data-case="footer-line" data-sheet-actions data-expect="tall-row" style="position: absolute; left: 262px; top: 430px; width: 90px; display: flex; flex-direction: column">
+    <button style="height: 200px; width: 80px">TOO TALL</button>
+  </div>
+
   <!-- A clean panel: nothing in it may be reported. -->
   <div data-layout-panel data-clean>
     <p>THE COLONY GROWS. NO FREE WORKERS.</p>
     <div class="row"><button>[−]</button><span>75</span><button>[+]</button></div>
+  </div>
+  <!-- Story 12.10: a footer of three stacked 44 px lines is three short rows, not one tall one. -->
+  <div data-sheet-actions data-clean style="position: absolute; left: 150px; top: 260px; width: 100px; display: flex; flex-direction: column; gap: 4px">
+    <button style="height: 44px; width: 90px">STACKED ONE</button>
+    <button style="height: 44px; width: 90px">STACKED TWO</button>
+    <button style="height: 44px; width: 90px">STACKED THREE</button>
   </div>
 </body>
 </html>

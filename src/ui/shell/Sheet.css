@@ -182,3 +182,23 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/*
+ * Story 12.10: a decision on the narrow grid. Its choices' effects are listed in the
+ * content (`[data-decision-choices]`), so the footer's buttons show their names only:
+ * every choice stays one short line, in view while the timer runs. The cost line stays
+ * each button's description (aria-describedby reads hidden text).
+ */
+.decision-choices {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-aside);
+}
+:root[data-grid="narrow"] .decision-choices {
+  display: block;
+}
+:root[data-grid="narrow"] #decision-popup [data-sheet-actions] .swarm-btn__cost {
+  display: none;
+}
