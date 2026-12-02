@@ -94,7 +94,8 @@
 
 /* One hand (Story 9.10): on a phone the sheet stays in the lower half, so every row scrolls into thumb reach. */
 @media (max-width: 1023px) {
-  .sheet.resource-sheet { max-height: 55vh; }
+  /* Story 12.4: at large text the half screen grows (20rem scales with the text), never past a modal's 85vh. */
+  .sheet.resource-sheet { max-height: min(85vh, max(55vh, 20rem)); }
 }
 .resource-row__cap { font-size: var(--type-aside); color: var(--color-accent); white-space: nowrap; }
 

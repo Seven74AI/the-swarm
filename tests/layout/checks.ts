@@ -540,11 +540,12 @@ export function measureLayout(opts: MeasureOptions): Measurement {
           const scrollY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 1;
           const scrollX = (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 1;
           if (scrollY || scrollX) {
-            // Scrolling the pane can bring the button into the part of the pane that is on screen.
+            // Scrolling the pane can bring a tappable part of the button (44 px, or all of a smaller
+            // one) into the part of the pane that is on screen: a button taller than the pane still can.
             const pr = p.getBoundingClientRect();
             const shownH = Math.min(pr.bottom, vh) - Math.max(pr.top, 0);
             const shownW = Math.min(pr.right, vw) - Math.max(pr.left, 0);
-            reachable = r.height <= shownH + 0.5 && r.width <= shownW + 0.5;
+            reachable = Math.min(r.height, 44) <= shownH + 0.5 && Math.min(r.width, 44) <= shownW + 0.5;
             break;
           }
         }

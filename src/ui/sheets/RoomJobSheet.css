@@ -2,11 +2,26 @@
 .room-jobs__line {
   margin: 0;
 }
+/* Story 12.4: the room choice's picks, in the footer, two to a row; a pick's hint is listed above
+   and stays its accessible description (not drawn), unless the pick is disabled and says why. */
 .room-jobs__picks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1ch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  flex: 1 1 100%;
+}
+.room-jobs__picks .swarm-btn {
+  width: 100%;
+}
+.room-jobs__picks .swarm-btn:not([data-variant='disabled']) .swarm-btn__cost {
+  display: none;
+}
+.room-jobs__hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--type-aside);
+  color: var(--color-dim);
 }
 /* .room-jobs__row is a Row (Story 12.2, Row.css): ASSIGN and CLEAR share its controls line. */
 .room-jobs__row .row__controls {

@@ -22,7 +22,8 @@
   box-sizing: border-box;
   width: min(100%, 30rem);
   max-height: 85vh;
-  overflow-y: auto;
+  /* Story 12.4 (UX-DR58): the body scrolls, the footer stays; the sheet itself never scrolls. */
+  overflow: hidden;
   padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
@@ -38,8 +39,12 @@
   animation: sheet-rise 180ms ease-out;
 }
 
+/* Story 12.4 (UX-DR58): a peek sizes to its content up to half the screen, and sits above the
+   primary zone and the tab bar, which stay visible and tappable (a peek never blocks play). */
 .sheet--peek {
-  max-height: 160px;
+  max-height: 50dvh;
+  bottom: calc(var(--shell-primary-h, 0px) + var(--shell-tab-bar-h, 0px));
+  padding-bottom: 0.5rem;
   gap: 0.5rem;
 }
 
@@ -82,7 +87,17 @@
   color: var(--color-accent);
 }
 
+.sheet__handle,
+.sheet__headline,
+.sheet__header {
+  flex: none;
+}
+
 .sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: var(--type-value);
   line-height: 1.4;
   color: var(--color-accent);
@@ -96,6 +111,19 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: flex-end;
+  /* The footer: the sheet's own choices and [CLOSE], always in view, at most a third of the screen. */
+  flex: none;
+  max-height: 33dvh;
+  overflow-y: auto;
+}
+/* A sheet that can't be closed (a timed decision: its choices are the sheet) shows every choice:
+   it may take the full height, its footer takes what the choices need, and the text above scrolls. */
+.sheet[data-dismissible='false'] {
+  max-height: 100dvh;
+}
+.sheet[data-dismissible='false'] > .sheet__actions {
+  max-height: none;
+  overflow-y: visible;
 }
 
 /*

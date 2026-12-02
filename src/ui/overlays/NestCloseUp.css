@@ -20,7 +20,22 @@
 .nest-closeup__scroll .nest-stage {
   width: 100%;
 }
-.nest-closeup__parts,
+/* Story 12.4: the part tabs are one row at every size, whole words, scrolling sideways when
+   they don't all fit (the selected part is scrolled into view). */
+.nest-closeup__parts {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.nest-closeup__parts > .nest-closeup__part {
+  flex: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
 .nest-closeup__jobs {
   display: flex;
   flex-wrap: wrap;

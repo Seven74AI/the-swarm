@@ -56,6 +56,14 @@
     <div data-shell-scroll style="flex: 1; overflow: auto" data-expect="content-height"></div>
   </div>
 
+  <!-- A sheet whose pane scrolls: a button taller than the pane is still reachable (a 44 px part of it). -->
+  <div data-sheet="modal" style="position: absolute; left: 262px; top: 150px; width: 90px; height: 100px">
+    <div style="height: 60px; overflow-y: auto">
+      <div style="height: 300px"></div>
+      <button style="height: 200px; width: 80px">TALL REACHABLE</button>
+    </div>
+  </div>
+
   <!-- A clean panel: nothing in it may be reported. -->
   <div data-layout-panel data-clean>
     <p>THE COLONY GROWS. NO FREE WORKERS.</p>

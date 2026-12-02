@@ -73,9 +73,13 @@ export function Shell({ shell, views = {}, onContinue, tabKeys, grid }: ShellPro
     if (!el || typeof ResizeObserver !== 'function') return;
     const zone = el.querySelector<HTMLElement>('[data-primary-zone]');
     const bar = el.querySelector<HTMLElement>('[data-tab-bar]');
+    // Also on the root: a peek (rendered outside the shell) sits above both (Story 12.4).
+    const roots = [el, document.documentElement];
     const write = () => {
-      if (zone) el.style.setProperty('--shell-primary-h', `${zone.offsetHeight}px`);
-      if (bar) el.style.setProperty('--shell-tab-bar-h', `${bar.offsetHeight}px`);
+      for (const r of roots) {
+        r.style.setProperty('--shell-primary-h', `${zone?.offsetHeight ?? 0}px`);
+        r.style.setProperty('--shell-tab-bar-h', `${bar?.offsetHeight ?? 0}px`);
+      }
     };
     let frame = 0;
     const observer = new ResizeObserver(() => {
