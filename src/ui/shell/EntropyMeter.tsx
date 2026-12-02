@@ -11,6 +11,9 @@ import { useLargeText } from './ResourceStrip';
  * one short line under the strip. Both read `warn` above 75 %. Hooks: `[data-entropy-meter][data-warn]`,
  * `[data-entropy-cut]`.
  */
+/** NEST's entropy meter's cells on the narrow grid (Story 12.8). */
+const NARROW_NEST_CELLS = 5;
+
 export function EntropyMeter({ where }: { where: 'strip' | 'nest' }) {
   const e = selectEntropyView.value;
   const large = useLargeText();
@@ -28,7 +31,8 @@ export function EntropyMeter({ where }: { where: 'strip' | 'nest' }) {
   return (
     <div class="entropy-meter" data-entropy-meter={where} data-warn={e.warn ? '' : undefined}>
       <span class="entropy-meter__label">ENTROPY</span>
-      <Meter label="Entropy" value={e.percent} max={100} warn={e.warn} valueText={`Entropy ${e.percent} percent${e.cutPercent > 0 ? `, production cut by ${e.cutPercent} percent` : ''}`} />
+      {/* Story 12.8: on the narrow grid fewer cells, so ENTROPY and its meter share one line without clipping. */}
+      <Meter label="Entropy" value={e.percent} max={100} warn={e.warn} cells={narrow ? NARROW_NEST_CELLS : undefined} valueText={`Entropy ${e.percent} percent${e.cutPercent > 0 ? `, production cut by ${e.cutPercent} percent` : ''}`} />
       {e.cutPercent > 0 && (
         <span class="entropy-meter__cut" data-entropy-cut="">
           <Sep />

@@ -38,10 +38,6 @@
   column-gap: 0.5rem;
 }
 
-.entropy-meter[data-entropy-meter="nest"] .meter {
-  overflow: hidden;
-}
-
 .entropy-meter[data-entropy-meter="nest"] .entropy-meter__cut {
   grid-column: 1 / -1;
 }
