@@ -5,9 +5,9 @@ import { Button } from '../primitives/Button';
 import { EntropyLine } from '../shell/EntropyMeter';
 import { ModalSheet } from '../shell/Sheet';
 import type { SheetController } from '../shell/SheetController';
-import { GEAR_GLYPH, RESOURCE_BY_ID, type ResourceId } from '../shell/resourceCatalog';
-import type { ResourceFeed, ResourceRow } from '../shell/resourceFeed';
-import { selectFoodLimitLine, selectFoodParts, selectRunLosses, selectSettlesLine, selectFoodRatePerSec, selectPhase, selectResourceFlows, selectResources, selectSeenResources, selectVerdict } from '../../state/selectors';
+import { GEAR_GLYPH, type ResourceId } from '../shell/resourceCatalog';
+import type { ResourceFeed } from '../shell/resourceFeed';
+import { selectFoodLimitLine, selectFoodParts, selectRunLosses, selectSettlesLine, selectFoodRatePerSec, selectPhase, selectResources, selectSeenResources, selectVerdict } from '../../state/selectors';
 import { foodSpentSince } from './foodLedger';
 import { Phase } from '../../phases/phases';
 import { HOUR_MS } from '../../data/constants';
@@ -20,6 +20,7 @@ import { formatDeltaFull } from '../../utils/format';
 import { sheetLayout, needsALook, type SheetGroup } from './resourceSheetLayout';
 import { Sep, decorate } from '../primitives/Deco';
 import './ResourceSheet.css';
+import { ResourceRowView } from './ResourceRow';
 import { UI_REASONS } from '../../data/content/refusals';
 
 /**
@@ -66,80 +67,6 @@ export type FoodJump = 'gather' | 'idle' | 'outposts' | 'workers' | 'soldiers';
 
 
 export const SETTINGS_NOT_READY = UI_REASONS.noSettingsYet;
-const METER_CELLS = 6;
-
-function CapMeter({ row }: { row: ResourceRow }) {
-  const cap = row.cap ?? 0;
-  const pct = cap > 0 ? Math.min(100, Math.floor((row.amount * 100) / cap)) : 0;
-  const filled = Math.round((pct * METER_CELLS) / 100);
-  return (
-    <span class="resource-row__cap" data-col="cap">
-      <span aria-hidden="true">
-        {'█'.repeat(filled)}
-        {'·'.repeat(METER_CELLS - filled)} {pct}%
-      </span>
-      <span class="visually-hidden">
-        {pct} percent of {formatFull(cap)}
-      </span>
-    </span>
-  );
-}
-
-function Row({ row, isNew, open, onToggle }: { row: ResourceRow; isNew: boolean; open: boolean; onToggle: () => void }) {
-  const def = RESOURCE_BY_ID[row.id];
-  const flows = open ? selectResourceFlows(row.id).value : null;
-  return (
-    <li class="resource-row" data-resource-row={row.id} data-capped={String(row.capped)} data-new={isNew ? '' : undefined}>
-      <button type="button" class="resource-row__open" aria-expanded={open ? 'true' : 'false'} data-action="resource-peek" onClick={onToggle}>
-        <span class="resource-row__line" data-line="1">
-          <span class="resource-row__glyph" data-glyph="" aria-hidden="true">
-            <def.glyph />
-          </span>
-          <span class="resource-row__name" data-col="name">
-            {def.name}
-          </span>
-          {isNew && (
-            <span class="resource-row__new" data-new-mark="">
-              NEW
-            </span>
-          )}
-          {row.cap !== null && <CapMeter row={row} />}
-          <span class="resource-row__amount" data-col="amount">
-            {formatFull(row.amount)}
-          </span>
-        </span>
-        <span class="resource-row__line resource-row__line--dim" data-line="2">
-          <span class="resource-row__rate" data-col="rate" data-trend={row.ratePerSec > 0 ? 'up' : row.ratePerSec < 0 ? 'down' : 'flat'}>
-            {formatSheetRate(row.ratePerSec)}
-          </span>
-          <Sep />
-          <span class="resource-row__source" data-col="source">
-            {def.source}
-          </span>
-          {row.spark && (
-            <>
-              <Sep />
-              <span class="resource-row__spark" data-col="spark" aria-hidden="true">
-                {row.spark}
-              </span>
-            </>
-          )}
-        </span>
-      </button>
-      {flows && (
-        <div class="resource-row__peek" data-resource-peek={row.id}>
-          <p>
-            COMES FROM: <span data-peek="from">{flows.from.join(', ') || 'NOTHING YET'}</span>
-          </p>
-          <p>
-            SPENT ON: <span data-peek="spent">{flows.spentOn.join(', ') || 'NOTHING YET'}</span>
-          </p>
-        </div>
-      )}
-    </li>
-  );
-}
-
 /** `14:02`: wall-clock hours and minutes, two digits each. */
 const clock = (ms: number): string => {
   const d = new Date(ms);
@@ -272,7 +199,7 @@ function Group({ group, fresh, peek, setPeek }: { group: SheetGroup; fresh: Read
     if (group.open) setShown(true);
   }, [group.open]);
   const items = group.rows.map((row) => (
-    <Row key={row.id} row={row} isNew={fresh.has(row.id)} open={peek === row.id} onToggle={() => setPeek(peek === row.id ? null : row.id)} />
+    <ResourceRowView key={row.id} row={row} isNew={fresh.has(row.id)} open={peek === row.id} onToggle={() => setPeek(peek === row.id ? null : row.id)} />
   ));
   if (group.label === null) return <>{items}</>;
   const rows = (

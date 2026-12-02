@@ -3,10 +3,11 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
 import type { ReadonlySignal } from '@preact/signals-core';
 import type { ConfirmStyle } from '../../platform/settings';
-import { ARM_MS, RING_CELLS, RING_ORDER, cellTimeMs, drainStepMs } from './holdConfirm';
+import { ARM_MS, HOLD_STEPS, cellTimeMs, drainStepMs } from './holdConfirm';
 import './Button.css';
 import './HoldToConfirm.css';
 import { raiseRefused } from './refused';
+import { say } from './say';
 
 /** The two settings HoldToConfirm reads (a `Settings` signal from main fits). */
 export interface ConfirmSettings {
@@ -51,10 +52,11 @@ const isConfirmKey = (key: string): boolean => key === 'Enter' || key === ' ';
  * irreversible actions (prestige, research cancel, save import).
  *
  * - **Hold** (default): pointer-down, or Enter/Space held on the focused
- *   control, starts a square ring of block cells that fills clockwise over
- *   `confirmHoldMs`. The action fires once, when the ring completes. Release,
- *   drag-off, pointer-cancel or blur before that drains the ring and fires
- *   nothing. A plain click never fires.
+ *   control, fills a meter over `confirmHoldMs` (Story 12.9: a bar at least
+ *   12 px tall, read as `HOLD · 60 %`). The action fires once, when the meter
+ *   completes. Release, drag-off, pointer-cancel or blur before that drains the
+ *   meter and fires nothing. A plain click never fires. The hold's start and its
+ *   end (done, or let go) are said in the live region (`say`).
  * - **Two taps**: the first tap (or keyboard activation) arms the control for
  *   `ARM_MS`: it re-labels `> TAP AGAIN TO <VERB>` in inverse video. A second
  *   tap inside the window fires; otherwise it disarms.
@@ -75,6 +77,12 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
   const shown = useRef(0);
   const confirm = useRef(onConfirm);
   confirm.current = onConfirm;
+  const self = useRef<HTMLButtonElement>(null);
+  const spoken = useRef(verb);
+  spoken.current = target ? `${verb} ${target}` : verb;
+  const sayLine = (line: string): void => {
+    if (self.current) say(self.current, line);
+  };
   const costId = useId();
 
   const isDisabled = disabled !== false && disabled !== '';
@@ -118,11 +126,13 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
     const h = hold.current;
     if (!h) return;
     h.cells += 1;
-    if (h.cells >= RING_CELLS) {
+    if (h.cells >= HOLD_STEPS) {
       hold.current = null;
       pressed.value = false;
       show(0);
-      confirm.current();
+      const result = confirm.current();
+      // A refused action says its own reason (Story 12.3); only an accepted one is "done".
+      if (!(result && result.ok === false)) sayLine(`${spoken.current}: done.`);
       return;
     }
     show(h.cells);
@@ -136,6 +146,7 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
     pressed.value = true;
     show(0);
     hold.current = { source, cells: 0, holdMs, timer: setTimeout(step, cellTimeMs(1, holdMs)) };
+    sayLine(`Holding to ${spoken.current}. Keep holding.`);
   }
 
   function drain(stepMs: number): void {
@@ -155,6 +166,7 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
     if (h.timer != null) clearTimeout(h.timer);
     hold.current = null;
     stopDrain();
+    sayLine(`Let go. ${spoken.current} not done.`);
     const stepMs = drainStepMs(h.holdMs);
     drainTimer.current = setTimeout(() => drain(stepMs), stepMs);
   }
@@ -233,6 +245,7 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
 
   return (
     <button
+      ref={self}
       type="button"
       class={`swarm-btn swarm-confirm${extraClass ? ` ${extraClass}` : ''}`}
       data-variant={isDisabled ? 'disabled' : 'primary'}
@@ -260,21 +273,6 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
       {...hooks}
     >
       <span class="swarm-btn__line">
-        {holdMode && (
-          <span class="swarm-confirm__ring" data-ring="" aria-hidden="true">
-            {RING_ORDER.map((c, i) => (
-              <span
-                key={i}
-                class="swarm-confirm__cell"
-                data-ring-cell={String(i)}
-                data-filled={i < cells ? 'true' : 'false'}
-                style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}
-              >
-                {i < cells ? '█' : '░'}
-              </span>
-            ))}
-          </span>
-        )}
         {showArmed ? (
           <span class="swarm-btn__label">
             <span class="swarm-btn__verb" data-verb="">
@@ -294,6 +292,7 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
           </span>
         )}
       </span>
+      {holdMode && !isDisabled && <HoldMeter steps={cells} />}
       {/* A space between the label and the cost line keeps their words apart in the name. */}
       {costLine != null && ' '}
       {costLine != null && (
@@ -302,5 +301,23 @@ export function HoldToConfirm(props: HoldToConfirmProps) {
         </span>
       )}
     </button>
+  );
+}
+
+/**
+ * The hold's progress (Story 12.9): a bar at least 12 px tall, empty at rest, and
+ * `HOLD · 60 %` beside it while it fills. No words at rest, so the face reads as
+ * the button's name (`Hold to PRESTIGE`, WCAG 2.5.3). Hidden from the name: the
+ * hold's start and end are said in the live region instead.
+ */
+function HoldMeter({ steps }: { steps: number }) {
+  const pct = Math.floor((steps * 100) / HOLD_STEPS);
+  return (
+    <span class="swarm-confirm__meter" data-hold-meter="" aria-hidden="true">
+      <span class="swarm-confirm__bar">
+        <span class="swarm-confirm__fill" data-hold-fill="" style={{ width: `${pct}%` }} />
+      </span>
+      {steps > 0 && <span class="swarm-confirm__meter-text">{`HOLD · ${pct} %`}</span>}
+    </span>
   );
 }

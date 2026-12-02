@@ -20,7 +20,7 @@ import { skipGameTime } from './helpers/time';
 
 /** The Legacy Points row's value: its label exactly (Story 6.11: the Next Reset row reads `+N LEGACY POINTS` too). */
 const legacyPointsValue = (page: import('@playwright/test').Page) =>
-  page.locator('#prestige-panel .stat-row').filter({ has: page.locator('.stat-label', { hasText: /^Legacy Points$/ }) }).locator('.stat-value');
+  page.locator('#prestige-panel .stat-row').filter({ has: page.locator('.stat-label', { hasText: /^LEGACY POINTS$/ }) }).locator('.stat-value');
 
 function makeMapTiles(): Array<{ x: number; y: number; type: string; discovered: boolean; claimed: boolean }> {
   const tiles: Array<{ x: number; y: number; type: string; discovered: boolean; claimed: boolean }> = [];
@@ -129,9 +129,9 @@ async function holdPrestige(page: any) {
   await btn.dispatchEvent('pointerup', { pointerId: 1, button: 0, isPrimary: true });
 }
 
-/** The prestige panel's `Legacy … N` count reads `n`. */
+/** The prestige panel's `LEGACY … N` count reads `n` (Story 12.9: the shell's register). */
 async function expectPrestigeCount(page: Page, n: number) {
-  await expect(page.locator('#prestige-panel')).toContainText(new RegExp(`Legacy[\\s\\S]*?${n}`), { timeout: 10000 });
+  await expect(page.locator('#prestige-panel')).toContainText(new RegExp(`LEGACY[\\s\\S]*?${n}`), { timeout: 10000 });
 }
 
 /** A critical stat (`resources.eggs`, `resources.food`, …) as a number. */
@@ -150,9 +150,10 @@ async function purchaseUpgrade(page: any, upgradeName: string) {
     const cards = Array.from(document.querySelectorAll('.prestige-tree-card'));
     for (const card of cards) {
       const nameEl = card.querySelector('.prestige-tree-card-name');
-      if (nameEl && nameEl.textContent === name) {
+      // Story 12.9: names in the shell's register (upper case); BUY is a Button (aria-disabled).
+      if (nameEl && nameEl.textContent === name.toUpperCase()) {
         const btn = card.querySelector('.btn-tree-purchase') as HTMLButtonElement | null;
-        if (btn && !btn.disabled) {
+        if (btn && btn.getAttribute('aria-disabled') !== 'true') {
           btn.click();
           return;
         }
@@ -186,7 +187,7 @@ test.describe('Prestige Integration — Slice 5', () => {
     const panelBefore = page.locator('#prestige-panel');
     await expect(panelBefore).toBeAttached({ timeout: 10000 });
     const beforeText = await panelBefore.textContent();
-    expect(beforeText).toMatch(/Legacy[\s\S]*?0/);
+    expect(beforeText).toMatch(/LEGACY[\s\S]*?0/);
 
     // Execute prestige
     await holdPrestige(page);
@@ -346,7 +347,7 @@ test.describe('Prestige Integration — Slice 5', () => {
     ).toBeAttached({ timeout: 10000 });
 
     // Production bonus display present
-    await expect(page.locator('#prestige-panel')).toContainText('Production Bonus', { timeout: 10000 });
+    await expect(page.locator('#prestige-panel')).toContainText('PRODUCTION BONUS', { timeout: 10000 });
 
     // Game functional
     await clickTimes(page, 3);

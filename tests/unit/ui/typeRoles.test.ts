@@ -37,10 +37,10 @@ function roleRem(role: Role): number | undefined {
 }
 
 /**
- * Font sizes that are not text: the hold ring's block cells (a drawing) and a
- * handle whose ──── is swapped for a rule. Each needs a reason to be here.
+ * Font sizes that are not text: a handle whose ──── is swapped for a rule.
+ * Each needs a reason to be here.
  */
-const NOT_TEXT = new Set(['.swarm-confirm__ring', ':root[data-grid="narrow"] .sheet__handle']);
+const NOT_TEXT = new Set([':root[data-grid="narrow"] .sheet__handle']);
 
 interface Rule {
   file: string;

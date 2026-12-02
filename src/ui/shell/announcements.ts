@@ -6,6 +6,7 @@ import type { BattleOutcome, BattleResult } from '../../state/queries';
 import { PHASE_TITLES } from './GoalMeter';
 import type { Announcer } from './announcer';
 import { REFUSED_EVENT, type RefusedDetail } from '../primitives/refused';
+import { SAY_EVENT, type SayDetail } from '../primitives/say';
 
 /**
  * What the polite live region says (Story 1.32, UX-DR40): goal met, phase
@@ -89,8 +90,12 @@ export function bindAnnouncements(deps: AnnouncementDeps): () => void {
   const refusals = deps.refusals ?? (typeof document === 'undefined' ? null : document);
   const onRefused = (e: Event) => announcer.announce((e as CustomEvent<RefusedDetail>).detail.reason);
   refusals?.addEventListener(REFUSED_EVENT, onRefused);
+  // Story 12.9: a line a control raises (a hold starting or ending).
+  const onSay = (e: Event) => announcer.announce((e as CustomEvent<SayDetail>).detail.line);
+  refusals?.addEventListener(SAY_EVENT, onSay);
   return () => {
     refusals?.removeEventListener(REFUSED_EVENT, onRefused);
+    refusals?.removeEventListener(SAY_EVENT, onSay);
     for (const s of stops) s();
     bus.unsubscribe('phase_committed', onPhase);
     bus.unsubscribe('decision_spawned', onDecision);

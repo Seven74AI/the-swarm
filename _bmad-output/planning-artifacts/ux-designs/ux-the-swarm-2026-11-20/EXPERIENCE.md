@@ -200,7 +200,7 @@ Reached from the resource sheet (`[ SETTINGS ⚙ ]`) and LOG.
 - Decision timers: normal / ×2 (longer) / off.
 - Confirm style: hold / two taps, plus hold duration.
 - Lay mode (Phase 1): hold / toggle, at the same rate.
-- Keyboard shortcuts: on/off, remappable.
+- Keyboard shortcuts: on/off, remappable. On a touch screen with no hover and no fine pointer (`(hover: none) and (pointer: coarse)`) both rows are hidden; the stored bindings stay as set (Story 12.9). A selected option is inverse video, and each option row is one line at 360 px at 100 % text.
 - Notifications: **not in the web build** (owner, 2026-11-21), so the web settings have no notifications toggle. A later store build may add one (Responsive & Platform).
 - Replay intro.
 - PAUSE (in-session only; see State Patterns → Paused).
@@ -376,7 +376,7 @@ Dev is on day 2 of his run and checks in between meetings, resuming the app from
 ### Flow 5: Dev sets up the colony to run itself (Phase 2–3)
 
 1. In BUILD, Dev starts Basic Incubation research: a progress meter and `12m left`.
-2. He starts a second chain by mistake. Holding `CANCEL (50 % BACK)` fills the ring, and the refund is shown before he lets go.
+2. He starts a second chain by mistake. Holding `CANCEL (50 % BACK)` fills the hold meter, and the refund is shown before he lets go.
 3. Incubation completes. A training automation target appears in WAR: he sets `KEEP 20 IN TRAINING` and `[AUTO]`.
 4. **Climax:** he closes the app. Next morning the offline summary shows soldiers kept at 20 overnight, with upkeep paid, because offline runs the same targets (GDD).
 
@@ -399,7 +399,7 @@ Dev is on day 2 of his run and checks in between meetings, resuming the app from
 3. **Climax:** the ending plays. The colony breaks into characters and they scatter. `THE SWARM IS EVERYWHERE NOW.` The victory is recorded.
 4. LOG → LEGACY opens with prestige offered. He holds **> PRESTIGE**, and amber returns: `A QUEEN, AGAIN.` There's no cinematic.
 
-*Failure path:* he releases the hold early. The ring drains and nothing happens. With two-tap mode on, the armed state times out after 5 s.
+*Failure path:* he releases the hold early. The meter drains and nothing happens. With two-tap mode on, the armed state times out after 5 s.
 
 ### Flow 8: Sam's evening on desktop (secondary)
 

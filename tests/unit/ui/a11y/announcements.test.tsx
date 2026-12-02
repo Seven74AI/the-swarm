@@ -8,6 +8,7 @@ import { createAnnouncer, ANNOUNCER_LINES, type Announcer } from '../../../../sr
 import { LiveRegion } from '../../../../src/ui/shell/LiveRegion';
 import { bindAnnouncements, battleLine, ANNOUNCE_COOLDOWN_MS } from '../../../../src/ui/shell/announcements';
 import { REFUSED_EVENT } from '../../../../src/ui/primitives/refused';
+import { say } from '../../../../src/ui/primitives/say';
 import { PHASE_TITLES } from '../../../../src/ui/shell/GoalMeter';
 import { DECISIONS } from '../../../../src/data/content/decisions';
 import type { BattleResult } from '../../../../src/systems/BattleSystem';
@@ -102,6 +103,17 @@ describe('bindAnnouncements', () => {
     button.dispatchEvent(new CustomEvent(REFUSED_EVENT, { bubbles: true, detail: { reason: 'no free workers' } }));
     expect(t.said).toContain('no free workers');
     t.stop();
+  });
+
+  it('says a line a control raises, such as a hold starting or ending (Story 12.9)', () => {
+    const t = setup();
+    const button = document.createElement('button');
+    document.body.append(button);
+    say(button, 'Holding to PRESTIGE. Keep holding.');
+    expect(t.said).toContain('Holding to PRESTIGE. Keep holding.');
+    t.stop();
+    say(button, 'after unbind');
+    expect(t.said).not.toContain('after unbind');
   });
 
   it('announces the goal being met once, when it becomes met', () => {

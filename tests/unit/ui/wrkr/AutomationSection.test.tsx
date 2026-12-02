@@ -41,17 +41,27 @@ describe('AutomationSection (Story 1.23)', () => {
     const c = mount();
     const panel = c.querySelector('#automation-panel')!;
     expect(panel.classList.contains('automation-panel')).toBe(true);
-    expect(panel.querySelector('.auto-toggle-label .auto-toggle')).not.toBeNull();
+    expect(panel.querySelector('.auto-toggle')).not.toBeNull();
+  });
+
+  // Story 12.9: a toggle button in the shell's register, not a native checkbox.
+  it('is a toggle button with aria-pressed, never a native checkbox', () => {
+    const c = mount();
+    const toggle = c.querySelector<HTMLElement>('#automation-panel .auto-toggle')!;
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.textContent).toContain('AUTO-LAY EGGS');
+    expect(c.querySelector('#automation-panel input[type="checkbox"]')).toBeNull();
   });
 
   it('turns auto-production on and off through the toggle', async () => {
     const c = mount();
-    const toggle = c.querySelector<HTMLInputElement>('.auto-toggle')!;
+    const toggle = c.querySelector<HTMLElement>('.auto-toggle')!;
     await act(() => {
       fireEvent.click(toggle);
     });
     expect(gameState.value.autoProduction.enabled).toBe(true);
-    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
     await act(() => {
       fireEvent.click(toggle);
     });

@@ -9,35 +9,46 @@
   column-gap: 1ch;
 }
 
-/* A square ring of block cells: a 3×3 grid without its centre, filled clockwise. */
-.swarm-confirm__ring {
+/*
+ * The hold meter (Story 12.9): a bar at least 12 px tall on its own line, then
+ * its words while it fills (`HOLD · 60 %`). The track is the edge token, the fill the text color.
+ */
+.swarm-confirm__meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1ch;
+  /* As wide as the button, never wider: its words appear mid-hold and must not grow the
+     button under the finger (a narrow footer button would wrap and end the hold). They
+     drop under the bar when the line is full. */
+  width: 0;
+  min-width: 100%;
+  font-size: var(--type-meta);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.swarm-confirm__bar {
+  flex: 1 1 4ch;
+  min-width: 4ch;
+  height: max(12px, 0.75em);
+  border: 1px solid var(--color-edge);
+  box-sizing: border-box;
+}
+
+.swarm-confirm__fill {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+
+.swarm-confirm__meter-text {
   flex: none;
-  display: inline-grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  font-size: 0.4375rem;
-  line-height: 1;
-}
-
-.swarm-confirm__cell {
-  color: var(--color-edge);
-}
-
-.swarm-confirm__cell[data-filled="true"] {
-  color: inherit;
 }
 
 /* Two-tap mode, armed: inverse video until the second tap or the timeout. */
 .swarm-confirm[data-armed="true"] {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.swarm-confirm[data-pressed="true"] .swarm-confirm__cell {
-  color: var(--color-dim);
-}
-
-.swarm-confirm[data-pressed="true"] .swarm-confirm__cell[data-filled="true"] {
   color: var(--color-on-accent);
 }

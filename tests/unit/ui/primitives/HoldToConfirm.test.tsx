@@ -3,14 +3,16 @@ import { render, cleanup, fireEvent, act } from '@testing-library/preact';
 import '@preact/signals';
 import { signal } from '@preact/signals-core';
 import { HoldToConfirm, type ConfirmSettings } from '../../../../src/ui/primitives/HoldToConfirm';
-import { ARM_MS, RING_CELLS, RING_ORDER, cellsFilled } from '../../../../src/ui/primitives/holdConfirm';
+import { ARM_MS, HOLD_STEPS, cellsFilled } from '../../../../src/ui/primitives/holdConfirm';
+import { SAY_EVENT } from '../../../../src/ui/primitives/say';
 import { OK } from '../../../../src/actions/result';
 import { REFUSED_EVENT } from '../../../../src/ui/primitives/refused';
 
 /**
  * Story 1.13 (UX-DR21): irreversible actions need a hold or two taps.
- * Hold mode: a square ring of block cells fills clockwise; the action fires
- * only when it completes. Two-tap mode: the first tap arms for ARM_MS.
+ * Hold mode: a meter fills (Story 12.9: at least 12 px tall, read as
+ * `HOLD · 60 %`, the hold's start and end announced); the action fires only
+ * when it completes. Two-tap mode: the first tap arms for ARM_MS.
  */
 
 const HOLD_MS = 1000;
@@ -25,8 +27,9 @@ function button(container: ParentNode): HTMLButtonElement {
   return el;
 }
 
+/** The meter's filled steps, as the button reports them. */
 function filledCells(el: HTMLElement): number {
-  return el.querySelectorAll('[data-ring-cell][data-filled="true"]').length;
+  return Number(el.dataset.progress ?? 0);
 }
 
 async function advance(ms: number): Promise<void> {
@@ -35,31 +38,11 @@ async function advance(ms: number): Promise<void> {
   });
 }
 
-describe('hold ring geometry', () => {
-  it('is a closed square ring of block cells, walked clockwise', () => {
-    expect(RING_ORDER).toHaveLength(RING_CELLS);
-    const key = (c: { row: number; col: number }) => `${c.row},${c.col}`;
-    expect(new Set(RING_ORDER.map(key)).size).toBe(RING_CELLS);
-    // Each cell touches the next along an edge, the last touches the first: a closed ring.
-    for (let i = 0; i < RING_ORDER.length; i++) {
-      const a = RING_ORDER[i];
-      const b = RING_ORDER[(i + 1) % RING_ORDER.length];
-      expect(Math.abs(a.row - b.row) + Math.abs(a.col - b.col)).toBe(1);
-    }
-    // Shoelace sum in screen coordinates (row grows downward): positive means clockwise.
-    let area = 0;
-    for (let i = 0; i < RING_ORDER.length; i++) {
-      const a = RING_ORDER[i];
-      const b = RING_ORDER[(i + 1) % RING_ORDER.length];
-      area += a.col * b.row - b.col * a.row;
-    }
-    expect(area).toBeGreaterThan(0);
-  });
-
+describe('hold meter steps', () => {
   it('fills whole cells with the hold, from none to all', () => {
     expect(cellsFilled(0, HOLD_MS)).toBe(0);
-    expect(cellsFilled(HOLD_MS, HOLD_MS)).toBe(RING_CELLS);
-    expect(cellsFilled(HOLD_MS * 2, HOLD_MS)).toBe(RING_CELLS);
+    expect(cellsFilled(HOLD_MS, HOLD_MS)).toBe(HOLD_STEPS);
+    expect(cellsFilled(HOLD_MS * 2, HOLD_MS)).toBe(HOLD_STEPS);
     let prev = 0;
     for (let t = 0; t <= HOLD_MS; t += 37) {
       const n = cellsFilled(t, HOLD_MS);
@@ -68,7 +51,7 @@ describe('hold ring geometry', () => {
       prev = n;
     }
     // Not complete a moment before the hold ends.
-    expect(cellsFilled(HOLD_MS - 1, HOLD_MS)).toBeLessThan(RING_CELLS);
+    expect(cellsFilled(HOLD_MS - 1, HOLD_MS)).toBeLessThan(HOLD_STEPS);
   });
 });
 
@@ -77,6 +60,65 @@ describe('HoldToConfirm, hold mode (Story 1.13)', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it('says "done" only when the confirmed action is accepted, not when it is refused (Story 12.9)', async () => {
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => ({ ok: false })} settings={settings()} />);
+    const el = button(container);
+    const said: string[] = [];
+    container.addEventListener(SAY_EVENT, (e) => said.push((e as CustomEvent<{ line: string }>).detail.line));
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    await advance(HOLD_MS);
+    expect(said).toHaveLength(1);
+    expect(said.join(' ')).not.toMatch(/done/i);
+  });
+
+  it('a disabled hold shows no meter: there is nothing to hold for (Story 12.9)', () => {
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => OK} settings={settings()} disabled="needs every requirement met" />);
+    expect(button(container).querySelector('[data-hold-meter]')).toBeNull();
+  });
+
+  it('reads its progress as text on a meter: an empty bar, then HOLD · n % as it fills (Story 12.9)', async () => {
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={() => OK} settings={settings()} />);
+    const el = button(container);
+    const meter = el.querySelector<HTMLElement>('[data-hold-meter]')!;
+    expect(meter).not.toBeNull();
+    expect(meter.textContent).toBe('');
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    await advance(HOLD_MS / 2);
+    const text = meter.textContent ?? '';
+    expect(text).toMatch(/^HOLD · \d+ %$/);
+    const pct = Number(/(\d+) %/.exec(text)![1]);
+    expect(pct).toBeGreaterThan(0);
+    expect(pct).toBeLessThan(100);
+    // The bar's fill follows the same percentage.
+    expect(el.querySelector<HTMLElement>('[data-hold-fill]')!.style.width).toBe(`${pct}%`);
+    await advance(HOLD_MS / 4);
+    expect(Number(/(\d+) %/.exec(meter.textContent ?? '')![1])).toBeGreaterThan(pct);
+  });
+
+  it('announces a hold at its start and at its end, whether it confirms or is let go (Story 12.9)', async () => {
+    const onConfirm = vi.fn(() => OK);
+    const { container } = render(<HoldToConfirm verb="PRESTIGE" onConfirm={onConfirm} settings={settings()} />);
+    const el = button(container);
+    const said: string[] = [];
+    container.addEventListener(SAY_EVENT, (e) => said.push((e as CustomEvent<{ line: string }>).detail.line));
+
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0 });
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/PRESTIGE/i);
+    await advance(HOLD_MS / 2);
+    expect(said).toHaveLength(1);
+    fireEvent.pointerUp(el, { pointerId: 1, button: 0 });
+    expect(said).toHaveLength(2);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(el, { pointerId: 2, button: 0 });
+    await advance(HOLD_MS);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(said).toHaveLength(4);
+    // The two ends say different things: let go, or done.
+    expect(said[3]).not.toBe(said[1]);
   });
 
   it('a tap on a disabled hold raises its reason (Story 12.3), by pointer or keyboard, and confirms nothing', () => {
@@ -103,7 +145,7 @@ describe('HoldToConfirm, hold mode (Story 1.13)', () => {
     expect(onConfirm).not.toHaveBeenCalled();
     const half = filledCells(el);
     expect(half).toBeGreaterThan(0);
-    expect(half).toBeLessThan(RING_CELLS);
+    expect(half).toBeLessThan(HOLD_STEPS);
 
     await advance(HOLD_MS / 2 - 1);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -300,7 +342,7 @@ describe('HoldToConfirm, two-tap mode (Story 1.13)', () => {
     const { container } = render(<HoldToConfirm verb="Cancel" target="research" onConfirm={onConfirm} settings={twoTaps()} />);
     const el = button(container);
     expect(el.textContent).not.toContain('TAP AGAIN');
-    expect(el.querySelector('[data-ring]')).toBeNull();
+    expect(el.querySelector('[data-hold-meter]')).toBeNull();
 
     fireEvent.click(el, { detail: 1 });
     await advance(0);

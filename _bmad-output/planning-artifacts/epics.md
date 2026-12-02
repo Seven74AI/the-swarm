@@ -4383,7 +4383,7 @@ So that the late-game panels don't look like another app.
 - the `Button` primitive (no rounded `Purchase` buttons);
 - the `line` / `edge` tokens.
 
-A test greps those components for a raw `<button>` that bypasses the primitive and for mixed-case labels.
+A test greps those components for a raw `<button>` that bypasses the primitive and for mixed-case labels. Amended in the build: a raw `<button>` that is a disclosure (`aria-expanded`: a resource row opening its peek, the Transcendence heading) is not an action and stays. The resource row moved to `ui/sheets/ResourceRow.tsx`, so the check reads it alone.
 **And** the resource sheet shows no placeholder sparkline (`__`); a row with no history shows nothing.
 
 **Given** `#automation-panel .auto-toggle` (Transcendence WRKR)
@@ -4392,13 +4392,13 @@ A test greps those components for a raw `<button>` that bypasses the primitive a
 
 **Given** PRESTIGE's hold (`HoldToConfirm`)
 **When** it is held
-**Then** its progress is a meter at least 12 px tall, readable as text (`HOLD · 60 %`), and announced at its start and end.
+**Then** its progress is a meter at least 12 px tall, readable as text (`HOLD · 60 %`), and announced at its start and end. Amended in the build: the meter has no words at rest (an empty bar). A resting `HOLD` beside `PRESTIGE` made the face read `PRESTIGE HOLD` against its name `Hold to PRESTIGE`, which fails WCAG 2.5.3 (label in name). "Done" is said only when the action is accepted; a disabled hold shows no meter.
 
 **Given** Settings on a device with no fine pointer and no hover (`(hover: none) and (pointer: coarse)`)
 **When** it renders
 **Then** the keyboard shortcut rows are hidden, and the stored key bindings are kept.
 **And** a selected option differs from an unselected one by inverse video, not by outline brightness alone.
-**And** every option row is one line at 360 px at 100 % text.
+**And** every option row is one line at 360 px at 100 % text. Amended in the build: the options take the Button primitive's type size (`aside`) and 0.5rem a side; at body size HOLD TIME's five options didn't fit beside their title.
 
 **Given** the tile peek
 **When** it shows a yield

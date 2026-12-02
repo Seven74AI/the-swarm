@@ -221,7 +221,7 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
 
     const tcPanel = page.locator('#transcendence-panel');
     await expect(tcPanel).toBeVisible();
-    await expect(tcPanel.getByRole('heading', { name: /Transcendence/ })).toBeVisible();
+    await expect(tcPanel.getByRole('heading', { name: /TRANSCENDENCE/ })).toBeVisible();
     // Story 12.8: one line until opened; its words show once it is.
     const toggle = tcPanel.locator('button[aria-expanded]');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -238,10 +238,10 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     const tcPanel = page.locator('#transcendence-panel');
     // Pressed directly: the Transcendence cinematic over NEST takes taps.
     await tcPanel.locator('button[aria-expanded]').evaluate((el) => (el as HTMLElement).click());
-    await expect(tcPanel.getByText('Legacy Stats')).toBeVisible();
-    await expect(tcPanel).toContainText('Prestige Count');
-    await expect(tcPanel).toContainText('Legacy Points');
-    await expect(tcPanel).toContainText('Lifetime Food');
+    await expect(tcPanel.getByText('LEGACY STATS')).toBeVisible();
+    await expect(tcPanel).toContainText('PRESTIGE COUNT');
+    await expect(tcPanel).toContainText('LEGACY POINTS');
+    await expect(tcPanel).toContainText('LIFETIME FOOD');
   });
 
   test('all phase panels visible in transcendence', async ({ page }) => {

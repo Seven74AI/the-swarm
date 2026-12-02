@@ -62,7 +62,8 @@ describe('resource sheet', () => {
     const cap = selectEffectiveNestCapacity.value;
     open(Phase.COLONY, { food: 1_234_567 - 1_000_000, workers: cap, wood: 98_765 });
     for (const id of ['food', 'wood', 'workers'] as const) {
-      expect(cellOf(id, 'name')).toBe(RESOURCE_BY_ID[id].name);
+      // Story 12.9: the full name, in the shell's register (capitals).
+      expect(cellOf(id, 'name')).toBe(RESOURCE_BY_ID[id].name.toUpperCase());
       expect(cellOf(id, 'amount')).toBe(formatFull(gameState.value.resources[id]));
       expect(cellOf(id, 'source')).toBe(RESOURCE_BY_ID[id].source);
     }

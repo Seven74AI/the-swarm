@@ -50,7 +50,7 @@ async function typeRuleBreaks(page: Page): Promise<string[]> {
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const text = node.textContent?.trim() ?? '';
         const el = node.parentElement;
-        if (!text || !el || el.closest('.swarm-confirm__ring')) continue;
+        if (!text || !el) continue;
         if (el.closest('.visually-hidden')) continue;
         const rects = Array.from(el.getClientRects());
         if (!rects.some((r) => r.width > 0 && r.height > 0)) continue;

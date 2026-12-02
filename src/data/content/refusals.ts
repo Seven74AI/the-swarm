@@ -56,6 +56,8 @@ export const UI_REASONS = {
   atTopLevel: 'at the top level',
   /** Waiting for something earlier (was `NOT YET`). */
   needsFirst: (what: string) => `needs ${what} first`,
+  /** Story 12.9: a prestige unlock bought only at the start of a run (after a prestige). */
+  needsNewRun: 'needs a new run',
   /** FIGHT with no soldiers (was `train soldiers first`). */
   needsSoldiers: 'needs soldiers',
   /** FIGHT while a battle runs. */

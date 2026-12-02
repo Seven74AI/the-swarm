@@ -25,7 +25,7 @@ describe('Transcendence', () => {
   it('names itself and says the stars are still out of reach before Transcendence, victory or not (Story 6.9)', () => {
     const c = render(<Transcendence />).container;
     set({ victoryAchieved: true });
-    expect(c.textContent).toContain('Transcendence');
+    expect(c.textContent).toContain('TRANSCENDENCE');
     expect(c.textContent).toContain('THE STARS ARE STILL OUT OF REACH');
     expect(c.textContent).not.toContain('THE SWARM TRANSCENDS');
   });
@@ -38,15 +38,15 @@ describe('Transcendence', () => {
 
   it('shows the legacy stats, following the prestige data', () => {
     const c = render(<Transcendence />).container;
-    expect(c.textContent).toContain('Legacy Stats');
-    for (const label of ['Prestige Count', 'Legacy Points', 'Lifetime Food']) expect(c.textContent).toContain(label);
+    expect(c.textContent).toContain('LEGACY STATS');
+    for (const label of ['PRESTIGE COUNT', 'LEGACY POINTS', 'LIFETIME FOOD']) expect(c.textContent).toContain(label);
     const prestige = { ...gameState.value.prestige, count: 3, legacyPoints: 12345, totalFoodProduced: 98765 };
     set({ prestige });
     const value = (label: string) =>
       [...c.querySelectorAll('.stat-row')].find((r) => r.textContent?.includes(label))?.querySelector('.stat-value')?.textContent;
-    expect(value('Prestige Count')).toBe('3');
-    expect(value('Legacy Points')).toBe(formatFull(12345));
-    expect(value('Lifetime Food')).toBe(formatFull(98765));
+    expect(value('PRESTIGE COUNT')).toBe('3');
+    expect(value('LEGACY POINTS')).toBe(formatFull(12345));
+    expect(value('LIFETIME FOOD')).toBe(formatFull(98765));
   });
 });
 
@@ -63,6 +63,6 @@ describe('Transcendence on NEST is one line until opened (Story 12.8)', () => {
     act(() => toggle.click());
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(body.hidden).toBe(false);
-    expect(body.textContent).toContain('Legacy Stats');
+    expect(body.textContent).toContain('LEGACY STATS');
   });
 });

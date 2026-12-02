@@ -26,6 +26,6 @@ describe('FoodStock', () => {
 
   it('has a section heading', () => {
     const c = render(<FoodStock />).container;
-    expect(c.querySelector('h2.panel-title')?.textContent).toBe('Food');
+    expect(c.querySelector('h2.panel-title')?.textContent).toBe('FOOD');
   });
 });
