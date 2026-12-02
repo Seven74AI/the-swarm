@@ -72,6 +72,36 @@ describe('decision sheet', () => {
     expect(popup()!.querySelector('[data-sheet-close]')).toBeNull();
   });
 
+  it('lists each choice with its effect in the content, for the narrow grid where the buttons show names only (Story 12.10)', () => {
+    const def = byPolicy('costly');
+    show(def);
+    const items = [...popup()!.querySelectorAll<HTMLElement>('[data-decision-choices] li[data-choice-effect]')];
+    expect(items.map((li) => li.dataset.choiceEffect)).toEqual(def.choices.map((c) => c.id));
+    for (const [i, c] of def.choices.entries()) {
+      expect(items[i].textContent).toContain(c.label);
+      expect(items[i].textContent).toContain(c.costLine);
+    }
+    // Content, not controls: the list holds no button.
+    expect(popup()!.querySelector('[data-decision-choices] button')).toBeNull();
+  });
+
+  it('a blocked choice says why in its line of the list too (Story 12.10)', () => {
+    affordable.value = false;
+    const def = byPolicy('costly');
+    show(def);
+    const first = popup()!.querySelector<HTMLElement>(`[data-decision-choices] li[data-choice-effect="${def.choices[0].id}"]`)!;
+    // The line is the choice's cost, then why it can't be chosen, in brackets; the button's reason is the same words.
+    const reason = popup()!.querySelector<HTMLElement>(`button[data-choice="${def.choices[0].id}"] [data-cost]`)!.textContent!;
+    expect(first.textContent).toBe(`${def.choices[0].label}: ${def.choices[0].costLine} (${reason})`);
+  });
+
+  it('an affordable choice has no reason in its line (Story 12.10)', () => {
+    const def = byPolicy('costly');
+    show(def);
+    const first = popup()!.querySelector<HTMLElement>(`[data-decision-choices] li[data-choice-effect="${def.choices[0].id}"]`)!;
+    expect(first.textContent).toBe(`${def.choices[0].label}: ${def.choices[0].costLine}`);
+  });
+
   it('a timed event shows a timer meter and its IGNORE line', () => {
     const def = byPolicy('costly');
     show(def);

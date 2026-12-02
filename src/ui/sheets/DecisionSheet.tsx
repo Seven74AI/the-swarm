@@ -76,6 +76,24 @@ function ChoiceButton({ c, deps }: { c: DecisionChoiceDef; deps: DecisionSheetDe
   );
 }
 
+/**
+ * Each choice and what it costs or risks, as content (Story 12.10). Shown only on
+ * the narrow grid (Sheet.css), where the footer's buttons show their names only:
+ * at 320 px with 200 % text a cost line inside a button ran to 4 lines. As the room
+ * choice's picks (Story 12.4). A blocked choice says why here too.
+ */
+function ChoiceEffects({ def, deps }: { def: DecisionDef; deps: DecisionSheetDeps }) {
+  return (
+    <ul class="decision-choices" data-decision-choices="">
+      {def.choices.map((c) => (
+        <li key={c.id} data-choice-effect={c.id}>
+          {c.label}: {deps.canChoose(c.id).value ? c.costLine : `${c.costLine} (${blockedReason(c)})`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Timer({ def, open, timers }: { def: DecisionDef; open: OpenDecision; timers: DecisionTimerMode }) {
   const left = displayRemainingMs(open, timers);
   if (left === null || def.timerMs === undefined || open.remainingMs === null) return null;
@@ -112,7 +130,9 @@ export function DecisionSheet({ deps }: { deps: DecisionSheetDeps }) {
       actions={[<ChoiceButton key={def.choices[0].id} c={def.choices[0]} deps={deps} />, <ChoiceButton key={def.choices[1].id} c={def.choices[1]} deps={deps} />]}
     >
       <p class="decision-popup-desc">{def.situation}</p>
+      {/* The timer stays under the situation (DESIGN.md); the choices' effects follow it. */}
       {timed && <Timer def={def} open={open} timers={timers} />}
+      <ChoiceEffects def={def} deps={deps} />
       {def.ignorePolicy !== 'unavoidable' && <p data-ignore-line="">{`IGNORE: ${def.ignoreLine}`}</p>}
       {hint && <p data-timer-hint="">{TIMER_HINT}</p>}
     </ModalSheet>

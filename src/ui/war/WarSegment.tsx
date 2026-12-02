@@ -294,15 +294,12 @@ function MutationCard({ def, actions }: { def: MutationDef; actions: WarActions 
         ACQUIRED ✓
       </span>
     ) : (
+      // Story 12.10: one BUY (the card's title names what it buys) and one reason line. A
+      // `REQUIRES X` line said the prerequisite a second time, and the row ran to 7 lines at 200 % text.
       <>
-        {status === 'locked' && (
-          <span class="war-status war-dim" data-mutation-status="locked">
-            REQUIRES {upper(pre?.name ?? def.prerequisite ?? '')}
-          </span>
-        )}
         <Button
           verb="BUY"
-          target={upper(def.name)}
+          label={`Buy ${def.name}`}
           onPress={() => actions.buyMutation(def.id)}
           disabled={
             status === 'locked'

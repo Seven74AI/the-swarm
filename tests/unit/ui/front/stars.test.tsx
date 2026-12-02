@@ -88,6 +88,8 @@ describe('the star map', () => {
     // Once a ship has gone there the planet is known: PROBE is no longer offered.
     expect(document.querySelector('[data-planet-action="probe"]')).toBeNull();
     expect(c.querySelector('[data-stars-out]')!.textContent).toMatch(/TO EUROPA/);
+    // Story 12.10: the destination is one unbreakable name (KEPLER-442B never splits at its hyphen).
+    expect(c.querySelector('[data-stars-out] [data-out-destination]')?.textContent).toBe('EUROPA');
   });
 
   it('a refused action shows why, and pressing it does nothing', () => {
