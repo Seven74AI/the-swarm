@@ -6,6 +6,9 @@ import { createSceneClock, type SceneClock } from '../../../../src/ui/scenes/sce
 import { sceneBalance } from '../../../../src/data/balance/scene';
 import { formatFull } from '../../../../src/utils/format';
 import type { NestView } from '../../../../src/state/nestView';
+import { signal } from '@preact/signals-core';
+import { CharGridContext } from '../../../../src/ui/primitives/charGrid';
+import { spoken, visibleText } from '../../helpers/a11y';
 
 /**
  * Story 8.5 (FR44, UX-DR34): the nest scene draws the colony as countable
@@ -76,10 +79,45 @@ describe('NestScene (Story 8.5)', () => {
     const c = scene(view(26, 3, 2), (id) => opened.push(id));
     const buttons = [...c.querySelectorAll<HTMLButtonElement>('button[data-chamber]')];
     expect(buttons.map((b) => b.dataset.chamber)).toEqual(['brood', 'workers']);
-    expect(buttons[0].getAttribute('aria-label')).toBe('Brood: 3 eggs, 2 larvae');
-    expect(buttons[1].getAttribute('aria-label')).toBe('Workers: 26');
+    expect(spoken(buttons[0])).toBe('Brood: 3 eggs, 2 larvae');
+    expect(spoken(buttons[1])).toBe('Workers: 26');
     for (const b of buttons) fireEvent.click(b);
     expect(opened).toEqual(['brood', 'workers']);
+  });
+});
+
+describe('NestScene: labels never cover a control (Story 12.6)', () => {
+  afterEach(cleanup);
+
+  it('on the narrow grid the chamber buttons move to the text line under the scene, keeping their hooks, names and taps', () => {
+    const opened: string[] = [];
+    const c = render(
+      <CharGridContext.Provider value={signal(20)}>
+        <NestScene view={view(26, 3, 2)} onChamber={(id) => opened.push(id)} feed={{ blocked: null }} />
+      </CharGridContext.Provider>,
+    ).container;
+    const line = c.querySelector('[data-scene-line]')!;
+    expect(line).not.toBeNull();
+    const buttons = [...line.querySelectorAll<HTMLButtonElement>('button[data-chamber]')];
+    expect(buttons.map((b) => b.dataset.chamber)).toEqual(['brood', 'workers']);
+    // None left on the drawing.
+    expect(c.querySelectorAll('.nest-stage button[data-chamber]').length).toBe(0);
+    expect(spoken(buttons[0])).toBe('Feed the brood: 3 eggs, 2 larvae');
+    expect(visibleText(buttons[0])).toBe('FEED 3\u2009·\u20092');
+    expect(visibleText(buttons[1])).toBe('WRKR 26');
+    for (const b of buttons) fireEvent.click(b);
+    expect(opened).toEqual(['brood', 'workers']);
+  });
+
+  it('from Colony on the brood label is the short form, FEED while it can act and BROOD while blocked, with no reason on it', () => {
+    let c = render(<NestScene view={view(26, 3, 2)} onChamber={() => {}} feed={{ blocked: null }} />).container;
+    expect(visibleText(c.querySelector('button[data-chamber="brood"]')!)).toBe('FEED 3\u2009·\u20092');
+    cleanup();
+    c = render(<NestScene view={view(26, 3, 2)} onChamber={() => {}} feed={{ blocked: 'NEST FULL' }} />).container;
+    const brood = c.querySelector('button[data-chamber="brood"]')!;
+    expect(visibleText(brood)).toBe('BROOD 3\u2009·\u20092');
+    expect(spoken(brood)).toBe('Brood: 3 eggs, 2 larvae. Feed: nest full');
+    expect(brood.querySelector('[data-feed-reason]')).toBeNull();
   });
 });
 

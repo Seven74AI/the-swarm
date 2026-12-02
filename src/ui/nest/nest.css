@@ -167,6 +167,10 @@
   color: var(--color-dim);
   line-height: 1.2;
 }
+/* Story 12.6: FEED's reason, the line's own reason line (Row.css), under the counts. */
+.brood-line__reason {
+  flex: 1 1 100%;
+}
 /* Story 11.4: what the larvae the free rooms can take will eat, as a price tag. */
 .brood-line__eats {
   color: var(--color-dim);

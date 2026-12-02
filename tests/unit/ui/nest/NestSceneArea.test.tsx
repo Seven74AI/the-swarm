@@ -10,6 +10,7 @@ import { sceneBalance } from '../../../../src/data/balance/scene';
 import { formatFull } from '../../../../src/utils/format';
 import { testActions } from '../../helpers/actions';
 import { makeState } from '../../helpers/makeState';
+import { spoken, visibleText } from '../../helpers/a11y';
 
 /**
  * NEST's scene area: the nest scene (Story 8.5) in place of the Story 1.22
@@ -99,16 +100,16 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
     gameState.value = makeState({ phase: Phase.COLONY, resources: { eggs: 3, larvae: 4, workers: 7, nestCapacity: 20 }, larvaPipeline: { count: 4, progress: 0 } });
     const c = area(actions.feed);
     const brood = c.querySelector<HTMLButtonElement>('button[data-chamber="brood"]')!;
-    expect(brood.getAttribute('aria-label')).toMatch(/^Feed the brood/);
+    expect(spoken(brood)).toMatch(/^Feed the brood/);
     expect(brood.getAttribute('aria-disabled')).not.toBe('true');
+    // Story 12.6: the label is the short form, FEED eggs·larvae; the full counts are in the brood line.
+    expect(visibleText(brood)).toBe('FEED 3\u2009·\u20094');
+    expect(c.querySelector('[data-brood-counts]')!.textContent).toMatch(/3 EGGS.*4 LARVAE/);
     act(() => {
       fireEvent.click(brood);
     });
     expect(gameState.value.resources.workers).toBeGreaterThan(7);
     expect(document.querySelector('[data-chamber-peek="brood"]')).toBeNull();
-    // The label says it, and the counts stay in it.
-    expect(brood.textContent).toMatch(/^FEED THE BROOD/);
-    expect(brood.textContent).toMatch(/EGG/);
     // The workers chamber keeps its peek.
     act(() => {
       fireEvent.click(c.querySelector('button[data-chamber="workers"]')!);
@@ -122,8 +123,12 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
     let c = area(actions.feed);
     let brood = c.querySelector<HTMLButtonElement>('button[data-chamber="brood"]')!;
     expect(brood.getAttribute('aria-disabled')).toBe('true');
-    expect(c.querySelector('[data-feed-reason]')!.textContent).toMatch(/^FEED\s*·.*NEST FULL$/);
-    expect(brood.getAttribute('aria-label')).toMatch(/nest full/);
+    // Story 12.6: blocked, the button shows only its disabled face; the reason is the brood line's reason line.
+    expect(visibleText(brood)).toMatch(/^BROOD \d+\s·\s\d+$/);
+    expect(brood.querySelector('[data-feed-reason]')).toBeNull();
+    const reason = c.querySelector('[data-brood-feed] [data-reason][data-feed-reason]')!;
+    expect(reason.textContent).toBe('nest full');
+    expect(spoken(brood)).toMatch(/nest full/);
     const before = gameState.value;
     act(() => {
       fireEvent.click(brood);
@@ -135,7 +140,7 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
     c = area(actions.feed);
     brood = c.querySelector<HTMLButtonElement>('button[data-chamber="brood"]')!;
     expect(brood.getAttribute('aria-disabled')).toBe('true');
-    expect(c.querySelector('[data-feed-reason]')!.textContent).toMatch(/^FEED\s*·.*NO LARVAE$/);
+    expect(c.querySelector('[data-brood-feed] [data-reason][data-feed-reason]')!.textContent).toBe('no larvae');
   });
 
   it('the brood shows the feed prompt only while FEED can act, else BROOD with the reason, never both (#491)', () => {
@@ -150,8 +155,8 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
       gameState.value = state;
       const c = area(actions.feed);
       const brood = c.querySelector<HTMLButtonElement>('button[data-chamber="brood"]')!;
-      const prompt = /^FEED THE BROOD/.test(brood.textContent ?? '');
-      const named = /^Feed the brood/.test(brood.getAttribute('aria-label') ?? '');
+      const prompt = visibleText(brood).startsWith('FEED ');
+      const named = spoken(brood).startsWith('Feed the brood');
       const reason = c.querySelector('[data-feed-reason]') !== null;
       // FEED's own Result, from the very state the label was drawn from.
       const acts = actions.feed().ok;
@@ -159,7 +164,7 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
       expect(prompt).toBe(acts);
       expect(named).toBe(acts);
       expect(reason).toBe(!acts);
-      if (!acts) expect(brood.textContent).toMatch(/^BROOD/);
+      if (!acts) expect(visibleText(brood)).toMatch(/^BROOD \d+\s·\s\d+$/);
       cleanup();
     }
     // Both sides were exercised.
@@ -192,7 +197,7 @@ describe('NestSceneArea (Story 1.22, Story 8.5)', () => {
   it('Phase 1 keeps the brood peek and has no FEED', () => {
     gameState.value = makeState({ phase: Phase.EGG_LAYING, resources: { larvae: 4, workers: 2 } });
     const c = area(testActions().feed);
-    expect(c.querySelector('button[data-chamber="brood"]')!.getAttribute('aria-label')).toMatch(/^Brood/);
+    expect(spoken(c.querySelector('button[data-chamber="brood"]')!)).toMatch(/^Brood/);
     expect(c.querySelector('[data-feed-reason]')).toBeNull();
   });
 
