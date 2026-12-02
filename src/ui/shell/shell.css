@@ -119,6 +119,20 @@
   min-height: calc(var(--shell-primary-zone) - 1px);
 }
 
+/*
+ * A tab with no primary (LOG, MAP, STARS, WRKR with nothing to suggest; Story 12.7):
+ * the zone takes no height, so the content uses it (Shell.tsx measures the zone, and
+ * the scroll area's bottom padding follows).
+ */
+.shell-primary:not(:has(> .shell-primary-slot:not([hidden]) :is(button, p))) {
+  min-height: 0;
+  border-top: 0;
+}
+
+.shell-primary-slot:not(:has(button, p)) {
+  min-height: 0;
+}
+
 /* The lay-egg button as NEST's primary action: full width, one 48 px row. */
 .shell-primary .click-button-container {
   flex-direction: row;
@@ -183,6 +197,38 @@
 
 .tab-bar-dot {
   margin-left: 2px;
+}
+
+/* Story 12.7 (UX-DR59): glyph tabs, the active one with its 4-letter form beside the glyph. */
+.tab-bar-label--glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+
+.tab-bar-glyph {
+  /* Big enough to read at a glance, never wider than a 44 px tab with its padding. */
+  --glyph-size: min(1.5em, 26px);
+}
+
+/* The full labels the bar measures: invisible, no room of their own. */
+.tab-bar-measures {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tab-bar-measures .tab-bar-measure {
+  /* The roomy tab's type (shell.css .tab-bar-tab), its padding left out (the bar adds the tab's own). */
+  display: inline-block;
+  white-space: nowrap;
+  font-size: var(--type-aside);
+  letter-spacing: 0.05em;
 }
 
 .segment-row {

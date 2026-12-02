@@ -1,3 +1,4 @@
+import { shortTarget } from '../data/content/shortNames';
 import { goalFor, goalPercent } from '../state/queries';
 import { narrativeBalance } from '../data/balance/narrative';
 import type { GameState, ResearchProjectId } from '../state/GameState';
@@ -63,6 +64,8 @@ export interface SuggestedAction {
   readonly key: string;
   readonly verb: string;
   readonly target?: string;
+  /** The target's short form for a one-line primary (Story 12.7, `data/content/shortNames.ts`). */
+  readonly short?: string;
   readonly intent: ActionIntent;
   /** The panel that holds the target (the offline summary opens its tab). */
   readonly panel: PanelId;
@@ -400,7 +403,8 @@ function sellerIn(s: GameState, ref: ItemRef): PanelId {
 
 function suggestItem(s: GameState, ref: ItemRef, rule: NextActionRule): SuggestedAction {
   const def = defOf(ref);
-  return { kind: 'act', rule, key: itemKey(ref), verb: def.verb(s), target: def.target(s), intent: def.intent(s), panel: sellerIn(s, ref) };
+  const target = def.target(s);
+  return { kind: 'act', rule, key: itemKey(ref), verb: def.verb(s), target, short: shortTarget(target), intent: def.intent(s), panel: sellerIn(s, ref) };
 }
 
 function allocate(rule: NextActionRule, action: 'assignWorker' | 'unassignWorker', role: WorkerRole): SuggestedAction {

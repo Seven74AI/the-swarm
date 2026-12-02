@@ -47,6 +47,7 @@ import { Card } from '../primitives/Card';
 import { Meter } from '../primitives/Meter';
 import type { WarSession } from './warSession';
 import './war.css';
+import { shortTarget } from '../../data/content/shortNames';
 
 /** The actions WAR uses (a subset of `Actions`). */
 export interface WarActions extends AutomationRowActions {
@@ -492,6 +493,7 @@ export function WarPrimary({ session, segment }: { session: WarSession; segment:
         variant="primary"
         verb="FIGHT"
         target={upper(enemy.name)}
+        shortTarget={shortTarget(upper(enemy.name))}
         id="engage-battle"
         onPress={() => session.fight()}
         disabled={soldiers <= 0 ? UI_REASONS.needsSoldiers : running ? UI_REASONS.battleRunning : false}

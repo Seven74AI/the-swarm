@@ -95,6 +95,7 @@ export function NextActionButton({ next, perform, now = () => Date.now(), hook =
         variant="primary"
         verb={target.verb}
         target={target.target}
+        shortTarget={target.short}
         repeat={target.intent.action !== 'continuePhase'}
         onPress={() => perform(target.intent)}
         data-action={hook}

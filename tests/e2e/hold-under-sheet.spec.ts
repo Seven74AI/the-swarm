@@ -27,7 +27,7 @@ const COLONY = {
   roomJobs: { jobs: { gallery: 0 }, fresh: 0 },
 };
 
-// A phone: the choice slides up over DIG.
+// A phone: the touch is sent as a phone sends it.
 test.use({ hasTouch: true, isMobile: true });
 
 async function seed(page: Page): Promise<void> {
@@ -63,7 +63,7 @@ async function touchAt(page: Page, type: 'pointerdown' | 'pointerup', x: number,
   );
 }
 
-test('a held DIG stops when released over the room choice that slid over it, and stays stopped after a pick', async ({ page }) => {
+test('a held DIG stops when released over the room choice that opened mid-hold, and stays stopped after a pick', async ({ page }) => {
   await seed(page);
   const dig = page.locator('[data-nest-primary="dig"] button');
   const choice = page.locator('[data-room-job-choice]');
@@ -75,15 +75,12 @@ test('a held DIG stops when released over the room choice that slid over it, and
   expect(await touchAt(page, 'pointerdown', x, y)).toBe('dig');
   await page.clock.runFor(HOLD_DELAY_MS + REPEAT_INTERVAL_MS);
   await expect(choice).toBeVisible();
-  // The choice slides in over DIG (still held, still digging).
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(REPEAT_INTERVAL_MS);
-      return page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('[data-room-job-choice]'), [x, y] as const);
-    })
-    .toBe(true);
-  // The finger lifts where it was: the choice covers DIG there now, so the release lands on it.
-  expect(await touchAt(page, 'pointerup', x, y)).toBe('choice');
+  // The finger lifts on the choice, not on DIG: the release reaches another element, as when a sheet
+  // slides under a still finger. (Since Story 12.4 a peek sits above the primary zone, so the choice no
+  // longer covers DIG; what matters here is that a release elsewhere still ends the hold.)
+  await choice.evaluate((el, [px, py]) => {
+    el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 41, pointerType: 'touch', isPrimary: true, button: 0, clientX: px, clientY: py, bubbles: true, composed: true }));
+  }, [x, y] as const);
   await expect(dig).not.toHaveAttribute('data-pressed', 'true');
 
   // Let the readout catch up with the presses made before the release, then read it.

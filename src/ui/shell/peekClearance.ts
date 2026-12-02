@@ -12,13 +12,24 @@
 export const PEEK_CLEARANCE_PX = 16;
 const ROOM_VAR = '--peek-room';
 
-/** The nearest ancestor that scrolls vertically, or null. */
+/**
+ * The nearest ancestor that can scroll vertically, or null. Whether its content
+ * overflows yet doesn't matter: the room `keepAboveSheet` adds makes it scroll
+ * (a tab with no primary zone, Story 12.7, can leave a short view not overflowing).
+ */
 function scroller(el: HTMLElement): HTMLElement | null {
+  // The nearest ancestor that scrolls vertically now; else the shell's scroll area (or tab panel)
+  // the view sits in, which scrolls once room is added. Never a box that only scrolls sideways.
   for (let p = el.parentElement; p; p = p.parentElement) {
     const oy = getComputedStyle(p).overflowY;
     if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
   }
-  return null;
+  const area = el.closest<HTMLElement>('[data-shell-scroll]');
+  const canScroll = (e: HTMLElement | null) => !!e && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY);
+  if (canScroll(area)) return area;
+  // Desktop columns: each tab panel scrolls on its own.
+  const panel = el.closest<HTMLElement>('.shell-tab-panel');
+  return canScroll(panel) ? panel : null;
 }
 
 /** Scroll so `target`'s bottom sits at least `PEEK_CLEARANCE_PX` above `sheet`. */
@@ -30,8 +41,15 @@ export function keepAboveSheet(target: HTMLElement, sheet: Element | null, roomH
   const by = Math.ceil(PEEK_CLEARANCE_PX - gap) + 1;
   const s = scroller(target);
   if (s) {
-    const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
-    if (short > 0 && roomHost) {
+    // Room until it can scroll that far. A view shorter than its scroll area reads a scrollHeight
+    // clamped to the area, so one shortfall can undershoot: add, measure again (layout is synchronous).
+    // Never more than the area's height and the lift in all: if the room isn't landing in this
+    // scroller, it stops there rather than piling up.
+    let added = 0;
+    for (let i = 0; roomHost && i < 32; i++) {
+      const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
+      if (short <= 0 || added + short > s.clientHeight + by) break;
+      added += Math.ceil(short);
       const had = parseFloat(roomHost.style.getPropertyValue(ROOM_VAR)) || 0;
       roomHost.style.setProperty(ROOM_VAR, `${had + Math.ceil(short)}px`);
     }
