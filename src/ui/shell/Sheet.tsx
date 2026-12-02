@@ -20,8 +20,9 @@ import './Sheet.css';
  * and its request at `decision` priority) closes only by its own choices or timer: it has no `[ CLOSE ]`, and its scrim lets taps through,
  * because a tap there can't close it and the colony keeps running underneath.
  *
- * Peek: no scrim, at most 160 px tall, a header naming the target, at most two
- * actions (`[ CLOSE ]` included). The close shortcut closes it. It doesn't take focus.
+ * Peek: no scrim, a header naming the target, sized to its content up to half the
+ * screen and sitting above the primary zone and tab bar (Story 12.4); its footer holds
+ * its own choices and `[ CLOSE ]`. The close shortcut closes it. It doesn't take focus.
  */
 
 /** A downward drag of at least this many px closes a dismissible modal sheet. */
@@ -214,7 +215,7 @@ export interface PeekSheetProps extends Hooks {
   /** Names the target, e.g. `MEADOW · (5,3)`. */
   header: ComponentChildren;
   children?: ComponentChildren;
-  /** One action of its own; `[ CLOSE ]` is the second. */
+  /** Its own choices for the footer (one action, or a group of them); `[ CLOSE ]` follows. */
   action?: ComponentChildren;
 }
 

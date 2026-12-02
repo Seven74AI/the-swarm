@@ -217,7 +217,7 @@ UX-DR54 (Epic 12): Rows stack: a row's controls move onto their own line under i
 UX-DR55 (Epic 12): The reason line: a disabled control inside a row shows only its face (a Button outside a row keeps its cost-line reason); one reason line under its row, in whole words, says why (`[data-reason]`); a tap on a disabled control announces its reason and flashes the line; reasons are sentence case and start with `needs`, `no` or `at`, naming what is missing and how much.
 UX-DR56 (Epic 12): The automation sentence: `KEEP n <what> ▸` plus `[AUTO]` at the row's end (one line at 360 px and up at 100 % text), with the status line under it; a tap on the sentence opens a rule sheet with the stepper.
 UX-DR57 (Epic 12): The nest scene's chamber labels, the queen's control and the intruder are placed by a pure placer: each label's plate inside its chamber, no hit area over another control's; short forms (`FEED 3·2`, `BROOD 3·2`) when space is short; below 28 columns the chamber buttons move to a text line under the scene.
-UX-DR58 (Epic 12): Peeks size to their content up to 50dvh and sit above the primary zone and tab bar; every sheet's own choices and `[CLOSE]` are in a footer (`[data-sheet-actions]`) that is always in view, at most a third of the viewport; per-item actions scroll above it.
+UX-DR58 (Epic 12): Peeks size to their content up to 50dvh and sit above the primary zone and tab bar; every sheet's own choices and `[CLOSE]` are in a footer (`[data-sheet-actions]`) that is always in view, at most a third of the viewport (a sheet that can't be closed, such as a timed decision, may take what its choices need); per-item actions scroll above it.
 UX-DR59 (Epic 12): The chrome at large text: a one-row tab bar (glyphs, the active tab's 4-letter form), a one-line full-width primary zone (the item's short name when the target doesn't fit) that takes no height when a tab has no primary, a one-row strip.
 
 ### FR Coverage Map
@@ -4193,7 +4193,7 @@ So that a choice is never off screen, and a peek never blocks play.
 
 **Given** a modal sheet (a decision, a battle summary, the victory choice, the resource sheet, Settings, expedition and exploration results)
 **When** it opens
-**Then** it keeps its height rules.
+**Then** it keeps its height rules. Amended in the build: on phones the resource sheet's cap rises from 55vh to `min(85vh, max(55vh, 20rem))`. At 200 % text a resource's row of buttons is taller than a 55vh pane, so the row could never be scrolled fully into view.
 
 **Given** any sheet
 **When** it lays out
@@ -4215,7 +4215,7 @@ So that a choice is never off screen, and a peek never blocks play.
 
 **Given** the nest close-up (`NestCloseUp.tsx`) at 320×568 at 200 % text
 **When** it opens
-**Then** its part tabs are one row (short forms, as Story 12.7's tab bar), and its panel scrolls inside the overlay and never clips. Amended in the build: one row can't hold six 44 px tabs at 320 px with 200 % text (304 px against 288), and a sideways-scrolling row breaks Story 1.31 (no sideways scroll). So the tabs wrap into evenly filled rows, in whole words, every tab on screen, at most two rows at 100 % text.
+**Then** its part tabs are one row (short forms, as Story 12.7's tab bar), and its panel scrolls inside the overlay and never clips. Amended in the build: one row can't hold six 44 px tabs at 320 px with 200 % text (304 px against 288), and a sideways-scrolling row breaks Story 1.31 (no sideways scroll). So the tabs wrap into rows, in whole words, every tab on screen, at most two rows at 100 % text.
 **And** `CLOSE` stays in view (Story 9.27).
 
 ### Story 12.5: An automation rule reads as one line and opens to edit

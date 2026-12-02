@@ -40,12 +40,21 @@
 }
 
 /* Story 12.4 (UX-DR58): a peek sizes to its content up to half the screen, and sits above the
-   primary zone and the tab bar, which stay visible and tappable (a peek never blocks play). */
+   primary zone and the tab bar, which stay visible and tappable (a peek never blocks play).
+   It never runs past the top of the screen, however tall the bands under it. */
 .sheet--peek {
-  max-height: 50dvh;
-  bottom: calc(var(--shell-primary-h, 0px) + var(--shell-tab-bar-h, 0px));
+  --peek-bottom: calc(var(--shell-primary-h, 0px) + var(--shell-tab-bar-h, 0px));
+  max-height: min(50dvh, calc(100dvh - var(--peek-bottom) - env(safe-area-inset-top, 0px)));
+  bottom: var(--peek-bottom);
   padding-bottom: 0.5rem;
   gap: 0.5rem;
+}
+
+/* Landscape on a phone (reflow.css): the primary zone scrolls with the page, so only the tab bar is under a peek. */
+@media (max-height: 479px) and (max-width: 1023px) {
+  .sheet--peek {
+    --peek-bottom: var(--shell-tab-bar-h, 0px);
+  }
 }
 
 @keyframes sheet-rise {
@@ -120,15 +129,18 @@
 .sheet__actions .swarm-btn {
   max-width: 100%;
 }
-.sheet__actions .swarm-btn__line,
-.sheet__actions .swarm-btn__label,
-.sheet__actions .swarm-btn__verb {
-  white-space: normal;
+/* Only the label and verb wrap: the line keeps its own white-space, so a primary's `> `
+   prefix keeps its space, and `[ CLOSE ]` stays whole. */
+.sheet__actions .swarm-btn__label {
   flex-wrap: wrap;
 }
 .sheet__actions .swarm-btn__verb {
   flex: 0 1 auto;
   min-width: 0;
+  white-space: normal;
+}
+.sheet__actions .swarm-btn__prefix {
+  white-space: pre;
 }
 /* A sheet that can't be closed (a timed decision: its choices are the sheet) shows every choice:
    it may take the full height, its footer takes what the choices need, and the text above scrolls. */

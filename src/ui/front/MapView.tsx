@@ -7,62 +7,21 @@ import type { SheetController } from '../shell/SheetController';
 import { formatFull } from '../../utils/format';
 import { TERRAIN_GLYPHS } from '../glyphs/terrain';
 import { TilePeekSheet, tileName } from '../sheets/TilePeekSheet';
+import { followPeek } from '../shell/peekClearance';
 import type { OnRaid, TileActions } from './tileActions';
 import './map.css';
 
 /** The selected tile (by map index) while its peek is open; null otherwise. Session UI state. */
 export const selectedTile = signal<number | null>(null);
 
-/** How far the selected tile keeps above the peek sheet (Story 6.4). */
-export const PEEK_CLEARANCE_PX = 16;
+/** How far the selected tile keeps above the peek sheet (Story 6.4; now shared, `ui/shell/peekClearance`). */
+export { PEEK_CLEARANCE_PX } from '../shell/peekClearance';
 
 const stateWords = (t: MapTileView): string => {
   const words: string[] = [MAP_COPY.states[t.state]];
   if (t.posted > 0) words.push(`${t.posted} WORKERS`);
   return words.join(', ');
 };
-
-/** The nearest ancestor that scrolls vertically, or null. */
-function scroller(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const oy = getComputedStyle(p).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
-  }
-  return null;
-}
-
-/** The room added under the map while a peek is open, so even the bottom row can scroll clear of it. */
-const ROOM_VAR = '--peek-room';
-
-/**
- * Scroll so the tile's bottom sits at least `PEEK_CLEARANCE_PX` above the peek
- * sheet. Where the page can't scroll that far (the map near its end), room is
- * added under the map (`--peek-room`) first; `clearPeekRoom` takes it away.
- */
-export function keepAboveSheet(tile: HTMLElement, sheet: Element | null): void {
-  if (!sheet) return;
-  const gap = sheet.getBoundingClientRect().top - tile.getBoundingClientRect().bottom;
-  if (gap >= PEEK_CLEARANCE_PX) return;
-  // Scroll positions are whole pixels: round up, so a sub-pixel layout still clears it.
-  const by = Math.ceil(PEEK_CLEARANCE_PX - gap) + 1;
-  const s = scroller(tile);
-  const view = tile.closest<HTMLElement>('[data-map-view]');
-  if (s && view) {
-    const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
-    if (short > 0) {
-      const had = parseFloat(view.style.getPropertyValue(ROOM_VAR)) || 0;
-      view.style.setProperty(ROOM_VAR, `${had + Math.ceil(short)}px`);
-    }
-    s.scrollTop += by;
-  } else {
-    window.scrollBy(0, by);
-  }
-}
-
-/** Take away the room `keepAboveSheet` added. */
-export function clearPeekRoom(view: HTMLElement | null): void {
-  view?.style.removeProperty(ROOM_VAR);
-}
 
 function Tile({ t, index, onSelect }: { t: MapTileView; index: number; onSelect: (i: number, el: HTMLElement) => void }) {
   const G = t.state === 'hidden' ? null : TERRAIN_GLYPHS[t.state === 'home' ? 'home' : (t.type ?? 'empty')];
@@ -169,21 +128,18 @@ export function MapView({ actions, sheets, onRaid }: { actions: TileActions; she
   const pans = cols < GRID || rows < GRID;
   const select = (index: number, el: HTMLElement) => {
     selectedTile.value = index;
+    // The tile stays clear of its peek while it is open (Story 12.4: also when the peek grows).
+    let stop = () => {};
     sheets.open({
       priority: 'peek',
       render: () => <TilePeekSheet index={index} actions={actions} onRaid={onRaid} />,
       onClose: () => {
+        stop();
         if (selectedTile.value !== index) return;
         selectedTile.value = null;
-        clearPeekRoom(box.current);
       },
     });
-    // Once the peek is drawn, and again once its slide-in ends (its final place).
-    requestAnimationFrame(() => {
-      const sheet = document.querySelector('[data-tile-peek]')?.closest('.sheet') ?? null;
-      keepAboveSheet(el, sheet);
-      sheet?.addEventListener('animationend', () => keepAboveSheet(el, sheet), { once: true });
-    });
+    stop = followPeek(el, '[data-tile-peek]', box.current);
   };
   const pan = (dx: number, dy: number) =>
     setOrigin({ x: Math.max(0, Math.min(GRID - cols, ox + dx)), y: Math.max(0, Math.min(GRID - rows, oy + dy)) });

@@ -6,10 +6,12 @@ import type { SheetController } from './SheetController';
  * a planet, a chamber), so switching tabs closes it; left open, it would sit
  * over the new tab's content. Modal sheets are left alone. Returns the unbind.
  */
-export function bindPeekToTab(active: ReadonlySignal<string>, sheets: SheetController): () => void {
-  let was = active.peek();
+export function bindPeekToTab(active: ReadonlySignal<string>, sheets: SheetController, segment?: ReadonlySignal<string | null>): () => void {
+  // A FRONT segment change (MAP → WAR) leaves the peek's target behind too.
+  const where = () => `${active.value}/${segment?.value ?? ''}`;
+  let was = `${active.peek()}/${segment?.peek() ?? ''}`;
   return effect(() => {
-    const now = active.value;
+    const now = where();
     if (now === was) return;
     was = now;
     const open = sheets.state.peek().open;

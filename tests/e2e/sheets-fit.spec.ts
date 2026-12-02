@@ -4,6 +4,7 @@ import { CONTROL_ROW_SELECTORS, checkSheetButtons, measureLayout } from '../layo
 import { SEEDS, type AuditPhase } from '../audit/seeds';
 import { saveVersion } from '../audit/layout';
 import { openTab, viewsFor, type View } from '../audit/views';
+import { ROOM_JOBS } from '../../src/data/content/roomJobs';
 
 /**
  * Story 12.4 (#640, UX-DR58): every seedable sheet shows its actions. At 320, 360
@@ -14,6 +15,14 @@ import { openTab, viewsFor, type View } from '../audit/views';
  * view from the moment it opens; the nest close-up keeps every part tab on
  * screen in whole words (at most two rows at 100 % text) and CLOSE in view. The views are the audit's (`tests/audit/views.ts`).
  */
+/** The peeks among them: each must sit above the primary zone and tab bar. */
+const PEEKS = new Set(['brood-peek', 'room-choice', 'room-jobs-sheet', 'tile-peek', 'planet-peek']);
+/** What each peek was opened from: it must stay visible above the peek. */
+const TAPPED: Record<string, string> = {
+  'brood-peek': '[data-scene="nest"] [data-chamber="brood"]',
+  'tile-peek': '[data-tile][data-x="1"][data-y="0"]',
+  'planet-peek': '[data-planet="MARS"]',
+};
 const SHEETS = new Set(['brood-peek', 'room-choice', 'room-jobs-sheet', 'decision', 'intruder-part', 'nest-closeup', 'battle-summary', 'tile-peek', 'planet-peek', 'resource-sheet', 'settings']);
 const SETUPS = [
   [320, 568],
@@ -47,9 +56,9 @@ async function open(page: Page, phase: AuditPhase, view: View, width: number, he
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
 }
 
-/** Facts about the open sheet: peek clear of the bands, DIG tappable, close-up tabs and CLOSE. */
-const facts = (page: Page) =>
-  page.evaluate(() => {
+/** Facts about the open sheet: peek clear of the bands, DIG and the tab bar tappable, the tapped thing visible, footer size, close-up tabs and CLOSE. */
+const facts = (page: Page, tappedSelector: string | null) =>
+  page.evaluate((tapped) => {
     const peek = document.querySelector('[data-sheet="peek"]');
     const zone = document.querySelector('[data-primary-zone]');
     const tabBar = document.querySelector('[data-tab-bar]');
@@ -62,6 +71,17 @@ const facts = (page: Page) =>
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       digTappable = !!hit && dig.contains(hit);
     }
+    const tab = [...document.querySelectorAll<HTMLElement>('[data-tab]')].find((t) => t.getBoundingClientRect().height > 0) ?? null;
+    let tabTappable: boolean | null = null;
+    if (tab) {
+      const r = tab.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      tabTappable = !!hit && tab.contains(hit);
+    }
+    const target = tapped ? document.querySelector(tapped) : null;
+    const sheet = document.querySelector('[data-sheet]');
+    const footer = sheet?.querySelector('[data-sheet-actions]') ?? null;
+    const footerButtons = footer ? [...footer.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top)) : [];
     const tabEls = [...document.querySelectorAll('[data-nest-closeup] .nest-closeup__part')];
     const tabs = tabEls.map((t) => t.getBoundingClientRect().top);
     const tabsOnScreen = tabEls.every((t) => {
@@ -76,9 +96,17 @@ const facts = (page: Page) =>
       digTappable,
       closeupTabRows: new Set(tabs.map((t) => Math.round(t))).size,
       tabsOnScreen,
+      tabTappable,
+      targetBottom: target ? target.getBoundingClientRect().bottom : null,
+      peekTop: peek ? peek.getBoundingClientRect().top : null,
+      footerHeight: footer ? footer.getBoundingClientRect().height : null,
+      undismissible: sheet?.getAttribute('data-dismissible') === 'false',
+      footerRows: new Set(footerButtons).size,
+      hints: document.querySelectorAll('[data-room-job-hint]').length,
+      vh: innerHeight,
       closeInView: closeRect ? closeRect.top >= 0 && closeRect.bottom <= innerHeight + 0.5 : null,
     };
-  });
+  }, tappedSelector);
 
 const PHASES: AuditPhase[] = ['egg_laying', 'colony', 'combat', 'expansion', 'space'];
 for (const phase of PHASES) {
@@ -89,8 +117,19 @@ for (const phase of PHASES) {
           await open(page, phase, view, width, height, rootPx);
           const m = await page.evaluate(measureLayout, { controlRowSelectors: [...CONTROL_ROW_SELECTORS] });
           expect(checkSheetButtons(m).map((f) => `${f.hook} "${f.text}"`), 'every sheet button in view or reachable in its content').toEqual([]);
-          const f = await facts(page);
-          if (f.peekBottom !== null && f.bandTop !== null) expect(f.peekBottom, 'a peek sits above the primary zone and tab bar').toBeLessThanOrEqual(f.bandTop + 1);
+          const f = await facts(page, TAPPED[view.name] ?? null);
+          if (PEEKS.has(view.name)) {
+            expect(f.peekBottom, 'the peek is open').not.toBeNull();
+            expect(f.bandTop, 'the bands are measured').not.toBeNull();
+            expect(f.peekBottom!, 'a peek sits above the primary zone and tab bar').toBeLessThanOrEqual(f.bandTop! + 1);
+            if (phase !== 'egg_laying') expect(f.tabTappable, 'the tab bar stays tappable under a peek').toBe(true);
+          }
+          if (TAPPED[view.name]) expect(f.targetBottom!, 'what was tapped stays visible above its peek').toBeLessThanOrEqual(f.peekTop! + 1);
+          if (f.footerHeight !== null && !f.undismissible) expect(f.footerHeight, 'a footer takes at most a third of the screen').toBeLessThanOrEqual(f.vh / 3 + 1);
+          if (view.name === 'room-choice') {
+            expect(f.hints, 'every pick’s hint is listed').toBe(ROOM_JOBS.length + 1);
+            expect(f.footerRows, 'the picks and CLOSE take at most 3 rows').toBeLessThanOrEqual(3);
+          }
           if (view.name === 'room-choice') expect(f.digTappable, 'DIG stays tappable under the room choice').toBe(true);
           if (view.name === 'nest-closeup') {
             expect(f.tabsOnScreen, 'every close-up part tab is on screen').toBe(true);
@@ -102,3 +141,42 @@ for (const phase of PHASES) {
     }
   }
 }
+
+test('a far tile and the last planet stay above their peeks (Story 12.4)', async ({ page }) => {
+  for (const [phase, view, selector] of [
+    ['expansion', { name: 'far-tile', tab: 'front', segment: 'map' } as View, '[data-map-view] [data-tile]'],
+    ['space', { name: 'last-planet', tab: 'front', segment: 'stars' } as View, '[data-planet]:last-of-type'],
+  ] as const) {
+    await open(page, phase, view, 320, 568, 32);
+    const target = page.locator(selector).last();
+    await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await target.click();
+    await expect(page.locator('[data-sheet="peek"]')).toBeVisible();
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
+    await page.clock.runFor(200); // the clock is paused: rAF (followPeek) runs only as it moves
+    const gap = await page.evaluate((sel) => {
+      const t = [...document.querySelectorAll(sel)].at(-1)!.getBoundingClientRect();
+      const p = document.querySelector('[data-sheet="peek"]')!.getBoundingClientRect();
+      return p.top - t.bottom;
+    }, selector);
+    expect(gap, `${view.name} stays above its peek`).toBeGreaterThanOrEqual(0);
+    await page.goto('about:blank');
+  }
+});
+
+test('a footer primary keeps its "> " (Story 12.4)', async ({ page }) => {
+  // On the button harness: a sheet footer's primary, whose label may wrap there.
+  await page.goto('/the-swarm/tests/e2e/harness/button.html');
+  const btn = page.locator('[data-action="footer-primary"]');
+  await expect(btn).toBeVisible();
+  expect(await btn.evaluate((el) => (el as HTMLElement).innerText.trimStart().startsWith('> '))).toBe(true);
+});
+
+test('in landscape a peek sits on the tab bar and never runs off the top (Story 12.4)', async ({ page }) => {
+  const view = viewsFor('expansion').find((v) => v.name === 'tile-peek')!;
+  await open(page, 'expansion', view, 740, 360, 16);
+  const box = await page.locator('[data-sheet="peek"]').boundingBox();
+  expect(box!.y, 'the peek header is on screen').toBeGreaterThanOrEqual(0);
+  const bar = await page.locator('[data-tab-bar]').boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y + 1);
+});

@@ -6,6 +6,7 @@
 import '../../../src/ui/styles/tokens.css';
 import '../../../src/ui/styles/typography.css';
 import '../../../src/ui/styles/base.css';
+import '../../../src/ui/shell/Sheet.css';
 import '@preact/signals';
 import { render } from 'preact';
 import { Button } from '../../../src/ui/primitives/Button';
@@ -62,6 +63,10 @@ render(
         onPress={count('long')}
         data-action="long"
       />
+    </div>
+    {/* Story 12.4: a primary in a sheet's footer, where the label may wrap. */}
+    <div class="sheet__actions" style="width: 200px">
+      <Button variant="primary" verb="CHANGE" target="→ STING DRILL" onPress={count('tap')} data-action="footer-primary" />
     </div>
   </>,
   document.getElementById('harness')!,

@@ -92,6 +92,8 @@ export function Shell({ shell, views = {}, onContinue, tabKeys, grid }: ShellPro
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      document.body.style.removeProperty('--shell-primary-h');
+      document.body.style.removeProperty('--shell-tab-bar-h');
     };
     // The tab bar is drawn in a new place when the layout switches (Story 1.32): observe the new one.
   }, [columns]);

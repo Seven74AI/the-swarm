@@ -39,4 +39,15 @@ describe('a peek follows its tab (Story 12.4)', () => {
     expect(sheets.state.value.open?.priority).toBe('peek');
     stop();
   });
+
+  it('a FRONT segment change (MAP → WAR) closes a peek too', () => {
+    const active = signal('front');
+    const segment = signal<string | null>('map');
+    const sheets = createSheetController();
+    const stop = bindPeekToTab(active, sheets, segment);
+    sheets.open({ priority: 'peek', render: () => null });
+    segment.value = 'war';
+    expect(sheets.state.value.open).toBeNull();
+    stop();
+  });
 });

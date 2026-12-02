@@ -7,11 +7,13 @@
 .room-jobs__picks {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  /* In px, not rem: at 200 % text a pick still fits its name on one line at 320 px. */
+  gap: 4px;
   flex: 1 1 100%;
 }
 .room-jobs__picks .swarm-btn {
   width: 100%;
+  padding-inline: 4px;
 }
 .room-jobs__picks .swarm-btn:not([data-variant='disabled']) .swarm-btn__cost {
   display: none;
