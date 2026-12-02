@@ -9,8 +9,8 @@
    200 % text a pick still fits its name on one line. */
 .sheet__actions:has(> .room-jobs__picks) {
   display: grid;
-  font-size: var(--type-aside);
-  grid-template-columns: repeat(auto-fit, minmax(min(calc(9ch + 20px), calc(50% - 2px)), 1fr));
+  /* 9 characters of a button's mono label (0.6em each) plus its padding and edge. */
+  grid-template-columns: repeat(auto-fit, minmax(min(calc(9 * 0.6 * var(--type-aside) + 20px), calc(50% - 2px)), 1fr));
   gap: 4px;
 }
 .room-jobs__picks {
