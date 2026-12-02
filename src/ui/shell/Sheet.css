@@ -103,6 +103,9 @@
 }
 
 .sheet__body {
+  /* The containing block of what it positions (visually hidden labels, floats), so their
+     overflow scrolls with the body instead of spilling onto the clipped sheet. */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
