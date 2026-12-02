@@ -117,8 +117,8 @@ for (const phase of PHASES) {
           await open(page, phase, view, width, height, rootPx);
           const m = await page.evaluate(measureLayout, { controlRowSelectors: [...CONTROL_ROW_SELECTORS] });
           expect(checkSheetButtons(m).map((f) => `${f.hook} "${f.text}"`), 'every sheet button in view or reachable in its content').toEqual([]);
-          // The sheet clips nothing: what doesn't fit scrolls in its body (positioned labels included).
-          const spill = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-sheet]')].map((s) => s.scrollHeight - s.clientHeight));
+          // The sheet clips nothing: what doesn't fit scrolls in its body (positioned labels included), or the sheet scrolls.
+          const spill = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-sheet]')].map((s) => (['auto', 'scroll'].includes(getComputedStyle(s).overflowY) ? 0 : s.scrollHeight - s.clientHeight)));
           for (const px of spill) expect(px, 'the sheet itself clips nothing').toBeLessThanOrEqual(2);
           const f = await facts(page, TAPPED[view.name] ?? null);
           if (PEEKS.has(view.name)) {

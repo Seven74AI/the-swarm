@@ -131,6 +131,7 @@
 /* A footer button is never wider than the footer: its label wraps at spaces instead. */
 .sheet__actions .swarm-btn {
   max-width: 100%;
+  padding-inline: 8px; /* a few px more for a label at 320 px, 200 % text */
 }
 /* Only the label and verb wrap: the line keeps its own white-space, so a primary's `> `
    prefix keeps its space, and `[ CLOSE ]` stays whole. */
@@ -142,6 +143,10 @@
   min-width: 0;
   white-space: normal;
 }
+/* A glyph in a footer verb is one character wide, so `[ SETTINGS ⚙ ]` stays on one line at 320 px, 200 % text. */
+.sheet__actions .swarm-btn__verb .glyph {
+  --glyph-size: 1em;
+}
 .sheet__actions .swarm-btn__prefix {
   white-space: pre;
 }
@@ -149,6 +154,7 @@
    it may take the full height, its footer takes what the choices need, and the text above scrolls. */
 .sheet[data-dismissible='false'] {
   max-height: 100dvh;
+  overflow-y: auto; /* its choices never clip: past the screen, the whole sheet scrolls */
 }
 .sheet[data-dismissible='false'] > .sheet__actions {
   max-height: none;
