@@ -27,12 +27,19 @@ import { formatFull } from '../../utils/format';
 import { BUILDING_CARDS } from '../build/buildCatalog';
 import { RESOURCES } from '../shell/resourceCatalog';
 import { HoldToConfirm, type ConfirmSettings } from '../primitives/HoldToConfirm';
+import { Button } from '../primitives/Button';
+import { Card } from '../primitives/Card';
+import './log.css';
 
 /*
  * LOG → LEGACY's prestige card and Legacy tree (Story 1.36; Preact views
  * replacing the legacy PrestigePanel and PrestigeTreePanel, same markup and
- * hooks). LegacySection hosts them (Story 1.26). The visual redesign is
- * Epic 5's; the copy is unchanged.
+ * hooks). LegacySection hosts them (Story 1.26).
+ *
+ * Story 12.9 (one visual language): the shell's register. Interface copy in
+ * capitals, the colony's lines and cost lines in sentence case, actions through
+ * the `Button` primitive (PRESTIGE TREE, BUY), each upgrade a `Card`, and only
+ * the `line` / `edge` tokens for rules (`log.css`).
  */
 
 const PER_LP_PERCENT = Math.round(progressionBalance.productionPerLegacyPoint * PERCENT);
@@ -59,24 +66,23 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
   return (
     <div id="prestige-panel" class="panel prestige-panel" data-panel="prestige_panel" data-tooltip={PRESTIGE_TIP}>
       <div>
-        <div class="panel-title">Legacy Prestige</div>
-        <Stat label="Legacy Points" value={String(legacyPoints)} />
-        <Stat label="Prestige Count" value={String(count)} />
-        <button
-          type="button"
-          class="btn btn-tree"
-          onClick={() => document.getElementById('prestige-tree-panel')?.scrollIntoView?.({ block: 'start' })}
-        >
-          Prestige Tree
-        </button>
-        {lifetimeLpEarned > 0 && <Stat label="Production Bonus" value={`+${bonusPercent}%`} />}
-        <Stat label="Offline Efficiency" value={`${percent(efficiency)}%`} />
-        <Stat label="Offline Cap" value={`${capHours} h`} />
-        <Stat class="projected" label="Next Reset" value={available ? `+${selectProjectedLegacyPoints.value} LEGACY POINTS` : '—'} />
+        <div class="panel-title">LEGACY PRESTIGE</div>
+        <Stat label="LEGACY POINTS" value={String(legacyPoints)} />
+        <Stat label="PRESTIGE COUNT" value={String(count)} />
+        <Button
+          verb="PRESTIGE TREE"
+          className="btn-tree"
+          data-action="prestige-tree"
+          onPress={() => document.getElementById('prestige-tree-panel')?.scrollIntoView?.({ block: 'start' })}
+        />
+        {lifetimeLpEarned > 0 && <Stat label="PRODUCTION BONUS" value={`+${bonusPercent}%`} />}
+        <Stat label="OFFLINE EFFICIENCY" value={`${percent(efficiency)}%`} />
+        <Stat label="OFFLINE CAP" value={`${capHours} H`} />
+        <Stat class="projected" label="NEXT RESET" value={available ? `+${selectProjectedLegacyPoints.value} LEGACY POINTS` : '—'} />
         {selectTranscendenceReward.value.shown && (
           <Stat
             class="transcendences"
-            label="Transcendences"
+            label="TRANSCENDENCES"
             value={
               selectTranscendenceReward.value.next > selectTranscendenceReward.value.count
                 ? `${selectTranscendenceReward.value.count} → ${selectTranscendenceReward.value.next} · LATER PRESTIGES +${selectTranscendenceReward.value.nextPercent}% LEGACY POINTS`
@@ -85,7 +91,7 @@ export function PrestigeCard({ actions, confirmSettings }: { actions: Actions; c
           />
         )}
         {selectEntropyView.value.shown && (
-          <Stat class="entropy-bonus" label="Full Entropy" value={`+${selectEntropyBonusAtMax.value} LEGACY POINTS AT 100%`} />
+          <Stat class="entropy-bonus" label="FULL ENTROPY" value={`+${selectEntropyBonusAtMax.value} LEGACY POINTS AT 100%`} />
         )}
       </div>
       <div class="prestige-confirm">
@@ -146,44 +152,50 @@ function PrestigeNeeds() {
 }
 
 const TYPE_LABEL: Readonly<Record<PrestigeUpgrade['type'], string>> = {
-  production: 'Production',
-  unlock: 'Unlock',
-  offline: 'Offline',
-  limit: 'Limit',
+  production: 'PRODUCTION',
+  unlock: 'UNLOCK',
+  offline: 'OFFLINE',
+  limit: 'LIMIT',
 };
 
+/**
+ * One upgrade as a `Card` (Story 12.9): its name and kind, its effect, its price
+ * in legacy points (a sentence-case cost line), and BUY, or OWNED once bought.
+ * Hooks kept: `.prestige-tree-card` (with its state class), `.prestige-tree-card-name`,
+ * `.btn-tree-purchase`, `.prestige-tree-purchased-badge`.
+ */
 function UpgradeCard({ upgrade, actions }: { upgrade: PrestigeUpgrade; actions: Actions }) {
   const purchased = selectPrestigeTree.value.purchased.includes(upgrade.id);
   const points = selectPrestige.value.legacyPoints;
   const canPurchase = selectCanPurchasePrestigeUpgrade(upgrade.id).value;
   const short = !purchased && points < upgrade.cost;
   const state = purchased ? 'prestige-card-purchased' : short ? 'prestige-card-unaffordable' : 'prestige-card-available';
+  const name = upgrade.name.toUpperCase();
+  const reason = canPurchase ? false : short ? needsMore([{ resource: 'legacy points', amount: upgrade.cost - points }]) : REFUSAL_COPY.already_owned({});
   return (
     <div class={`prestige-tree-card ${state}`}>
-      <div class="prestige-tree-card-name">{upgrade.name}</div>
-      <div class="prestige-tree-card-type">{TYPE_LABEL[upgrade.type]}</div>
-      <div class="prestige-tree-card-desc">{upgrade.description}</div>
-      <div class="prestige-tree-card-footer">
-        {purchased ? (
-          <span class="prestige-tree-purchased-badge">Owned</span>
-        ) : (
-          <>
-            {/* LP is read in full (UX-DR42); since Story 6.9 the tree shows in Space, after the victory. */}
+      <Card
+        id={upgrade.id}
+        title={<span class="prestige-tree-card-name">{name}</span>}
+        level={TYPE_LABEL[upgrade.type]}
+        effect={upgrade.description.toUpperCase()}
+        // LP is read in full (UX-DR42); since Story 6.9 the tree shows in Space, after the victory.
+        cost={
+          purchased ? undefined : (
             <span class="prestige-tree-card-cost">
               {upgrade.cost} <Abbr shown="LP" full="legacy points" />
             </span>
-            <button
-              type="button"
-              class="btn btn-sm btn-tree-purchase"
-              disabled={!canPurchase}
-              title={canPurchase ? undefined : short ? needsMore([{ resource: 'legacy points', amount: upgrade.cost - points }]) : REFUSAL_COPY.already_owned({})}
-              onClick={() => actions.buyPrestigeUpgrade(upgrade.id)}
-            >
-              Purchase
-            </button>
-          </>
-        )}
-      </div>
+          )
+        }
+        affordable={purchased || canPurchase}
+        action={
+          purchased ? (
+            <span class="prestige-tree-purchased-badge">OWNED</span>
+          ) : (
+            <Button verb="BUY" label={`Buy ${upgrade.name}`} className="btn-tree-purchase" disabled={reason} onPress={() => actions.buyPrestigeUpgrade(upgrade.id)} />
+          )
+        }
+      />
     </div>
   );
 }
@@ -193,14 +205,14 @@ export function PrestigeTree({ actions }: { actions: Actions }) {
   const all = selectPrestigeTree.value.purchased.length >= PRESTIGE_UPGRADES.length;
   return (
     <div id="prestige-tree-panel" class="panel prestige-tree-panel" data-panel="prestige_tree_panel">
-      <div class="panel-title">Prestige Tree</div>
-      <Stat class="prestige-tree-points" label="Available Points" value={String(selectPrestige.value.legacyPoints)} />
+      <div class="panel-title">PRESTIGE TREE</div>
+      <Stat class="prestige-tree-points" label="AVAILABLE POINTS" value={String(selectPrestige.value.legacyPoints)} />
       <div class="prestige-tree-grid">
         {PRESTIGE_UPGRADES.map((u) => (
           <UpgradeCard key={u.id} upgrade={u} actions={actions} />
         ))}
       </div>
-      {all && <div class="prestige-tree-complete">All upgrades owned.</div>}
+      {all && <div class="prestige-tree-complete">ALL UPGRADES OWNED.</div>}
     </div>
   );
 }

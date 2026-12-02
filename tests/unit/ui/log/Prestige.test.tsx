@@ -64,17 +64,17 @@ describe('PrestigeCard', () => {
   it('keeps the #prestige-panel hooks and explains prestige on the panel', () => {
     const { panel } = card();
     expect(panel().classList.contains('prestige-panel')).toBe(true);
-    expect(panel().textContent).toContain('Legacy Prestige');
+    expect(panel().textContent).toContain('LEGACY PRESTIGE');
     expect(panel().getAttribute('data-tooltip')).toContain('Reset');
     expect(panel().getAttribute('data-panel')).toBe('prestige_panel');
   });
 
   it('shows the legacy points and prestige count, following them', () => {
     const { stat } = card();
-    expect(stat('Legacy Points')).toBe('0');
+    expect(stat('LEGACY POINTS')).toBe('0');
     set({ ...gameState.value, prestige: { ...gameState.value.prestige, legacyPoints: 5, count: 3 } });
-    expect(stat('Legacy Points')).toBe('5');
-    expect(stat('Prestige Count')).toBe('3');
+    expect(stat('LEGACY POINTS')).toBe('5');
+    expect(stat('PRESTIGE COUNT')).toBe('3');
   });
 
   it('PRESTIGE is disabled with the unmet requirements until they are met', () => {
@@ -144,21 +144,21 @@ describe('PrestigeCard', () => {
       const s = createInitialState();
       gameState.value = { ...s, prestige: { ...s.prestige, legacyPoints: 2, lifetimeLpEarned: 9 } };
       const { stat } = card();
-      expect(stat('Production Bonus')).toBe(`+${bonusPercent(9)}%`);
+      expect(stat('PRODUCTION BONUS')).toBe(`+${bonusPercent(9)}%`);
     });
 
     it('does not drop when LP is spent', () => {
       const s = createInitialState();
       gameState.value = { ...s, prestige: { ...s.prestige, legacyPoints: 9, lifetimeLpEarned: 9 } };
       const { stat } = card();
-      const before = stat('Production Bonus');
+      const before = stat('PRODUCTION BONUS');
       set({ ...gameState.value, prestige: { ...gameState.value.prestige, legacyPoints: 0 } });
-      expect(stat('Production Bonus')).toBe(before);
+      expect(stat('PRODUCTION BONUS')).toBe(before);
     });
 
     it('is hidden until any LP has been earned, and the tip names the per-LP share', () => {
       const { stat, panel } = card();
-      expect(stat('Production Bonus')).toBeUndefined();
+      expect(stat('PRODUCTION BONUS')).toBeUndefined();
       expect(panel().getAttribute('data-tooltip')).toContain(`+${bonusPercent(1)}%`);
     });
   });
@@ -224,7 +224,7 @@ describe('PrestigeTree', () => {
     const view = render(<PrestigeTree actions={testActions()} />);
     const cardOf = (name: string) =>
       [...view.container.querySelectorAll<HTMLElement>('#prestige-tree-panel .prestige-tree-card')].find(
-        (c) => c.querySelector('.prestige-tree-card-name')?.textContent === name,
+        (c) => c.querySelector('.prestige-tree-card-name')?.textContent === name.toUpperCase(),
       )!;
     return { view, cardOf };
   };
@@ -232,7 +232,13 @@ describe('PrestigeTree', () => {
   it('shows one card per upgrade, none buyable without legacy points', () => {
     const { view } = tree();
     expect(view.container.querySelectorAll('.prestige-tree-card')).toHaveLength(PRESTIGE_UPGRADES.length);
-    for (const b of view.container.querySelectorAll<HTMLButtonElement>('.btn-tree-purchase')) expect(b.disabled).toBe(true);
+    const buys = [...view.container.querySelectorAll<HTMLButtonElement>('.btn-tree-purchase')];
+    expect(buys).toHaveLength(PRESTIGE_UPGRADES.length);
+    // Story 12.9: BUY is the Button primitive, disabled with aria-disabled and a reason.
+    for (const b of buys) {
+      expect(b.classList.contains('swarm-btn')).toBe(true);
+      expect(b.getAttribute('aria-disabled')).toBe('true');
+    }
   });
 
   it('buys an upgrade it can afford, which then shows as owned', () => {
@@ -240,7 +246,7 @@ describe('PrestigeTree', () => {
     set({ ...gameState.value, prestige: { ...gameState.value.prestige, legacyPoints: upgrade.cost } });
     const { cardOf } = tree();
     const btn = cardOf(upgrade.name).querySelector<HTMLButtonElement>('.btn-tree-purchase')!;
-    expect(btn.disabled).toBe(false);
+    expect(btn.getAttribute('aria-disabled')).not.toBe('true');
     act(() => btn.click());
     expect(gameState.value.prestigeTree.purchased).toContain(upgrade.id);
     expect(gameState.value.prestige.legacyPoints).toBeLessThan(upgrade.cost);

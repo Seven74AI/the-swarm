@@ -69,3 +69,57 @@
   color: var(--color-dim);
   overflow-wrap: break-word;
 }
+
+/*
+ * LOG → LEGACY in the shell's register (Story 12.9, one visual language): square
+ * edges, rules in the `line` token, no fills or glows of their own. Each upgrade is
+ * a Card (Card.css); PRESTIGE TREE, BUY and PRESTIGE are Button / HoldToConfirm.
+ */
+.prestige-panel,
+.prestige-tree-panel {
+  border-radius: 0;
+  border-color: var(--color-line);
+}
+
+.prestige-panel .btn-tree {
+  margin-block: 0.5rem;
+}
+
+/* PRESTIGE: the full row, its hold meter across it. */
+.prestige-confirm {
+  margin-top: 0.75rem;
+}
+.prestige-confirm .btn-prestige {
+  width: 100%;
+}
+
+/* The next reset: a rule above it, its value dim until prestige is ready. */
+.prestige-panel .stat-row.projected {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-line);
+}
+
+.prestige-tree-points {
+  margin-bottom: 0.5rem;
+}
+
+/* One upgrade a line: the card's Row puts BUY beside its words while they fit. */
+.prestige-tree-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.prestige-tree-purchased-badge {
+  font-size: var(--type-aside);
+  color: var(--color-accent);
+}
+
+.prestige-tree-complete {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-dim);
+}

@@ -120,11 +120,11 @@ test.describe('Automation System (GM-3)', () => {
   test('research Basic Incubation enables auto egg rate', async ({ page }) => {
     await page.waitForSelector('#automation-panel', { timeout: 8000 });
 
-    // Enable toggle via evaluate (avoids DOM detachment from reactive effect)
-    await page.evaluate(() => {
-      const toggle = document.querySelector('#automation-panel .auto-toggle') as HTMLInputElement;
-      if (toggle && !toggle.checked) toggle.click();
-    });
+    // Enable the toggle (Story 12.9: a toggle button with aria-pressed)
+    const toggle = page.locator('#automation-panel .auto-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.evaluate((el: HTMLElement) => el.click());
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
     // Click Research button for Basic Incubation via evaluate
     await page.evaluate(() => {
@@ -141,10 +141,10 @@ test.describe('Automation System (GM-3)', () => {
     await page.waitForSelector('#automation-panel', { timeout: 8000 });
 
     // Enable toggle + research basic_incubation
-    await page.evaluate(() => {
-      const toggle = document.querySelector('#automation-panel .auto-toggle') as HTMLInputElement;
-      if (toggle && !toggle.checked) toggle.click();
-    });
+    const toggle = page.locator('#automation-panel .auto-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.evaluate((el: HTMLElement) => el.click());
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => {
       const btn = document.querySelector('[data-research="basic_incubation"] button') as HTMLButtonElement;
       if (btn && !btn.disabled) btn.click();

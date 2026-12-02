@@ -25,3 +25,21 @@
   padding-block: 0.25rem;
   margin-bottom: 0.5rem;
 }
+
+/* Story 12.9: the shell's register, square edges and rules in the `line` token. */
+.transcendence-panel {
+  border-radius: 0;
+  border-color: var(--color-line);
+}
+
+.transcendence-status,
+.transcendence-stats {
+  margin-top: 0.5rem;
+}
+
+.transcendence-stats-title {
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-dim);
+}

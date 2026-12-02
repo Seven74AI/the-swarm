@@ -131,7 +131,7 @@ function BuildingRow({ id, actions }: { id: AutomationBuildingType; actions: Aut
  * Transcendence (tabs.ts). The auto-production toggle, the current auto egg
  * rate, the automation research and the automation buildings as cards.
  * Keeps the legacy hooks: `#automation-panel`, `.auto-toggle-label`,
- * `.auto-toggle`, `.auto-rate`, `.research-row[data-research]` (`.researched`)
+ * `.auto-toggle` (a toggle button with `aria-pressed` since Story 12.9), `.auto-rate`, `.research-row[data-research]` (`.researched`)
  * and `.auto-building-row[data-building]`.
  */
 export function AutomationSection({ actions }: { actions: AutomationActions }) {
@@ -139,15 +139,18 @@ export function AutomationSection({ actions }: { actions: AutomationActions }) {
   return (
     <section id="automation-panel" class="automation-panel wrkr-automation" aria-label="Automation">
       <h2 class="panel-title">AUTOMATION</h2>
-      <label class="auto-toggle-label">
-        <input
-          type="checkbox"
+      {/* Story 12.9: a 44 px toggle button in the shell's register (inverse when on), not a native checkbox. */}
+      <p class="auto-toggle-label">
+        <button
+          type="button"
           class="auto-toggle"
-          checked={enabled}
-          onChange={(e) => actions.setAutoProduction((e.currentTarget as HTMLInputElement).checked)}
-        />{' '}
-        AUTO-LAY EGGS
-      </label>
+          aria-pressed={enabled ? 'true' : 'false'}
+          data-action="toggle-auto-production"
+          onClick={() => actions.setAutoProduction(!selectAutoProduction.peek().enabled)}
+        >
+          <span aria-hidden="true">[</span>AUTO-LAY EGGS<span aria-hidden="true">]</span>
+        </button>
+      </p>
       <p class="auto-rate">
         AUTO RATE <strong>{formatRate(selectAutoEggRate.value)} EGGS/S</strong>
       </p>

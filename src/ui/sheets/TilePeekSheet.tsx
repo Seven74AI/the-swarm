@@ -26,7 +26,7 @@ export function TilePeekSheet({ index, actions, onRaid }: { index: number; actio
         <span data-tile-fact="state">{state}</span>
         <Sep />
         <span data-tile-fact="yield">
-          {p.yield ? `+${p.yield.perWorkerPerSec}/S ${p.yield.resource.toUpperCase()} A WORKER` : p.state === 'hidden' ? MAP_COPY.risks.unknown : MAP_COPY.noYield}
+          {p.yield ? `+${p.yield.perWorkerPerSec}/S ${p.yield.resource.toUpperCase()} · PER WORKER` : p.state === 'hidden' ? MAP_COPY.risks.unknown : MAP_COPY.noYield}
         </span>
         <Sep />
         <span data-tile-fact="risk">RISK: {MAP_COPY.risks[p.risk]}</span>

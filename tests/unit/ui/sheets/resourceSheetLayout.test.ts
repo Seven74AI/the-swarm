@@ -33,13 +33,19 @@ describe('formatSheetRate', () => {
 });
 
 describe('sparkline', () => {
-  it('draws one cell per value, low to high, and a flat line when nothing moves', () => {
+  it('draws one cell per value, low to high', () => {
     const s = sparkline([1, 2, 3, 4, 5, 6, 7, 8]);
     expect([...s]).toHaveLength(8);
     expect(s[0]).toBe('▁');
     expect(s[s.length - 1]).toBe('█');
-    expect(new Set([...sparkline([5, 5, 5])]).size).toBe(1);
     expect(sparkline([])).toBe('');
+  });
+
+  // Story 12.9: no placeholder line (`▁▁`, read as `__`). A history that never moved, or a single sample, draws nothing.
+  it('draws nothing when nothing moved or there is one sample', () => {
+    expect(sparkline([5, 5, 5])).toBe('');
+    expect(sparkline([0, 0])).toBe('');
+    expect(sparkline([7])).toBe('');
   });
 });
 

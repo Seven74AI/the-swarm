@@ -53,7 +53,7 @@ export interface ResourceRow {
    * so a slow resource still shows its pace.
    */
   readonly ratePerSec: number;
-  /** The last `sheetBalance.sparkWindowMs` of the amount as a text sparkline (Story 9.10); '' until there are two samples. */
+  /** The last `sheetBalance.sparkWindowMs` of the amount as a text sparkline (Story 9.10); empty until the amount has moved (Story 12.9). */
   readonly spark: string;
   /** Storage cap, or `null` when the resource has none. */
   readonly cap: number | null;

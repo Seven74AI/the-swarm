@@ -226,11 +226,15 @@ export function formatSheetRate(perSec: number): string {
 
 const SPARK_CELLS = '▁▂▃▄▅▆▇█';
 
-/** A text sparkline (Story 9.10): one cell per value, scaled from the lowest to the highest; flat when nothing moves. */
+/**
+ * A text sparkline (Story 9.10): one cell per value, scaled from the lowest to the highest.
+ * Story 12.9: nothing when nothing moved, so a row never shows a placeholder line (`▁▁`).
+ */
 export function sparkline(values: readonly number[]): string {
-  if (values.length === 0) return '';
+  if (values.length < 2) return '';
   const lo = Math.min(...values);
   const hi = Math.max(...values);
+  if (hi <= lo) return '';
   const top = SPARK_CELLS.length - 1;
-  return values.map((v) => SPARK_CELLS[hi > lo ? Math.round(((v - lo) / (hi - lo)) * top) : 0]).join('');
+  return values.map((v) => SPARK_CELLS[Math.round(((v - lo) / (hi - lo)) * top)]).join('');
 }

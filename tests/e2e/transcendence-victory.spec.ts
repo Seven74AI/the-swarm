@@ -238,10 +238,10 @@ test.describe('Transcendence Victory — Phase Transition & Overlay', () => {
     const tcPanel = page.locator('#transcendence-panel');
     // Pressed directly: the Transcendence cinematic over NEST takes taps.
     await tcPanel.locator('button[aria-expanded]').evaluate((el) => (el as HTMLElement).click());
-    await expect(tcPanel.getByText('Legacy Stats')).toBeVisible();
-    await expect(tcPanel).toContainText('Prestige Count');
-    await expect(tcPanel).toContainText('Legacy Points');
-    await expect(tcPanel).toContainText('Lifetime Food');
+    await expect(tcPanel.getByText('LEGACY STATS')).toBeVisible();
+    await expect(tcPanel).toContainText('PRESTIGE COUNT');
+    await expect(tcPanel).toContainText('LEGACY POINTS');
+    await expect(tcPanel).toContainText('LIFETIME FOOD');
   });
 
   test('all phase panels visible in transcendence', async ({ page }) => {

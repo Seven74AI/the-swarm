@@ -18,6 +18,18 @@
 
 /* .settings-row is a Row (Story 12.2, Row.css): the title, then its options beside it or under it. */
 
+/*
+ * Story 12.9: one line per option row at 360 px. The title's starting width is its
+ * longest word, not Row's 8rem, so the options join it on the line while they fit;
+ * it still grows into the free space, and the options still wrap under it when they don't.
+ */
+.settings-row {
+  column-gap: 0.25rem;
+}
+.settings-row > .row__info {
+  flex-basis: min-content;
+}
+
 .settings-row__title {
   font-size: var(--type-meta);
   color: var(--color-dim);
@@ -26,7 +38,8 @@
 .settings-row__options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  /* Story 12.9: each option has its own 1 px edge, so 2 px keeps them apart. */
+  gap: 2px;
 }
 
 .settings-row__note {
@@ -38,17 +51,22 @@
 .settings-option {
   min-height: 44px;
   min-width: 44px;
-  padding: 0 0.75rem;
+  /* Story 12.9: 0.5rem a side keeps HOLD TIME's five options on its title's line at 360 px. */
+  padding: 0 0.5rem;
   font: inherit;
+  /* The Button primitive's type (Button.css): one register for every control. */
+  font-size: var(--type-aside);
   color: var(--color-dim);
   background: transparent;
   border: 1px solid var(--color-line);
   cursor: pointer;
 }
 
+/* Story 12.9: the selected option is inverse video, not a brighter outline alone. */
 .settings-option[aria-pressed="true"],
 .settings-key__key[data-listening="true"] {
-  color: var(--color-accent);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   border-color: var(--color-accent);
 }
 
@@ -79,4 +97,15 @@
   min-width: 0;
   white-space: normal;
   overflow-wrap: break-word;
+}
+
+/*
+ * Story 12.9: a touch screen with no hover and no fine pointer has no keyboard to
+ * map, so the shortcut rows go. Only hidden: the stored bindings stay as set.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .settings-row[data-setting="keyboardShortcuts"],
+  .settings-row[data-setting="keyBindings"] {
+    display: none;
+  }
 }
