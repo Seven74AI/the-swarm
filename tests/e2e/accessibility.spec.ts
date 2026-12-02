@@ -112,11 +112,18 @@ for (const [name, vp] of [['phone', PHONE], ['desktop', DESKTOP]] as const) {
         await openTab(page, tab, segment);
         const row = page.locator(`[data-automation="${verb}"]`);
         await row.scrollIntoViewIfNeeded();
-        await expect(row.getByRole('button', { name: /^Keep .* more$/ })).toBeVisible();
-        await expect(row.getByRole('button', { name: /^Keep .* fewer$/ })).toBeVisible();
+        await expect(row.getByRole('button', { name: /^KEEP \d+ / })).toBeVisible();
         await expect(row.getByRole('button', { name: 'AUTO', pressed: true })).toBeVisible();
         await expect(row.locator('[data-automation-status]')).toBeVisible();
         expect(await axe(page), verb).toEqual([]);
+        // Story 12.5: the rule sheet names its steps too.
+        await row.getByRole('button', { name: /^KEEP \d+ / }).click();
+        const sheet = page.locator(`[data-automation-sheet="${verb}"]`);
+        await expect(sheet.getByRole('button', { name: /^Keep .* more$/ })).toBeVisible();
+        await expect(sheet.getByRole('button', { name: /^Keep .* fewer$/ })).toBeVisible();
+        expect(await axe(page), `${verb} rule sheet`).toEqual([]);
+        await sheet.locator('[data-sheet-close]').click();
+        await expect(sheet).toHaveCount(0);
       }
       await expect(page.locator('[data-automation="train"] [data-automation-status="blocked"]')).toContainText('no free workers');
     });

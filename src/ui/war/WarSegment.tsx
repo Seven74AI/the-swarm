@@ -3,6 +3,7 @@ import { REFUSAL_COPY, UI_REASONS } from '../../data/content/refusals';
 import { selectedTile } from '../front/MapView';
 import type { ReadonlySignal } from '@preact/signals-core';
 import { AutomationRow, type AutomationRowActions } from '../shell/AutomationRow';
+import type { SheetController } from '../shell/SheetController';
 import type { ActionResult } from '../../actions';
 import type { SegmentId } from '../../data/content/tabs';
 import {
@@ -262,15 +263,15 @@ function EquipmentCard({ item, actions }: { item: (typeof EQUIPMENT)[number]; ac
 }
 
 /** Soldiers, training and equipment, in `#soldier-panel` (replaces SoldierPanel). */
-export function SoldiersSection({ actions }: { actions: WarActions }) {
+export function SoldiersSection({ actions, sheets }: { actions: WarActions; sheets: SheetController }) {
   return (
     <div class="war-section" data-war="soldiers">
       <h2 class="panel-title">SOLDIERS</h2>
       <TrainingLine />
       <StatsLine />
       <TrainButton actions={actions} />
-      {/* Under TRAIN once training can be automated (Story 4.10): KEEP [−] N [+] IN TRAINING [AUTO]. */}
-      <AutomationRow verb="train" actions={actions} />
+      {/* Under TRAIN once training can be automated (Story 4.10): KEEP N IN TRAINING ▸ [AUTO] (Story 12.5). */}
+      <AutomationRow verb="train" actions={actions} sheets={sheets} />
       <div class="panel-subtitle">EQUIPMENT</div>
       {EQUIPMENT.map((e) => (
         <EquipmentCard key={e.id} item={e} actions={actions} />

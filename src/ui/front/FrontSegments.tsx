@@ -32,7 +32,7 @@ export function MapSegment({ actions, sheets, onRaid }: FrontSegmentDeps) {
         <MapView actions={actions} sheets={sheets} onRaid={onRaid} />
       </Panel>
       <div class="panel recruit-panel" data-recruit-panel="">
-        <RecruitSection actions={actions} />
+        <RecruitSection actions={actions} sheets={sheets} />
       </div>
       <Panel id="expedition_panel" domId="expedition-panel" class="panel expedition-panel">
         <ExpeditionsSection />

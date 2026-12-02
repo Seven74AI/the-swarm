@@ -71,9 +71,14 @@ test.describe('automation target rows', () => {
     await openTab(page, 'front', 'war');
     const row = war(page).locator('[data-automation="train"]');
     await row.scrollIntoViewIfNeeded();
-    const target = Number(await row.locator('[data-stepper-value]').textContent());
-    await row.locator('[data-step="add"]').click();
-    await expect(row.locator('[data-stepper-value]')).toHaveText(String(target + 1));
+    // Story 12.5: the sentence opens the rule sheet, where the stepper lives.
+    await row.locator('button[data-action="edit-automation"]').click();
+    const sheet = page.locator('[data-automation-sheet="train"]');
+    const target = Number(await sheet.locator('[data-stepper-value]').textContent());
+    await sheet.locator('[data-step="add"]').click();
+    await expect(sheet.locator('[data-stepper-value]')).toHaveText(String(target + 1));
+    await sheet.locator('[data-sheet-close]').click();
+    await expect(row.locator('button[data-action="edit-automation"]')).toContainText(`KEEP ${target + 1} `);
     await row.getByRole('button', { name: 'AUTO' }).click();
     await expect(row.getByRole('button', { name: 'AUTO' })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => army(page)).toBe(target + 1);

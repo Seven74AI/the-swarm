@@ -1,17 +1,56 @@
-/* Automation target row (Story 4.10, UX-DR16). DESIGN.md → Automation target row; colours only from the phase aliases. */
-.automation-row { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.5rem 0; }
-.automation-row__line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; min-height: 2.75rem; }
-.automation-row__keep,
-.automation-row__what { align-self: center; color: var(--color-accent); }
-.automation-row__auto {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0 0.5rem;
+/* Automation target row (Story 4.10, UX-DR16; Story 12.5, UX-DR56). DESIGN.md → Automation target row; colours only from the phase aliases. */
+.automation-row {
+  --auto-w: max(44px, calc(6ch + 0.5rem + 2px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+  font-size: var(--type-body);
+  line-height: 1.4;
+}
+/*
+ * The sentence takes the row; [AUTO] sits at the end of its first line. A float as
+ * wide as [AUTO] (and as tall as its 44 px) opens the room for it, so only that line
+ * gives way, the sentence wraps at spaces only, and [AUTO] never sits between its words.
+ */
+.automation-row__line { position: relative; min-height: 44px; }
+.automation-row__rule {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: max(0px, calc((44px - 1lh) / 2 - 1px)) 0.5rem;
   font: inherit;
   color: var(--color-accent);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
   background: transparent;
   border: 1px solid var(--color-edge);
   border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.automation-row__room {
+  float: right;
+  width: calc(var(--auto-w) - 0.5rem);
+  /* One line: the sentence's first line, centred on [AUTO]'s 44 px. */
+  height: 1lh;
+}
+.automation-row__auto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  box-sizing: border-box;
+  width: var(--auto-w);
+  min-height: 44px;
+  padding: 0 0.25rem;
+  font: inherit;
+  color: var(--color-accent);
+  background: var(--color-bg, transparent);
+  border: 1px solid var(--color-edge);
+  border-radius: 0;
+  touch-action: manipulation;
 }
 /* Inverse when on (UX-DR16). */
 .automation-row__auto[aria-pressed='true'] {
@@ -22,12 +61,10 @@
 .automation-row__status { margin: 0; color: var(--color-dim); }
 .automation-row__status[data-warn] { color: var(--color-warn); }
 
-/* NEST's brood line (Story 9.7): one line, no margin of its own. */
-.automation-row--compact { margin: 0; }
-.automation-row--compact { flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.automation-row--compact .stepper,
-.automation-row--compact .stepper__row { max-width: 100%; flex-wrap: wrap; }
-.automation-row--compact .automation-row__line { align-items: center; }
-/* Each control keeps its 44 px target, with no padding beyond it. */
-.automation-row--compact [data-step] { padding-inline: 0; }
-.automation-row--compact .automation-row__auto { padding-inline: 0.25rem; }
+/* NEST's brood line (Story 9.7): on its own line under the counts, with no margin of its own. */
+.automation-row--compact { margin: 0; flex: 1 1 100%; min-width: 0; max-width: 100%; }
+
+/* The rule sheet (Story 12.5): the stepper and [AUTO], wrapping on a narrow screen. */
+.automation-sheet__line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.automation-sheet__line .stepper { max-width: 100%; }
+.automation-sheet__line .automation-row__auto { position: static; width: auto; min-width: 44px; padding: 0 0.5rem; }

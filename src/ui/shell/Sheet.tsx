@@ -217,20 +217,39 @@ export interface PeekSheetProps extends Hooks {
   children?: ComponentChildren;
   /** Its own choices for the footer (one action, or a group of them); `[ CLOSE ]` follows. */
   action?: ComponentChildren;
+  /** Relabels `[ CLOSE ]`, e.g. `DONE` (Story 12.5's rule sheet). */
+  closeLabel?: string;
+  /**
+   * Opt-in (Story 12.5): focus moves to the header when the peek opens and back
+   * to its trigger when it closes. A peek doesn't take focus by default.
+   */
+  focus?: boolean;
 }
 
-export function PeekSheet({ header, children, action, ...hooks }: PeekSheetProps) {
-  const { close } = useContext(SheetContext);
+export function PeekSheet({ header, children, action, closeLabel, focus = false, ...hooks }: PeekSheetProps) {
+  const { close, trigger } = useContext(SheetContext);
   const headerId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!focus) return;
+    const el = panel.current;
+    head.current?.focus();
+    return () => {
+      const active = document.activeElement;
+      const lost = !active || active === document.body || !active.isConnected || (el?.contains(active) ?? false);
+      if (lost && trigger?.isConnected) trigger.focus();
+    };
+  }, [focus, trigger]);
   return (
-    <div class="sheet sheet--peek" data-sheet="peek" role="dialog" aria-labelledby={headerId} {...hooks}>
-      <div class="sheet__header" id={headerId} data-sheet-header="">
+    <div class="sheet sheet--peek" data-sheet="peek" role="dialog" aria-labelledby={headerId} ref={panel} {...hooks}>
+      <div class="sheet__header" id={headerId} data-sheet-header="" ref={head} tabIndex={focus ? -1 : undefined}>
         {header}
       </div>
       <div class="sheet__body">{children}</div>
       <div class="sheet__actions" data-sheet-actions="">
         {action}
-        <CloseButton close={close} />
+        <CloseButton label={closeLabel} close={close} />
       </div>
     </div>
   );

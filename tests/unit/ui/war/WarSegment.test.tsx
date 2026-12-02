@@ -1,3 +1,4 @@
+import { createSheetController } from '../../../../src/ui/shell/SheetController';
 import { combatBalance } from '../../../../src/data/balance/combat';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/preact';
@@ -45,7 +46,7 @@ function mount() {
   session = createWarSession({ actions, onBattleDone: () => {} });
   return render(
     <>
-      <div id="soldier-panel"><SoldiersSection actions={actions} /></div>
+      <div id="soldier-panel"><SoldiersSection sheets={createSheetController()} actions={actions} /></div>
       <div id="mutation-panel"><MutationsSection actions={actions} /></div>
       <div id="battle-panel"><EnemyCard session={session} /></div>
       <div id="combat-log-panel"><CombatLog session={session} /></div>

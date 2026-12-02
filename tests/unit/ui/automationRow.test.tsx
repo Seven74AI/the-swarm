@@ -8,11 +8,15 @@ import { soldierBalance } from '../../../src/data/balance/soldiers';
 import { testActions } from '../helpers/actions';
 import { makeState, type StateOverrides } from '../helpers/makeState';
 import { visibleText } from '../helpers/a11y';
+import { createSheetController, type SheetController } from '../../../src/ui/shell/SheetController';
+import { SheetHost } from '../../../src/ui/shell/SheetHost';
 
 /**
- * Story 4.10 (UX-DR16): the automation target row, `KEEP [−] N [+] IN
- * TRAINING` with `[AUTO]` (inverse when on), under the verb once it can be
- * automated, with `holding at N` or a warn reason under it.
+ * Story 4.10 (UX-DR16): the automation target row, under the verb once it can
+ * be automated, with `holding at N` or a warn reason under it. Story 12.5
+ * (UX-DR56, #493): the rule reads as a sentence button, `KEEP 20 IN TRAINING ▸`,
+ * plus `[AUTO]` (inverse when on); the sentence opens the rule sheet, a peek
+ * with the target stepper, `[AUTO]` and DONE.
  */
 
 const N = automationBalance.targets.unlockAfterManual;
@@ -30,10 +34,20 @@ function seed(over: StateOverrides = {}): void {
   });
 }
 
-const mount = () => render(<AutomationRow verb="train" actions={testActions()} />).container;
+let sheets: SheetController;
+const mount = (compact = false) =>
+  render(
+    <>
+      <AutomationRow verb="train" actions={testActions()} sheets={sheets} compact={compact} />
+      <SheetHost sheets={sheets} />
+    </>,
+  ).container;
+const sentence = (c: Element) => c.querySelector('[data-automation="train"] button[data-action="edit-automation"]') as HTMLButtonElement;
+const ruleSheet = () => document.querySelector('[data-automation-sheet="train"]');
 
 beforeEach(() => {
   vi.useFakeTimers();
+  sheets = createSheetController();
   seed();
 });
 afterEach(() => {
@@ -47,20 +61,27 @@ describe('the automation target row', () => {
     expect(c.querySelector('[data-automation="train"]')).toBeNull();
   });
 
-  it('appears after N manual performances, reading KEEP [−] N [+] IN TRAINING [AUTO]', () => {
+  it('appears after N manual performances as the rule in a sentence, KEEP N IN TRAINING ▸, and [AUTO]', () => {
     seed({ automation: { performed: { train: N } } });
     const c = mount();
     const row = c.querySelector('[data-automation="train"]')!;
     expect(row).not.toBeNull();
-    const text = visibleText(row).replace(/\s+/g, ' ');
-    expect(text).toContain('KEEP');
-    expect(text).toContain('[−]');
-    expect(text).toContain('[+]');
-    expect(text).toContain('IN TRAINING');
-    expect(text).toContain(String(automationBalance.targets.defaultTarget));
+    const text = visibleText(sentence(c)).replace(/\s+/g, ' ').trim();
+    expect(text).toBe(`KEEP ${automationBalance.targets.defaultTarget} IN TRAINING ▸`);
+    // The stepper moved to the rule sheet: the row has none.
+    expect(row.querySelector('[data-step]')).toBeNull();
     const toggle = row.querySelector('[data-action="toggle-automation"]')!;
     expect(visibleText(toggle)).toContain('AUTO');
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    // [AUTO] comes after the sentence, at the row's end.
+    expect(sentence(c).compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the compact row is the same sentence', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount(true);
+    expect(visibleText(sentence(c)).replace(/\s+/g, ' ').trim()).toBe(`KEEP ${automationBalance.targets.defaultTarget} IN TRAINING ▸`);
+    expect(c.querySelector('[data-automation="train"] [data-step]')).toBeNull();
   });
 
   it('appears from the phase after its own without any manual performance', () => {
@@ -68,18 +89,62 @@ describe('the automation target row', () => {
     expect(mount().querySelector('[data-automation="train"]')).not.toBeNull();
   });
 
-  it('[+] raises the target and [AUTO] turns it on (inverse when on)', () => {
+  it('[AUTO] on the row turns it on in one tap (inverse when on)', () => {
     seed({ automation: { performed: { train: N } } });
     const c = mount();
-    const before = gameState.value.automation.targets.train.target;
-    tap(c.querySelector('[data-automation="train"] [data-step="add"]')!);
-    expect(gameState.value.automation.targets.train.target).toBeGreaterThan(before);
     act(() => {
-      (c.querySelector('[data-action="toggle-automation"]') as HTMLButtonElement).click();
+      (c.querySelector('[data-automation="train"] [data-action="toggle-automation"]') as HTMLButtonElement).click();
     });
     expect(gameState.value.automation.targets.train.on).toBe(true);
     expect(c.querySelector('[data-action="toggle-automation"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(c.querySelector('[data-automation="train"]')!.getAttribute('data-auto')).toBe('on');
+  });
+
+  it('the sentence opens the rule sheet: a peek with the stepper, [AUTO] and DONE', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => sentence(c).click());
+    expect(sheets.state.value.open?.priority).toBe('peek');
+    const sheet = ruleSheet()!;
+    expect(sheet).not.toBeNull();
+    expect(sheet.querySelector('[data-automation-target] [data-step="add"]')).not.toBeNull();
+    // ×1 / ×10 / ×MAX, unlike the old compact row's steps of one.
+    expect(sheet.querySelectorAll('[data-multiplier]').length).toBeGreaterThanOrEqual(3);
+    expect(sheet.querySelector('button[data-action="toggle-automation"][aria-pressed]')).not.toBeNull();
+    expect(visibleText(sheet.querySelector('[data-sheet-close]')!)).toContain('DONE');
+  });
+
+  it('a step in the rule sheet applies at once, and the row reads the new target', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => sentence(c).click());
+    const before = gameState.value.automation.targets.train.target;
+    act(() => tap(ruleSheet()!.querySelector('[data-step="add"]')!));
+    const after = gameState.value.automation.targets.train.target;
+    expect(after).toBeGreaterThan(before);
+    expect(visibleText(sentence(c))).toContain(`KEEP ${after} `);
+  });
+
+  it('[AUTO] in the rule sheet turns the rule on and off', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    act(() => sentence(c).click());
+    act(() => (ruleSheet()!.querySelector('[data-action="toggle-automation"]') as HTMLButtonElement).click());
+    expect(gameState.value.automation.targets.train.on).toBe(true);
+    act(() => (ruleSheet()!.querySelector('[data-action="toggle-automation"]') as HTMLButtonElement).click());
+    expect(gameState.value.automation.targets.train.on).toBe(false);
+  });
+
+  it('the rule sheet takes focus to its header, and DONE returns it to the sentence', () => {
+    seed({ automation: { performed: { train: N } } });
+    const c = mount();
+    sentence(c).focus();
+    act(() => sentence(c).click());
+    const header = ruleSheet()!.querySelector('[data-sheet-header]')!;
+    expect(document.activeElement).toBe(header);
+    act(() => (ruleSheet()!.querySelector('[data-sheet-close]') as HTMLButtonElement).click());
+    expect(ruleSheet()).toBeNull();
+    expect(document.activeElement).toBe(sentence(c));
   });
 
   it('shows holding at N once the target is met', () => {

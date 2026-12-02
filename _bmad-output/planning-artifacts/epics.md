@@ -4233,7 +4233,7 @@ Depends on Story 12.4 (peeks size to their content, with a footer).
 **Then** it is the rule as a sentence button, `KEEP 20 IN THE BROOD ▸` (the verb's `keep` words from its definition), plus the `[AUTO]` toggle at the row's end (new UX-DR56). The toggle already says AUTO.
 **And** while AUTO is on, the status line shows dim under it, as today. It keeps today's text (`holding at n`, `n of m`, `· <block>`) and `[data-automation-status]`.
 **And** at 360 and 412 px at 100 % text, with any target up to the maximum, the row is one line plus the status line (an E2E).
-**And** at 320 px, and at 200 % text, the sentence wraps at spaces only. `[AUTO]` stays at the end of the row's first line and never sits between the sentence's words. The row is at most 3 lines, including the status line.
+**And** at 320 px, and at 200 % text, the sentence wraps at spaces only. `[AUTO]` stays at the end of the row's first line and never sits between the sentence's words. The row is at most 3 lines, including the status line. Amended in the build: at 200 % text a line holds 14 to 20 characters, `[AUTO]` takes about 7 of the first, and a block reason (`holding at 85 · no free workers`) needs two lines on its own. So at 200 % text the sentence is bounded alone: at most 3 lines, and 2 from 412 px. At 320 px and 100 % text the row stays at most 3 lines with its status line.
 **And** the `[AUTO]` toggle keeps `button[data-action="toggle-automation"][aria-pressed]`, and turning it on or off takes one tap, as today.
 **And** the compact row becomes the same sentence. On the brood line it sits on its own line under `BROOD n EGGS · n LARVAE`. This amends Story 9.7's one-line brood control and #493's triage note to keep the compact row as it is (decision #112 delegates this).
 
