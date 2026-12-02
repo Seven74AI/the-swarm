@@ -4416,7 +4416,7 @@ So that no later change brings the mobile problems back.
 **When** a new spec, `tests/e2e/layout-invariants.spec.ts`, runs
 **Then** it seeds every phase, opens every tab, FRONT view and seedable sheet (the epic's list), and runs every check at 320×568 @200 %, 360×640 @100 % and 412×915 @100 %, checks only (no screenshots).
 **And** it sets `test.use({ hasTouch: true, isMobile: true })` at file level. It is not added to the `mobile` project's `testMatch`, so it runs once. It has one test per phase × setup, so `--shard` splits it.
-**And** every check passes on every capture, with no allow-list.
+**And** every check passes on every capture, with no allow-list. Amended in the build: the tall-row check reads each visual line of a sheet's footer (`[data-sheet-actions]`) as one control row, not the footer as one row. A footer is a block of rows (the room choice's picks two to a row, a decision's stacked choices), and its own size keeps its guards in `sheets-fit.spec.ts` (a third of the screen, the room choice's 3 rows). The harness page holds a footer line that must fail and a stacked footer that must not. To pass, a locked mutation drops its `REQUIRES` line (its reason line says it), a decision on the narrow grid lists its choices' effects in its content with name-only buttons, the nest close-up's panes contain their out-of-flow labels, and a STARS destination never breaks at its hyphen.
 **And** a failing check names the phase, view, setup, hook and text.
 
 **Given** the playwright CI job

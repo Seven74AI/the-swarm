@@ -117,7 +117,7 @@ spacing:
   primary-zone: 64px
   map-tile: 40px
   map-gap: 2px
-  peek-sheet-max: 160px
+  peek-sheet-max: 50dvh # Story 12.4: up to half the screen, above the primary zone and tab bar
   glyph: 24px
   stroke: 1.2px
   stroke-strong: 1.6px
@@ -282,6 +282,7 @@ The default CRT setting keeps scanlines off text (see Elevation & Depth), so the
 
 - Sizes are written in px and implemented in **rem**, so the browser text size applies. The viewport never disables zoom.
 - Rules: no text below 12 px; no sentence-case text below 13 px. Glow on text only at 15 px and above.
+- **Words never break** (Story 12.3): text wraps at spaces only. A number with its unit (`60.0K`, `+0.5/S`) or a multiplier (`×MAX`) is kept whole, and a name is never broken at its hyphen (a STARS destination, `KEPLER-442B`; Story 12.10). Only a word longer than its whole line may break. Meter cells are glyphs and may break anywhere.
 - Interface copy is UPPER CASE (terminal register), set as real capitals so screen readers read words. Cost and aside lines use sentence case.
 - **Number formatting:** in the strip, full digits from 0 to 9 999, then 5-character suffixes (`12.4K`, `124K`, `1.24M`). Everywhere else (cards, sheets, the resource sheet), full digits with space grouping up to 999 999, then suffixes. No scientific notation before Transcendence (GDD). Figures are tabular.
 
@@ -297,7 +298,7 @@ The base scale is 4 px (4 / 8 / 12 / 16 / 24 / 32). The mobile margin is `{spaci
 |---|---|
 | ≥ 36 | As designed: box-drawn panels, aligned rows, full meters |
 | 28–35 | Meters shrink to `cols − 8` cells; two-column condition rows stack |
-| < 28 (large text or narrow viewport) | Box-drawing gives way to 1 px CSS borders in `line`; text wraps; meters become `74 % ████····` sized to fit; aligned tables become label-over-value stacks |
+| < 28 (large text or narrow viewport) | Box-drawing gives way to 1 px CSS borders in `line`; text wraps at spaces; meters become `74 % ████····` sized to fit; a row's controls move under its info (Row, Story 12.2) |
 
 **Portrait skeleton (≥ 36 columns):**
 
@@ -307,8 +308,8 @@ The base scale is 4 px (4 / 8 / 12 / 16 / 24 / 32). The mobile margin is `{spaci
 │ 1 240   37    212    96     41     │
 ├────────────────────────────────────┤
 │ COLONY                             │ phase line
-│ NEXT: 50 WORKERS + 1 GUARD         │ goal meter
-│ [██████████████████······]  74%    │
+│ NEXT ██████████████······  74%     │ goal meter
+│ 2 OF 3 MET ▸                       │
 │      ( vector nest scene, flex )   │ clamp(120px, remaining, 220px)
 │ > THE FIRST GUARD IS READY…        │ event lines: 3, or 1 below 560 px
 ├────────────────────────────────────┤
@@ -364,12 +365,13 @@ Visual specs only. Behavior lives in EXPERIENCE.md → Component Patterns (its n
 
 ### Controls
 
-- **Primary action:** transparent with a 1.5 px `accent` border, the label in `value` prefixed with `> `, and a block cursor `█` after it. **Pressed:** inverse video, held from press until release. It doesn't toggle on each hold repeat. The cursor blinks at 1 Hz for at most 5 s after the last input, then holds steady. It is always steady under reduced motion or CRT OFF. If the label would wrap, it truncates the target name, never the verb, with an ellipsis. The cost line moves inside the button as a second `aside` line when the label would wrap **or** the viewport is under 560 px tall (the single rule for this). Amended by Story 12.7: in the primary zone the label is one line on every grid; the target shows its short name, then whole words, with no ellipsis (the full target is read), and on the narrow grid an enabled primary's cost line gives way (Layout → Primary zone).
+- **Primary action:** transparent with a 1.5 px `accent` border, the label in `value` prefixed with `> `, and a block cursor `█` after it. **Pressed:** inverse video, held from press until release. It doesn't toggle on each hold repeat. The cursor blinks at 1 Hz for at most 5 s after the last input, then holds steady. It is always steady under reduced motion or CRT OFF. If the label would wrap, the target gives way, never the verb (in the primary zone: Story 12.7's short name, then whole words, no ellipsis). The cost line moves inside the button as a second `aside` line when the label would wrap **or** the viewport is under 560 px tall (the single rule for this). Amended by Story 12.7: in the primary zone the label is one line on every grid; the target shows its short name, then whole words, with no ellipsis (the full target is read), and on the narrow grid an enabled primary's cost line gives way (Layout → Primary zone).
 - **Secondary action:** `dim` text in `aside`, no border, at least 44 px tall (CLOSE, IGNORE).
 - **Disabled** (any button): label in `dim`, a 1 px dashed `edge` border, and the reason on the cost line. No opacity fade. **Inside a row** (Story 12.3, UX-DR55) the control shows only its face. Its reason stays its accessible description, and the row says why on one full-width reason line under it (`aside`, `dim`): the main control's reason (the `[+]` on a stepper, the buy on a card). A tap on a disabled control says its reason in the live region, puts it on its row's line and flashes the line once (no flash under reduced motion).
 - **Reason copy** (Story 12.3, `src/data/content/refusals.ts`): sentence case, starting with `needs`, `no` or `at`. A shortfall names the resource and how much is missing (`needs 60 more food`), never a bare "not enough".
 - **Focus indicator:** a 2 px `accent` outline at a 2 px offset on every focusable control. It doesn't rely on glow.
 - **Stepper:** `[−]` value `[+]`, each bracket a 44 px target. Multiplier row above it: `×1  ×10  ×MAX`, the active one in inverse video.
+- **Toggle** (Transcendence WRKR's `[AUTO-LAY EGGS]`, Story 12.9): a 44 × 44 px button, inverse video when on, with `aria-pressed`. Never a native checkbox.
 - **Hold-to-confirm:** a meter under the label fills over the hold duration (changed by Story 12.9, which replaced the 7 px ring of block cells): a bar at least 12 px tall, its track in `edge`, empty at rest, read as `HOLD · 60 %` while it fills. The hold's start and end (done, or let go) are said in the polite live region. **Two-tap mode** (setting): the first tap re-labels the button `> TAP AGAIN TO PRESTIGE` in inverse video for 5 s.
 
 ### Rows, cards and meters
@@ -387,16 +389,16 @@ Visual specs only. Behavior lives in EXPERIENCE.md → Component Patterns (its n
 - **Upkeep readout** (top of WRKR): `FOOD IN +21.0/S · EATEN −18.0/S · NET +3.0/S` in `meta`, with the net figure in `value`. Every number is a rate per second, all three share one precision (a decimal under 100/s), and the net is computed from the shown parts so the line always adds up. A negative net is shown in `warn` with ▼. (Playtest 2026-11-22: `UPKEEP 7 / PRODUCTION 10 NET +2/S` was unreadable.)
 - **Automation target row:** Appears under the verb it automates. Amended by Story 12.5 (UX-DR56):
   - **The sentence:** the rule as one button in `aside`, `KEEP 20 IN TRAINING ▸` (the verb's `keep` words), then the `[AUTO]` toggle (inverse when on) beside it, level with its first line; both 44 px tall, side by side, never overlapping. The sentence wraps at spaces only, in its own column, and `[AUTO]` never sits between its words. `[AUTO]` is described by its sentence, so two rows never read as two bare AUTO buttons. With AUTO on, the status line sits under it in `dim` (`holding at 20`, `14 of 20`, `· food short` in `warn`).
-  - **The rule sheet:** a tap on the sentence opens a peek with the target stepper (`[−] N [+]`, ×1 / ×10 / ×MAX, hold-to-repeat), `[AUTO]` and `DONE`. Each step applies at once. It is the one peek that takes focus: to its header on open, back to the sentence on close.
-- **Card** (building, research, mutation, enemy, Click Power): 1 px `line` border, no fill (`raised` when selected). Title line: glyph, NAME in `body` bold, level change. Then an effect line (`meta`, `dim`), a cost line (`aside`, inline glyphs, shortfall in `warn`: "needs 60 more △") and the action. A newly affordable card gets an `accent` border and glow for 2 s.
+  - **The rule sheet:** a tap on the sentence opens a peek with the target stepper (`[−] N [+]`, ×1 / ×10 / ×MAX, hold-to-repeat), `[AUTO]` and `DONE`. Each step applies at once. It takes focus, as the goal peek does (Story 12.8): to its header on open, back to the sentence on close. Other peeks leave focus where it is.
+- **Card** (building, research, mutation, enemy, Click Power): 1 px `line` border, no fill (`raised` when selected). Title line: glyph, NAME in `body` bold, level change. Then an effect line (`meta`, `dim`), a cost line (`aside`, inline glyphs, shortfall in `warn`: "needs 60 more △") and the action. A newly affordable card gets an `accent` border and glow for 2 s. A locked mutation (Story 12.10) says its prerequisite only on its reason line (`needs <name> first`), with no `REQUIRES` line, and its action is a bare `BUY`: the title names what it buys, and the full name is read (`Buy <name>`).
 - **Research card** additionally shows a progress meter and remaining time in `meta`. While running, its action becomes `CANCEL (50 % BACK)` as a secondary action that needs confirmation.
-- **Meter:** `[████████······]  74%` in `meta`, with filled cells in `accent` and empty cells in `edge`. Condition rows sit underneath, one per condition, with the words `met` or `need` as well as ✓ or ✗. Entropy uses the same meter with a `warn` fill above 75%.
+- **Meter:** `[████████······]  74%` in `meta`, with filled cells in `accent` and empty cells in `edge`. The goal's condition rows sit in its peek (Story 12.8), one per condition, with the words `met` or `need` as well as ✓ or ✗. Entropy uses the same meter with a `warn` fill above 75%.
 - **Event line:** `meta`. The newest line starts with `> ` in `accent`; older lines start with `· ` in `dim`.
 
 ### Sheets and overlays
 
-- **Bottom sheet** (modal): `raised`, an `accent` top rule, a `────` handle, the headline in `display`, body text in `body`, and at most two actions. **Decision sheet:** a timer meter under the headline (when timed) plus the line `IGNORE: <outcome>` in `meta`.
-- **Peek sheet** (tile, planet, chamber): `raised` with an `accent` top rule, no scrim. Header names the target (`MEADOW · (5,3)`). Amended by Story 12.4 (UX-DR58):
+- **Bottom sheet** (modal): `raised`, an `accent` top rule, a `────` handle, the headline in `display`, body text in `body`, and at most two actions. **Decision sheet:** a timer meter under the headline (when timed) plus the line `IGNORE: <outcome>` in `meta`. On the narrow grid (Story 12.10) its content lists each choice with what it costs or risks (`<CHOICE>: <cost>`, and why when blocked), and its footer buttons show names only, so every choice is one short line in view while the timer runs. Each cost line stays its button's description.
+- **Peek sheet** (tile, planet, chamber): `raised` with an `accent` top rule, no scrim. Header names the target as the map does (`MEADOW 5,3`, 1-based; Story 12.9). The tile peek's yield reads `+0.5/S WOOD · PER WORKER`. Amended by Story 12.4 (UX-DR58):
   - **Size and place:** it sizes to its content up to half the screen (`50dvh`) and sits **above the primary zone and the tab bar**, which stay visible and tappable, so a peek never blocks play.
   - **Footer:** its own choices and `[ CLOSE ]` (no longer "at most two"); per-item actions scroll in its body.
   - **Room choice:** its picks are name-only buttons, two to a row, in the footer, with each pick's hint listed above it.
