@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { feelBalance } from '../../data/balance/feel';
 import { milestoneBalance } from '../../data/balance/milestones';
@@ -6,10 +6,13 @@ import type { NestView } from '../../state/nestView';
 import type { FindKind } from '../../data/content/finds';
 import { INTRUDER_COPY, type IntruderKind, type IntruderTarget } from '../../data/content/intruders';
 import { formatFull } from '../../utils/format';
-import { Sep } from '../primitives/Deco';
+import { Abbr, Sep } from '../primitives/Deco';
 import { ANT_BODY, ANT_SCALE, EGG_SHAPE, LARVA_PATH, MIN_STAGE_PX, crackPath, nestLayout, type Ant, type ChamberGeometry, type ChamberId, type Token, type Tunnel } from './nestLayout';
 import { antPose } from './antMotion';
 import { sceneClock, useSceneClock, type SceneClock } from './sceneClock';
+import { placeLabels, type Placement } from './labelPlacer';
+import { raiseRefused } from '../primitives/refused';
+import { gridClass, useGridCols } from '../primitives/charGrid';
 import './scenes.css';
 
 /**
@@ -157,16 +160,35 @@ export function chamberAriaLabel(id: ChamberId, v: NestView, feeds = false): str
 /** "3 EGGS", "1 LARVA": the exact count, then the word. */
 const shown = (n: number, one: string, many: string): string => `${formatFull(n)} ${n === 1 ? one : many}`;
 
-function ChamberText({ id, view, feeds = false }: { id: ChamberId; view: NestView; feeds?: boolean }) {
-  return id === 'brood' ? (
-    <>
-      {feeds ? 'FEED THE BROOD' : 'BROOD'}
-      <Sep />
-      {shown(view.eggs, 'EGG', 'EGGS')}
-      <Sep />
-      {shown(view.larvae, 'LARVA', 'LARVAE')}
-    </>
-  ) : (
+/** The short form's dot between eggs and larvae, with thin spaces. */
+const THIN_DOT = '\u2009·\u2009';
+
+/** Which face a chamber label shows: its long form, or its short one (Story 12.6). */
+type LabelForm = 'long' | 'short';
+
+/**
+ * A chamber label's text. Long: `BROOD · 3 EGGS · 2 LARVAE`, `WORKERS · 100`.
+ * Short: `BROOD 3·2`, `WRKR 100`. From Colony on (`feed` given) the brood only
+ * has its short form, `FEED 3·2` while FEED can act and `BROOD 3·2` otherwise:
+ * its full counts are in NEST's brood line (Story 12.6).
+ */
+function ChamberText({ id, view, feed, prompt, form }: { id: ChamberId; view: NestView; feed: boolean; prompt: boolean; form: LabelForm }) {
+  if (id === 'brood') {
+    // Thin spaces round the dot, so `3·2` reads as two numbers.
+    if (feed || form === 'short') return <>{`${prompt ? 'FEED' : 'BROOD'} ${formatFull(view.eggs)}${THIN_DOT}${formatFull(view.larvae)}`}</>;
+    return (
+      <>
+        BROOD
+        <Sep />
+        {shown(view.eggs, 'EGG', 'EGGS')}
+        <Sep />
+        {shown(view.larvae, 'LARVA', 'LARVAE')}
+      </>
+    );
+  }
+  // `WRKR` drawn, "Workers" read: the strip's abbreviation.
+  if (form === 'short') return <><Abbr shown="WRKR" full="Workers" />{` ${formatFull(view.workers)}`}</>;
+  return (
     <>
       WORKERS
       <Sep />
@@ -175,50 +197,57 @@ function ChamberText({ id, view, feeds = false }: { id: ChamberId; view: NestVie
   );
 }
 
+/** Where a chamber button goes: at its placed hit area (stage px), at its fixed anchor (not measured yet), or in the line under the scene. */
+type ChamberSpot = { readonly kind: 'placed'; readonly hit: { x: number; y: number; w: number; h: number } } | { readonly kind: 'anchor'; readonly at: { x: number; y: number } } | { readonly kind: 'line' };
+
 function ChamberButton({
   chamber,
-  anchor,
+  spot,
+  form,
   view,
   onChamber,
   feed,
 }: {
   chamber: ChamberGeometry;
-  anchor: { x: number; y: number };
+  spot: ChamberSpot;
+  form: LabelForm;
   view: NestView;
   onChamber: (id: ChamberId) => void;
   feed?: { readonly blocked: string | null } | null;
 }) {
   const feeds = chamber.id === 'brood' && !!feed;
   const blocked = feeds ? feed!.blocked : null;
-  // The feed prompt only while FEED can act; blocked, it is BROOD plus the reason, never both (#491).
+  // The feed prompt only while FEED can act; blocked, it is BROOD and its disabled face (#491, Story 12.6).
   const prompt = feeds && !blocked;
-  // Anchored at its chamber, and shifted by the same share of its own size, so it never leaves the scene.
-  const x = `${(anchor.x * 100).toFixed(1)}%`;
-  const y = `${(anchor.y * 100).toFixed(1)}%`;
+  let style: Record<string, string> | undefined;
+  if (spot.kind === 'placed') {
+    style = { left: `${spot.hit.x}px`, top: `${spot.hit.y}px`, width: `${spot.hit.w}px`, height: `${spot.hit.h}px` };
+  } else if (spot.kind === 'anchor') {
+    // Anchored at its chamber, and shifted by the same share of its own size, so it never leaves the scene.
+    const x = `${(spot.at.x * 100).toFixed(1)}%`;
+    const y = `${(spot.at.y * 100).toFixed(1)}%`;
+    style = { left: x, top: y, transform: `translate(-${x}, -${y})` };
+  }
   return (
     <button
       type="button"
-      class="nest-chamber"
+      class={spot.kind === 'line' ? 'nest-chamber nest-chamber--line' : spot.kind === 'placed' ? 'nest-chamber nest-chamber--placed' : 'nest-chamber'}
       data-chamber={chamber.id}
       data-feeds={feeds ? '' : undefined}
-      aria-label={blocked ? `${chamberAriaLabel(chamber.id, view)}. Feed: ${blocked.toLowerCase()}` : chamberAriaLabel(chamber.id, view, prompt)}
+      data-label-form={form}
       aria-disabled={blocked ? 'true' : undefined}
-      style={{ left: x, top: y, transform: `translate(-${x}, -${y})` }}
-      onClick={() => {
-        if (!blocked) onChamber(chamber.id);
+      style={style}
+      onClick={(e) => {
+        // Blocked: no action, but its reason is said (Story 12.3, UX-DR55); the brood line shows it.
+        if (blocked) raiseRefused(e.currentTarget, `feed: ${blocked.toLowerCase()}`);
+        else onChamber(chamber.id);
       }}
     >
-      <span class="nest-chamber__plate">
-        <ChamberText id={chamber.id} view={view} feeds={prompt} />
-        {blocked && ' '}
-        {blocked && (
-          <span class="nest-chamber__reason" data-feed-reason="">
-            FEED
-            <Sep />
-            {blocked}
-          </span>
-        )}
+      {/* Named by its words (Story 12.6): the face (`FEED 3 · 2`, `WRKR 100`) is drawn, the full name is read. The face's words lead the name (FEED, BROOD), but its numbers are abbreviated, so a speech user says the name's words. */}
+      <span class="nest-chamber__plate" aria-hidden="true">
+        <ChamberText id={chamber.id} view={view} feed={feeds} prompt={prompt} form={form} />
       </span>
+      <span class="visually-hidden">{blocked ? `${chamberAriaLabel(chamber.id, view)}. Feed: ${blocked.toLowerCase()}` : chamberAriaLabel(chamber.id, view, prompt)}</span>
     </button>
   );
 }
@@ -319,6 +348,71 @@ function Dirt({ x, y }: { x: number; y: number }) {
   );
 }
 
+const LINE = { id: '', form: 'line' } as const satisfies Placement;
+
+/**
+ * Story 12.6 (UX-DR57, ADR 0055): measures the stage, the other controls and
+ * both faces of each label after a draw, and places the labels with the pure
+ * `placeLabels`. Again when the stage resizes. Null until the stage has a size
+ * (and in tests without layout): the labels then keep their fixed anchors.
+ */
+function useLabelPlacement(layout: ReturnType<typeof nestLayout>, narrow: boolean, deps: readonly unknown[]) {
+  const stage = useRef<HTMLDivElement | null>(null);
+  const [placed, setPlaced] = useState<Record<string, Placement> | null>(null);
+  const last = useRef('');
+  // The latest measure, so one observer (made once) always runs it with the current layout.
+  const measureRef = useRef<() => void>(() => {});
+  measureRef.current = () => {
+    const el = stage.current;
+    if (!el || narrow) return;
+    const box = el.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (w < 1 || h < 1 || box.width < 1) return;
+    // A milestone pull scales the stage: measure in its own px.
+    const k = box.width / w;
+    const rel = (r: DOMRect) => ({ x: (r.left - box.left) / k, y: (r.top - box.top) / k, w: r.width / k, h: r.height / k });
+    const size = (sel: string) => {
+      const m = el.querySelector(sel);
+      const r = m ? m.getBoundingClientRect() : null;
+      return r ? { w: Math.ceil(r.width / k) + 1, h: Math.ceil(r.height / k) } : { w: 0, h: 0 };
+    };
+    const controls = [...el.querySelectorAll('[data-queen-tap] button, [data-intruder]')].map((c) => rel(c.getBoundingClientRect()));
+    const sx = w / layout.width;
+    const sy = h / layout.height;
+    const out = placeLabels({
+      labels: layout.chambers.map((c) => ({
+        id: c.id,
+        chamber: { cx: c.cx * sx, cy: c.cy * sy, rx: c.rx * sx, ry: c.ry * sy },
+        long: size(`[data-measure="${c.id}-long"]`),
+        short: size(`[data-measure="${c.id}-short"]`),
+      })),
+      controls,
+      stage: { x: 0, y: 0, w, h },
+    });
+    const key = JSON.stringify(out);
+    if (key === last.current) return;
+    last.current = key;
+    setPlaced(Object.fromEntries(out.map((p) => [p.id, p])));
+  };
+  // Re-place when what is drawn changes (counts, forms, the controls), not on every new view object.
+  useLayoutEffect(() => measureRef.current(), [narrow, ...deps]);
+  // And when the stage or a plate changes size: a resize, a font swap, a text-size change.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const run = () => measureRef.current();
+    void document.fonts?.ready.then(run);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(run);
+    ro.observe(el);
+    // Each plate (its container has no size of its own): the same elements across draws (keyed).
+    for (const plate of el.querySelectorAll('[data-measure]')) ro.observe(plate);
+    return () => ro.disconnect();
+  }, [narrow]);
+  return { placed: narrow ? null : placed, stage };
+}
+
 /** The queen: abdomen, thorax, head, six legs and antennae. */
 function Queen({ t }: { t: Token }) {
   return (
@@ -334,6 +428,20 @@ function Queen({ t }: { t: Token }) {
 
 export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, feed = null, queen, pulse = 0, find = null, intruder = null, onIntruder, intruderChases = false, pull = 0, defs = true, onStage }: NestSceneProps) {
   const layout = useMemo(() => nestLayout(view), [view]);
+  // Story 12.6 (UX-DR57): below 28 columns the chamber buttons live in the line under the scene.
+  const narrow = gridClass(useGridCols()) === 'narrow';
+  const { placed, stage: placeRef } = useLabelPlacement(layout, narrow, [
+    layout.width,
+    layout.height,
+    view.eggs,
+    view.larvae,
+    view.workers,
+    feed?.blocked ?? null,
+    feed === null,
+    intruder?.kind ?? null,
+    intruder?.target ?? null,
+    queen ? 1 : 0,
+  ]);
   // False during the first draw: what is there when the scene opens doesn't arrive.
   const drawn = useRef(false);
   useEffect(() => {
@@ -385,7 +493,10 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
         data-rooms={String(layout.rooms.length)}
         data-dig-shake={pulse > 0 ? String(pulse) : undefined}
         data-pull-back={pulling ? String(pull) : undefined}
-        ref={stageRef}
+        ref={(el) => {
+          stageRef.current = el;
+          placeRef.current = el;
+        }}
         onClick={onStage ? (e) => {
           // Only a tap on the drawing itself: the chamber, queen and intruder buttons do their own thing.
           if (!(e.target instanceof Element) || !e.target.closest('button')) onStage();
@@ -482,12 +593,37 @@ export function NestScene({ view, onChamber, clock = sceneClock(), crack = 0, fe
           {layout.spill.length > 0 && <Ants ants={layout.spill} tunnels={layout.tunnels} clock={clock} live={live} part="spill" />}
         </svg>
         </div>
-        {layout.chambers.map((c) => (
-          <ChamberButton key={c.id} chamber={c} anchor={c.label} view={view} onChamber={onChamber} feed={feed} />
-        ))}
+        {layout.chambers.map((c) => {
+          const p = narrow ? LINE : placed?.[c.id];
+          if (p?.form === 'line') return null;
+          const spot: ChamberSpot = p ? { kind: 'placed', hit: p.hit } : { kind: 'anchor', at: c.label };
+          return <ChamberButton key={c.id} chamber={c} spot={spot} form={p?.form ?? 'long'} view={view} onChamber={onChamber} feed={feed} />;
+        })}
+        {!narrow && (
+          // Both faces of each label, drawn hidden, so the placer gets their real sizes (Story 12.6).
+          <div class="nest-chamber__measures" aria-hidden="true">
+            {layout.chambers.map((c) =>
+              (['long', 'short'] as const).map((form) => (
+                <span key={`${c.id}-${form}`} class="nest-chamber__plate" data-measure={`${c.id}-${form}`}>
+                  <ChamberText id={c.id} view={view} feed={c.id === 'brood' && !!feed} prompt={c.id === 'brood' && !!feed && !feed.blocked} form={form} />
+                </span>
+              )),
+            )}
+          </div>
+        )}
         {queen && <QueenTap at={{ x: layout.queen.x / layout.width, y: layout.queen.y / layout.height }}>{queen}</QueenTap>}
         {intruder && <IntruderTap intruder={intruder} at={intruderSpot(layout, intruder.target)} onTap={onIntruder} chases={intruderChases} />}
       </div>
+      {layout.chambers.some((c) => narrow || placed?.[c.id]?.form === 'line') && (
+        // The text line under the scene (Story 12.6): a label that can't fit its chamber, or every label on the narrow grid.
+        <div class="nest-scene__line" data-scene-line="">
+          {layout.chambers
+            .filter((c) => narrow || placed?.[c.id]?.form === 'line')
+            .map((c) => (
+              <ChamberButton key={c.id} chamber={c} spot={{ kind: 'line' }} form="short" view={view} onChamber={onChamber} feed={feed} />
+            ))}
+        </div>
+      )}
     </div>
   );
 }

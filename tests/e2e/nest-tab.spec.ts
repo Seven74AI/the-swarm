@@ -320,25 +320,25 @@ test.describe('NEST tab', () => {
     await expect(brood.locator('[data-chamber-count="larvae"]')).toHaveText('2');
   });
 
-  test('from Colony on a full nest disables FEED with its reason (Story 9.4)', async ({ page }) => {
+  test('from Colony on a full nest disables FEED; its reason is the brood line\'s reason line (Story 9.4, Story 12.6)', async ({ page }) => {
     await seed(page, { ...COLONY, resources: { ...COLONY.resources, workers: 100, nestCapacity: 100, larvae: 2 }, larvaPipeline: { count: 2, progress: 0 } });
     const brood = page.locator('[data-scene="nest"] button[data-chamber="brood"]');
     await expect(brood).toHaveAttribute('aria-disabled', 'true');
-    await expect(brood.locator('[data-feed-reason]')).toHaveText(/^FEED\s*·.*NEST FULL$/);
+    await expect(page.locator('[data-brood-feed] [data-reason][data-feed-reason]')).toHaveText('nest full');
   });
 
-  // #491: a full nest with larvae waiting shows BROOD and the reason, never the feed prompt.
+  // #491: a full nest with larvae waiting shows BROOD, never the feed prompt; the reason is on the brood line (Story 12.6).
   for (const width of [320, 412]) {
-    test(`a full nest labels the brood BROOD with its reason, never FEED THE BROOD, at ${width} px (#491)`, async ({ page }) => {
+    test(`a full nest labels the brood BROOD e·l and never FEED, with the reason on the brood line, at ${width} px (#491)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await seed(page, { ...COLONY, resources: { ...COLONY.resources, workers: 100, nestCapacity: 100, larvae: 2 }, larvaPipeline: { count: 2, progress: 0 } });
       await settleReveals(page);
       const brood = page.locator('[data-scene="nest"] button[data-chamber="brood"]');
       await expect(brood).toHaveAttribute('aria-disabled', 'true');
-      await expect(brood.locator('[data-feed-reason]')).toHaveText(/^FEED\s*·.*NEST FULL$/);
-      await expect(brood).toHaveText(/^BROOD/);
-      await expect(brood).not.toContainText('FEED THE BROOD');
-      await expect(brood).toHaveAttribute('aria-label', /^Brood:/);
+      await expect(page.locator('[data-brood-feed] [data-reason][data-feed-reason]')).toHaveText('nest full');
+      await expect(brood.locator('.nest-chamber__plate')).toHaveText(/^BROOD \d+\s·\s\d+$/);
+      await expect(brood.locator('.nest-chamber__plate')).not.toContainText('FEED');
+      await expect(brood).toHaveAccessibleName(/^Brood:/);
     });
   }
 

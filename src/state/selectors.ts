@@ -348,7 +348,7 @@ const selectFeedReason = computed<'phase' | 'ok' | FeedBlock>(() => {
  * DIG's hint line (Story 9.7, UX-DR48): what a press digs and the stone it
  * brings (`chunk +12 · 1 stone/17 digs`, or `· 2 stone` once a press brings
  * whole stone); while a room is free and larvae wait, the FEED tip in place
- * of the stone (`chunk +12 · tap the brood`). Short enough for one line on
+ * of the stone (`chunk +12 · tap FEED`: the brood's button, in the scene or in the line under it, Story 12.6). Short enough for one line on
  * the full grid; below it the line drops (nest.css), it never clips.
  * Read from the balance, never restated; a string, so it notifies on change.
  */
@@ -357,7 +357,7 @@ export const selectDigHint = computed<string>(() => {
   // The player's own press (Story 9.19: mandibles included).
   const chunk = ownPressPoints(s);
   const perPress = chunk / digBalance.pointsPerStone;
-  if (feedRefusal(s) === null) return `chunk +${chunk} · tap the brood`;
+  if (feedRefusal(s) === null) return `chunk +${chunk} · tap FEED`;
   const stone = perPress >= 1 ? `${Math.floor(perPress)} stone` : `1 stone/${Math.ceil(1 / perPress)} digs`;
   return `chunk +${chunk} · ${stone}`;
 });
