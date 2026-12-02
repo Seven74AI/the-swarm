@@ -30,16 +30,16 @@ async function open(page: Page, phase: AuditPhase, width: number, height: number
   await settleReveals(page);
 }
 
-test('NEST in Transcendence: the Transcendence panel sits under the goal meter, and entropy shows once (Story 12.8)', async ({ page }) => {
+test('NEST in Transcendence: the Transcendence panel sits under the phase line (no goal is left), and entropy shows once (Story 12.8)', async ({ page }) => {
   await open(page, 'transcendence', 360, 640, 16);
   // Transcendence is the last phase: no next goal, so its phase line (and entropy) heads NEST.
-  const goal = (await page.locator('[data-tab-panel="nest"] [data-entropy-meter="nest"]').boundingBox())!;
+  const above = (await page.locator('[data-tab-panel="nest"] [data-entropy-meter="nest"]').boundingBox())!;
   const panel = (await page.locator('#transcendence-panel').boundingBox())!;
   const scene = (await page.locator('[data-tab-panel="nest"] [data-scene="nest"]').boundingBox())!;
-  expect(panel.y, 'under the phase line and its entropy').toBeGreaterThanOrEqual(goal.y + goal.height - 1);
+  expect(panel.y, 'under the phase line and its entropy').toBeGreaterThanOrEqual(above.y + above.height - 1);
   expect(panel.y, 'above the scene, not at the bottom of the page').toBeLessThan(scene.y);
   // One entropy reading on screen: NEST's meter, not the strip's line as well.
-  const shown = await page.locator('[data-entropy-meter]').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.getAttribute('data-entropy-meter')));
+  const shown = await page.locator('[data-entropy-meter]').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-entropy-meter')));
   expect(shown).toEqual(['nest']);
 });
 

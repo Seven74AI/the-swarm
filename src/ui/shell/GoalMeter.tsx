@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect } from 'preact/hooks';
 import { Phase } from '../../phases/phases';
 import {
   selectConditionCurrent,
@@ -14,7 +14,7 @@ import { formatFull, formatTime } from '../../utils/format';
 import { Sep } from '../primitives/Deco';
 import { PHASE_TITLES } from '../../data/content/phaseReveal';
 import { Meter } from '../primitives/Meter';
-import { PeekSheet } from './Sheet';
+import { PeekSheet, SheetContext } from './Sheet';
 import type { SheetController } from './SheetController';
 import './GoalMeter.css';
 
@@ -94,11 +94,16 @@ function NextLine({ goal, met }: { goal: NonNullable<typeof selectGoal.value>; m
 
 /** The goal's conditions, one row each (in the goal peek, Story 12.8). */
 function GoalConditions() {
+  const { close } = useContext(SheetContext);
   const goal = selectGoal.value;
   const met = selectLatchedGoal.value !== null;
+  // No goal left (CONTINUE into Transcendence while it was open): nothing to show, so it closes.
+  useEffect(() => {
+    if (!goal) close();
+  }, [goal, close]);
   if (!goal) return null;
   return (
-    <PeekSheet header={<NextLine goal={goal} met={met} />} data-goal-peek="">
+    <PeekSheet header={<NextLine goal={goal} met={met} />} focus data-goal-peek="">
       <ul class="goal-meter__conditions" data-goal-conditions="">
         {goal.conditions.map((c) => (
           <ConditionRow key={c.id} c={c} />
@@ -129,7 +134,7 @@ export function GoalMeter({ sheets }: { sheets: SheetController }) {
     <div class="goal-meter" data-goal-meter="full" data-goal-met={met ? '' : undefined} data-goal-final={goal.to === Phase.TRANSCENDENCE ? '' : undefined}>
       {/* Goal met is announced by the live region (Story 1.32), not by this line. */}
       <div class="goal-meter__progress goal-line" data-goal-progress="">
-        <span class={met ? 'goal-line__next goal-meter__met' : 'goal-line__next'} aria-hidden="true">
+        <span class={met ? 'goal-line__next goal-meter__met' : 'goal-line__next'}>
           {met ? 'GOAL MET' : 'NEXT'}
         </span>{' '}
         <Meter label="Phase goal" value={pct} max={100} valueText={valueText(pct)} brackets={false} />

@@ -23,7 +23,7 @@
 }
 
 /* Story 12.8: entropy shows once. NEST has its meter, so the strip's line steps aside while NEST is open. */
-.shell:has([data-tab-panel="nest"]:not([hidden])) [data-entropy-meter="strip"] {
+.shell:has([data-tab-panel="nest"]:not([hidden]) [data-entropy-meter="nest"]) [data-entropy-meter="strip"] {
   display: none;
 }
 

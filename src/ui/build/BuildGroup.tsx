@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { ReadonlySignal } from '@preact/signals-core';
-import { useId } from 'preact/hooks';
+import { useEffect, useId } from 'preact/hooks';
 import { Phase } from '../../phases/phases';
 import { selectBuildAction, selectPhase } from '../../state/selectors';
 import { BUILD_GROUPS, groupOfItem, type BuildGroupId } from '../../data/content/buildGroups';
@@ -21,19 +21,25 @@ const lateBuild = (): boolean => {
 /**
  * One of BUILD's late groups (Story 12.8, `data/content/buildGroups.ts`): in
  * Space and Transcendence a section with a header button that shows or hides
- * its cards. The player's choice is kept in the settings store; untouched, the
- * group opens while it holds the next suggested item. Earlier, just its cards.
+ * its cards. Open until the player closes it (the choice is kept in the
+ * settings store), so nothing BUILD offers is hidden by default; a closed group
+ * opens by itself when a new suggestion lands in it. Earlier, just its cards.
  *
  * Hooks: `[data-build-group=<id>][data-open]`, the header `button[aria-expanded]`.
  */
 export function BuildGroup({ id, state, children }: { id: BuildGroupId; state: BuildGroupsState; children: ComponentChildren }) {
   const bodyId = useId();
-  if (!lateBuild()) return <>{children}</>;
-  const label = BUILD_GROUPS.find((g) => g.id === id)?.label ?? id.toUpperCase();
+  const late = lateBuild();
   const stored = state.open.value[id];
   const next = selectBuildAction.value;
-  const holdsNext = next.kind === 'act' && groupOfItem(next.key) === id;
-  const open = stored ?? holdsNext;
+  const nextKey = next.kind === 'act' ? next.key : null;
+  // A new suggestion in a group the player closed opens it (once per suggestion: they may close it again).
+  useEffect(() => {
+    if (late && nextKey !== null && groupOfItem(nextKey) === id && state.open.peek()[id] === false) state.set(id, true);
+  }, [late, nextKey, id]);
+  if (!late) return <>{children}</>;
+  const label = BUILD_GROUPS.find((g) => g.id === id)?.label ?? id.toUpperCase();
+  const open = stored ?? true;
   return (
     <section class="build-group" data-build-group={id} data-open={open ? 'true' : 'false'}>
       <h3 class="build-group__title">

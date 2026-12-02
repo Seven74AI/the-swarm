@@ -8,16 +8,16 @@
  * `SETTINGS_VERSION` here.
  *
  * Version 2 (Story 1.12) added `coachMarksSeen`; version 3 (Story 1.27) added
- * `keyBindings`; version 4 (Story 9.25) added `tips`. Older versions in `READABLE_VERSIONS` are read field by
+ * `keyBindings`; version 4 (Story 9.25) added `tips`; version 5 (Story 12.8) added `buildGroupsOpen`. Older versions in `READABLE_VERSIONS` are read field by
  * field, so an older file keeps its values and gets each new field's default.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals-core';
 import type { Capabilities } from './capabilities';
 
 export const SETTINGS_KEY = 'the_swarm_settings';
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 /** Stored versions this build can read; each missing field takes its default. */
-const READABLE_VERSIONS: readonly number[] = [1, 2, 3, SETTINGS_VERSION];
+const READABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, SETTINGS_VERSION];
 
 /** `os` follows the device's reduced-motion preference. */
 export type ReducedMotionSetting = 'os' | 'on' | 'off';
@@ -124,10 +124,14 @@ const isConceptList = (v: unknown): v is readonly string[] =>
   Array.isArray(v) && v.every((c) => typeof c === 'string' && c.length > 0);
 
 const MAX_KEY_LENGTH = 32;
-/** `{ <group id>: open }`: short, non-empty ids and booleans only. */
-const isGroupMap = (v: unknown): v is Record<string, boolean> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) &&
-  Object.entries(v as Record<string, unknown>).every(([k, open]) => k.length > 0 && k.length <= MAX_KEY_LENGTH && typeof open === 'boolean');
+/** At most this many groups are remembered (BUILD has six; room to rename some without losing the rest). */
+const MAX_GROUPS = 16;
+/** `{ <group id>: open }`: short ids and booleans only (platform/ knows no game data; BUILD's groups write it). */
+const isGroupMap = (v: unknown): v is Record<string, boolean> => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const entries = Object.entries(v as Record<string, unknown>);
+  return entries.length <= MAX_GROUPS && entries.every(([k, open]) => /^[a-z]{1,32}$/.test(k) && typeof open === 'boolean');
+};
 const isKey = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_KEY_LENGTH;
 const isBindingMap = (v: unknown): v is Partial<Record<ShortcutId, unknown>> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

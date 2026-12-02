@@ -20,7 +20,9 @@ function openMeter(): { container: HTMLElement } {
     </>,
   );
   const open = document.querySelector<HTMLElement>('[data-goal-open]');
-  if (open) act(() => open.click());
+  // The meter always has its button while there is a goal: no button is a failure, not a skip.
+  expect(open, 'the meter opens its conditions').not.toBeNull();
+  act(() => open!.click());
   return { container: document.body };
 }
 
@@ -158,6 +160,7 @@ describe('GoalMeter (Story 1.18)', () => {
       const goal = goalFor(phase);
       if (!goal) continue;
       gameState.value = inPhase(phase);
+      cleanup();
       const full = openMeter();
       const condensed = render(<CondensedGoalMeter />);
       for (const view of [full, condensed]) {

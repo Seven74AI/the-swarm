@@ -325,7 +325,7 @@ describe('BUILD group state (Story 12.8)', () => {
   it('refuses a malformed value and keeps the last good one', () => {
     const store = createSettingsStore({ storage: memoryStore(), capabilities: caps() });
     store.update({ buildGroupsOpen: { war: true } });
-    for (const bad of [null, 'open', ['war'], { war: 'yes' }, { '': true }]) {
+    for (const bad of [null, 'open', ['war'], { war: 'yes' }, { '': true }, { 'not a group': true }, Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`g${'x'.repeat(i)}`, true]))]) {
       store.update({ buildGroupsOpen: bad as never });
       expect(store.settings.value.buildGroupsOpen).toEqual({ war: true });
     }

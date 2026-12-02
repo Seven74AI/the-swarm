@@ -8,6 +8,7 @@ import { BUILDING_UNLOCK_PHASE } from '../../../../src/data/content/buildings';
 import { BUILD_GROUPS, BUILDING_GROUP, groupOfItem, type BuildGroupId } from '../../../../src/data/content/buildGroups';
 import { BuildGroup, type BuildGroupsState } from '../../../../src/ui/build/BuildGroup';
 import { makeState } from '../../helpers/makeState';
+import { selectBuildAction } from '../../../../src/state/selectors';
 
 /**
  * Story 12.8: in Space and Transcendence, BUILD lists its items grouped by what
@@ -41,6 +42,11 @@ describe('build groups (data)', () => {
     expect(groupOfItem('building:barracks')).toBe(BUILDING_GROUP.barracks);
     expect(groupOfItem('research:anything')).toBe('research');
     expect(groupOfItem('autodig')).toBe(BUILDING_GROUP.warehouse);
+    // Click Power sits at the top of BUILD, outside the groups.
+    expect(groupOfItem('upgrade:click_power')).toBeNull();
+    // Not fooled by keys an object inherits.
+    expect(groupOfItem('building:toString')).toBeNull();
+    expect(groupOfItem('constructor')).toBeNull();
   });
 });
 
@@ -64,7 +70,7 @@ describe('BuildGroup (Story 12.8)', () => {
     expect(c.querySelector('[data-probe]')).not.toBeNull();
   });
 
-  it('in Space it is a named, collapsible section; the header toggles it and the choice goes to the settings', () => {
+  it('in Space it is a named, collapsible section, open until the player closes it; the choice goes to the settings', () => {
     gameState.value = makeState({ phase: Phase.SPACE });
     const st = state();
     const c = mount(st);
@@ -72,18 +78,30 @@ describe('BuildGroup (Story 12.8)', () => {
     const header = group.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
     expect(header.textContent).toContain(BUILD_GROUPS.find((g) => g.id === 'war')!.label);
     const shown = () => header.getAttribute('aria-expanded') === 'true' && c.querySelector('[data-probe]') !== null;
-    const before = shown();
+    // Untouched: open, so nothing BUILD offers is hidden.
+    expect(shown()).toBe(true);
     act(() => header.click());
-    expect(shown()).toBe(!before);
-    expect(st.written.at(-1)).toEqual({ war: !before });
+    expect(shown()).toBe(false);
+    expect(st.written.at(-1)).toEqual({ war: false });
     act(() => header.click());
-    expect(shown()).toBe(before);
+    expect(shown()).toBe(true);
   });
 
-  it('a stored choice wins: closed stays closed, open stays open', () => {
+  it('a group the player closed stays closed', () => {
     gameState.value = makeState({ phase: Phase.SPACE });
-    expect(mount(state({ war: true })).querySelector('[data-probe]')).not.toBeNull();
-    cleanup();
     expect(mount(state({ war: false })).querySelector('[data-probe]')).toBeNull();
+  });
+
+  it('a closed group opens by itself when a new suggestion lands in it', () => {
+    // A Space colony rich enough that BUILD suggests a building (Click Power, ungrouped at the top, priced out of reach): its group, closed by the player.
+    gameState.value = makeState({ phase: Phase.SPACE, resources: { food: 1e9, wood: 1e9, stone: 1e9, workers: 500, nestCapacity: 1000 }, upgrades: { click_power: 200 } });
+    const next = selectBuildAction.value;
+    expect(next.kind).toBe('act');
+    const home = groupOfItem((next as { key: string }).key)!;
+    expect(home).not.toBeNull();
+    const st = state({ [home]: false });
+    const c = mount(st, home);
+    expect(c.querySelector('[data-probe]')).not.toBeNull();
+    expect(st.written.at(-1)).toEqual({ [home]: true });
   });
 });

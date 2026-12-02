@@ -49,3 +49,20 @@ describe('Transcendence', () => {
     expect(value('Lifetime Food')).toBe(formatFull(98765));
   });
 });
+
+describe('Transcendence on NEST is one line until opened (Story 12.8)', () => {
+  afterEach(cleanup);
+
+  it('is a heading with a button: closed, its words are hidden; opened, they show', () => {
+    const c = render(<Transcendence />).container;
+    const heading = c.querySelector('h2')!;
+    const toggle = heading.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const body = c.querySelector<HTMLElement>(`#${toggle.getAttribute('aria-controls')}`)!;
+    expect(body.hidden).toBe(true);
+    act(() => toggle.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(body.hidden).toBe(false);
+    expect(body.textContent).toContain('Legacy Stats');
+  });
+});

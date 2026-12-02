@@ -17,6 +17,7 @@ import { createChronicle } from '../../../src/state/chronicle';
 import { PANEL_PLACEMENT, panelsForPhase, type PanelId } from '../../../src/data/content/tabs';
 import { testActions } from '../helpers/actions';
 import { confirmSettings } from '../helpers/confirm';
+import { BUILDING_CARDS } from '../../../src/ui/build/buildCatalog';
 
 /**
  * Story 1.36: UIRoot is gone. The game's views (`ui/gameViews.tsx`) put every
@@ -107,6 +108,17 @@ describe('the game views', () => {
     expect(order).toEqual(['phase_indicator', 'transcendence_panel', 'scene', 'event_log', 'click-power']);
     expect(nest.querySelector('#activity-log')).not.toBeNull();
     expect(c.querySelector('[data-primary-for="nest"] [data-nest-primary]')).not.toBeNull();
+  });
+
+  it('before Space BUILD keeps one list of buildings in the catalog order, with no groups (Story 12.8)', () => {
+    gameState.value = { ...createInitialState(), phase: Phase.EXPANSION };
+    const { c, revealAll } = setup();
+    revealAll();
+    const panel = c.querySelector('#building-panel')!;
+    expect(panel.querySelector('[data-build-group]')).toBeNull();
+    const shown = [...panel.querySelectorAll<HTMLElement>('[data-building]')].map((el) => el.dataset.building!);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown).toEqual(BUILDING_CARDS.map((d) => d.id).filter((id) => shown.includes(id)));
   });
 
   it('lay WRKR, BUILD, WAR and LOG out top to bottom with the legacy ids kept', () => {

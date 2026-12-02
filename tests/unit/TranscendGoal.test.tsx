@@ -27,7 +27,9 @@ function openMeter(): { container: HTMLElement } {
     </>,
   );
   const open = document.querySelector<HTMLElement>('[data-goal-open]');
-  if (open) act(() => open.click());
+  // The meter always has its button while there is a goal: no button is a failure, not a skip.
+  expect(open, 'the meter opens its conditions').not.toBeNull();
+  act(() => open!.click());
   return { container: document.body };
 }
 

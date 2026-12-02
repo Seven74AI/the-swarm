@@ -4363,7 +4363,8 @@ So that the late game reads as well as the first week.
 Amended in the build:
 - **Transcendence has no next goal**, so its panel sits under the phase line and its entropy meter. To keep the nest scene on the first screen at 320 × 568 with 200 % text, the panel is one line, `TRANSCENDENCE ▸`, and its words and legacy stats open below it. On the narrow grid the phase line's box, the phase name and NEST's entropy meter are tighter (the entropy meter is one line, with a production cut on a second).
 - **"Entropy shows once"** is NEST's meter: the strip's `ENTROPY n%` line steps aside while NEST is open.
-- **BUILD's groups** are `ROOMS & FOOD`, `WAR`, `TERRITORY`, `THE STARS`, `RESEARCH` and `CONVERSION` (`data/content/buildGroups.ts`). A stored choice wins over the suggestion opening a group.
+- **BUILD's groups** are `ROOMS & FOOD`, `WAR`, `TERRITORY`, `THE STARS`, `RESEARCH` and `CONVERSION` (`data/content/buildGroups.ts`). A group is open until the player closes it, so nothing BUILD offers (CONVERT, the dampener, a running research) is hidden by default; a closed group opens by itself when a new suggestion lands in it, which is how "the group holding the next suggested item opens by itself" holds. Click Power and the offline research stay at the top, outside the groups. Before Space the list keeps its order.
+- **The goal peek takes focus** (to its header, back to the button) and closes itself if no goal is left (CONTINUE into Transcendence while it is open).
 
 
 ### Story 12.9: One visual language
