@@ -4200,7 +4200,7 @@ So that a choice is never off screen, and a peek never blocks play.
 **Then** its footer is its `[data-sheet-actions]`: the sheet's own choices and `[CLOSE]`. The footer is always in view, and the content scrolls above it.
 **And** per-item actions (the tile, planet and room-job rows) are content and scroll above the footer.
 **And** a footer never takes more than a third of the viewport.
-**And** a timed decision's choices are all in view from the moment it opens, at every width and text size.
+**And** a timed decision's choices are all in view from the moment it opens, at every width and text size. Amended in the build: a sheet that can't be closed (a timed decision) may take the full height, and its footer takes what its choices need. At 320 px with 200 % text, two choices need 318 px against a third of 189 px, and a choice off screen while its timer runs is a trap, so the choices win over the third.
 
 **Given** the room choice (Story 9.14)
 **When** a DIG press opens a room
