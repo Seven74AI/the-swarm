@@ -12,11 +12,15 @@
 export const PEEK_CLEARANCE_PX = 16;
 const ROOM_VAR = '--peek-room';
 
-/** The nearest ancestor that scrolls vertically, or null. */
+/**
+ * The nearest ancestor that can scroll vertically, or null. Whether its content
+ * overflows yet doesn't matter: the room `keepAboveSheet` adds makes it scroll
+ * (a tab with no primary zone, Story 12.7, can leave a short view not overflowing).
+ */
 function scroller(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const oy = getComputedStyle(p).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    if (oy === 'auto' || oy === 'scroll') return p;
   }
   return null;
 }
@@ -30,8 +34,11 @@ export function keepAboveSheet(target: HTMLElement, sheet: Element | null, roomH
   const by = Math.ceil(PEEK_CLEARANCE_PX - gap) + 1;
   const s = scroller(target);
   if (s) {
-    const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
-    if (short > 0 && roomHost) {
+    // Room until it can scroll that far. A view shorter than its scroll area reads a scrollHeight
+    // clamped to the area, so one shortfall can undershoot: add, measure again (layout is synchronous).
+    for (let i = 0; roomHost && i < 32; i++) {
+      const short = s.scrollTop + s.clientHeight + by - s.scrollHeight;
+      if (short <= 0) break;
       const had = parseFloat(roomHost.style.getPropertyValue(ROOM_VAR)) || 0;
       roomHost.style.setProperty(ROOM_VAR, `${had + Math.ceil(short)}px`);
     }
