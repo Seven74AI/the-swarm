@@ -9,6 +9,13 @@ import './floats.css';
  * most `feelBalance.floatMaxPerSec` in any `floatWindowMs`, however fast a
  * held button repeats. What arrives faster is held back and added to the next
  * `+N`, so the floats still add up to what was gained.
+ *
+ * The gate's clock is `performance.now()`, not `Date.now()`: a rate limit must
+ * count real elapsed time, and `Date.now()` is the wall clock, which NTP (or a
+ * VM host) can step or slew mid-hold — a jump would let a burst of floats
+ * through a "1 s" window that was only 975 ms of real time (the flake-hunt
+ * failure). `performance.now()` is monotonic, so it never steps backwards or
+ * skips forward.
  */
 
 export interface FloatGate {
@@ -20,7 +27,7 @@ export interface FloatGate {
   drain(): number;
 }
 
-export function createFloatGate(now: () => number = () => Date.now()): FloatGate {
+export function createFloatGate(now: () => number = () => performance.now()): FloatGate {
   let times: number[] = [];
   let pending = 0;
   const prune = (t: number) => {
@@ -106,7 +113,7 @@ export function useFloats(): Floats {
       const n = g.offer(0);
       if (n !== null) show(n);
       scheduleFlush();
-    }, Math.max(0, at - Date.now()));
+    }, Math.max(0, at - performance.now()));
   };
 
   return {
