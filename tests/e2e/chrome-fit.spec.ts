@@ -108,13 +108,20 @@ for (const [phase, tab, segment] of [['combat', 'log'], ['combat', 'wrkr'], ['ex
     await expect(page.locator(`[data-primary-for="${tab}"] .swarm-btn`)).toHaveCount(0);
     const zone = await page.locator('[data-primary-zone]').evaluate((z) => (z as HTMLElement).offsetHeight);
     expect(zone).toBe(0);
-    const gap = await page.evaluate(() => {
-      const scroll = document.querySelector('.shell-scroll') as HTMLElement;
-      const bar = document.querySelector('[data-tab-bar]')!.getBoundingClientRect();
-      // The scroll area's own room at its bottom: only the tab bar's height, no primary zone.
-      return parseFloat(getComputedStyle(scroll).paddingBottom) - bar.height;
-    });
-    expect(gap, 'the bottom padding follows: the tab bar only').toBeLessThan(2);
+    // The scroll area's own room at its bottom: only the tab bar's height, no primary zone.
+    // Shell.tsx writes --shell-primary-h on a ResizeObserver → requestAnimationFrame, so the
+    // padding settles a frame after the zone collapses; poll until it follows the bar alone.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const scroll = document.querySelector('.shell-scroll') as HTMLElement;
+            const bar = document.querySelector('[data-tab-bar]')!.getBoundingClientRect();
+            return parseFloat(getComputedStyle(scroll).paddingBottom) - bar.height;
+          }),
+        { message: 'the bottom padding follows: the tab bar only' },
+      )
+      .toBeLessThan(2);
   });
 }
 
