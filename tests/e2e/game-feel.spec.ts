@@ -182,24 +182,29 @@ test.describe('DIG feel (Story 9.8)', () => {
     await seed(page, colony(0));
     await expect(dig(page)).toBeVisible();
     await settleReveals(page);
-    const box = (await dig(page).boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     const seen = page.evaluate(
       () =>
         new Promise<number>((resolve) => {
           const stage = document.querySelector('[data-scene="nest"] .nest-stage')!;
+          const btn = document.querySelector<HTMLElement>('[data-primary-for="nest"] button[data-action="dig"]')!;
+          let pressAt = 0;
           const obs = new MutationObserver(() => {
             if (stage.querySelector('[data-dig-puff]') && stage.hasAttribute('data-dig-shake')) {
               obs.disconnect();
-              resolve(performance.now() - (window as unknown as { __pressAt: number }).__pressAt);
+              resolve(performance.now() - pressAt);
             }
           });
           obs.observe(stage, { subtree: true, childList: true, attributes: true });
-          document.querySelector('[data-primary-for="nest"] button[data-action="dig"]')!.addEventListener('pointerup', () => ((window as unknown as { __pressAt: number }).__pressAt = performance.now()), { capture: true, once: true });
+          // DIG is hold-to-repeat (`repeat`, HOLD_DELAY_MS = 400 ms): two separate
+          // Playwright mouse calls can gap past 400 ms on a loaded runner and let the
+          // hold timer fire the dig before the release, leaving `pressAt` unset (NaN).
+          // Down then up in one synchronous task makes the tap atomic. `pressAt` is the
+          // release; the scene answers it with the puff and shake on the next frame.
+          btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0 }));
+          pressAt = performance.now();
+          btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0 }));
         }),
     );
-    await page.mouse.down();
-    await page.mouse.up();
     expect(await seen).toBeLessThanOrEqual(100);
     await expect(page.locator('[data-dig-puff] circle').first()).toBeVisible();
   });
