@@ -134,6 +134,32 @@ describe('ModalSheet', () => {
     expect(sheets.state.value.open).toBeNull();
   });
 
+  it('still swipes closed when the pointer cannot be captured', () => {
+    // Browsers throw NotFoundError from setPointerCapture when the pointer is
+    // no longer active (e.g. lifted before the handler ran). The sheet must not.
+    openModal();
+    const panel = q('[data-sheet]')!;
+    panel.setPointerCapture = () => {
+      throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+    };
+    const escaped: unknown[] = [];
+    const onError = (e: ErrorEvent): void => {
+      escaped.push(e.error);
+      e.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    try {
+      act(() => {
+        fireEvent.pointerDown(panel, { pointerId: 7, button: 0, clientY: 300 });
+        fireEvent.pointerUp(panel, { pointerId: 7, clientY: 300 + SWIPE_CLOSE_PX + 1 });
+      });
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+    expect(escaped).toEqual([]);
+    expect(sheets.state.value.open).toBeNull();
+  });
+
   it('keeps Tab inside the sheet', () => {
     openModal({ action: true });
     const buttons = [...q('[data-sheet]')!.querySelectorAll<HTMLElement>('button')];
