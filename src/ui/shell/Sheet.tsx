@@ -140,8 +140,14 @@ export function ModalSheet(props: ModalSheetProps) {
     // A press on a control belongs to that control (Buttons fire on their own pointer-up).
     if (e.target instanceof Element && e.target.closest(FOCUSABLE)) return;
     drag.current = { pointerId: e.pointerId, y: e.clientY };
-    // Keep the drag when the finger leaves the sheet on its way down.
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    // Keep the drag when the finger leaves the sheet on its way down. Capture is a
+    // nicety: it throws NotFoundError when the pointer is no longer active, and the
+    // swipe still works without it, so never let that escape the handler.
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {
+      /* pointer already gone: drag without capture */
+    }
   }
   function dragDistance(e: PointerEvent): number {
     const d = drag.current;
