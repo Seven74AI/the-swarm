@@ -1,6 +1,6 @@
 // @ts-nocheck — fast-check type inference weak with noImplicitAny
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { CATCH_UP_STEP_MS, TICK_MS } from '../../../src/data/constants';
 
 /**
@@ -127,8 +127,8 @@ describe('macro-stepped catch-up matches fine-stepped (Story 2.6)', { timeout: 6
     expect(CATCH_UP_STEP_MS / TICK_MS).toBeGreaterThanOrEqual(100);
   });
 
-  it('each macro-step is within Story 2.5\'s tolerance of the 50 ms steps it replaces', () => {
-    fc.assert(
+  it('each macro-step is within Story 2.5\'s tolerance of the 50 ms steps it replaces', async () => {
+    await fc.assert(
       fc.property(arbColony, fc.integer({ min: 1, max: 4 }), (before, minutes) => {
         vi.mocked(recorded.processTick).mockClear();
         const ms = minutes * 60_000 + 3_250; // a short last step too
@@ -158,8 +158,8 @@ describe('macro-stepped catch-up matches fine-stepped (Story 2.6)', { timeout: 6
     );
   });
 
-  it('end to end, a macro-stepped catch-up agrees with a 50 ms one', () => {
-    fc.assert(
+  it('end to end, a macro-stepped catch-up agrees with a 50 ms one', async () => {
+    await fc.assert(
       fc.property(arbColony, fc.integer({ min: 2, max: 20 }), (before, minutes) => {
         const ms = minutes * 60_000;
         const ticks = Math.floor(ms / TICK_MS);

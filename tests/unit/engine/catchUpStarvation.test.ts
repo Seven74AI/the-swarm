@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { catchUp, catchUpWithReport, type CatchUpDeps } from '../../../src/engine/catchUp';
 import { resume } from '../../../src/engine/resume';
 import { EventBus } from '../../../src/engine/EventBus';
@@ -94,8 +94,8 @@ describe('catch-up measures how long food stayed at zero (Story 2.9)', () => {
     expect(catchUpWithReport(s, HOUR, HOUR / 50, deps()).report.starvedMs).toBe(0);
   });
 
-  it('is a whole number of ms, never negative, never more than the simulated absence, and grows with it', () => {
-    fc.assert(
+  it('is a whole number of ms, never negative, never more than the simulated absence, and grows with it', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 5000 }),
         fc.integer({ min: 0, max: 50 }),

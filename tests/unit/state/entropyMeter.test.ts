@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { gameState } from '../../../src/state/gameSignal';
 import { createInitialState } from '../../../src/state/GameState';
 import { selectEntropyMeter } from '../../../src/state/selectors';
@@ -22,8 +22,8 @@ describe('entropy is a meter (Story 3.3)', () => {
     expect(typeof s.entropy).toBe('number');
   });
 
-  it('is shown as a whole percent between 0 and the maximum', () => {
-    fc.assert(
+  it('is shown as a whole percent between 0 and the maximum', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -50, max: 250, noNaN: true }), (entropy) => {
         const shown = entropyMeter({ ...createInitialState(), entropy });
         expect(Number.isInteger(shown)).toBe(true);

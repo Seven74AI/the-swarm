@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { GameState } from '../../../src/state/GameState';
 import { arbCommand, arbState, describeCmd, harness } from '../helpers/randomPlay';
 /**
@@ -44,8 +44,8 @@ function expectWhole(s: GameState, where: string): void {
 }
 
 describe('every resource is a whole number (Story 3.3)', () => {
-  it('stays an integer ≥ 0 through random ticks, actions and catch-ups', () => {
-    fc.assert(
+  it('stays an integer ≥ 0 through random ticks, actions and catch-ups', async () => {
+    await fc.assert(
       fc.property(arbState, fc.array(arbCommand, { minLength: 1, maxLength: MAX_COMMANDS }), (initial, commands) => {
         const h = harness(initial, (name, before, after) => {
           // Entropy is a meter, never spent: only prestige resets it.

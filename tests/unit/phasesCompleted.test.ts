@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { PHASE_ORDER, Phase } from '../../src/phases/phases';
 import { PhaseStateMachine } from '../../src/phases/PhaseStateMachine';
@@ -52,8 +52,8 @@ describe('phasesCompleted (Story 5.6, FR32)', () => {
     expect(prestige(s).lifetime.phasesCompleted).toEqual(s.lifetime.phasesCompleted);
   });
 
-  it('with Phase Skip, the new run never starts later than the first phase not completed (random histories)', () => {
-    fc.assert(
+  it('with Phase Skip, the new run never starts later than the first phase not completed (random histories)', async () => {
+    await fc.assert(
       fc.property(fc.subarray(PHASE_ORDER as string[]), fc.subarray(IDS), (done, bought) => {
         const s = withHistory(done, bought);
         const start = prestige(s).phase as Phase;
@@ -111,8 +111,8 @@ describe('v33 → v34: phasesCompleted from the save\'s history (Story 5.6)', ()
     expect([...derived(oldSave({ victory: true }))].sort()).toEqual(before(Phase.TRANSCENDENCE).sort());
   });
 
-  it('the derivation never claims a phase the history doesn\'t imply, and lists each once (random histories)', () => {
-    fc.assert(
+  it('the derivation never claims a phase the history doesn\'t imply, and lists each once (random histories)', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...PHASE_ORDER),
         fc.integer({ min: 0, max: 5 }),

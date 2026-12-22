@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { PHASE_ORDER } from '../../src/phases/phases';
 import { PRESTIGE_UPGRADES } from '../../src/data/prestigeTree';
@@ -104,9 +104,9 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     expect([...PRESTIGE_KEEPS].sort()).toEqual([...KEPT].sort());
   });
 
-  it('every other field is back at its initial value, apart from what Legacy upgrades grant', () => {
+  it('every other field is back at its initial value, apart from what Legacy upgrades grant', async () => {
     const fresh = createInitialState();
-    fc.assert(
+    await fc.assert(
       fc.property(runState, (s) => {
         const out = prestige(s);
         expect(Object.keys(out).sort()).toEqual(Object.keys(fresh).sort());
@@ -119,9 +119,9 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('every resource is reset, space resources included; only the royal cache grants eggs and food', () => {
+  it('every resource is reset, space resources included; only the royal cache grants eggs and food', async () => {
     const fresh = createInitialState();
-    fc.assert(
+    await fc.assert(
       fc.property(runState, (s) => {
         const out = prestige(s);
         const cache = getPrestigeBonuses(s).startingResources;
@@ -145,8 +145,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('the run starts in Egg Laying, or where Phase Skip starts it (Story 5.6 caps that at the first phase not completed)', () => {
-    fc.assert(
+  it('the run starts in Egg Laying, or where Phase Skip starts it (Story 5.6 caps that at the first phase not completed)', async () => {
+    await fc.assert(
       fc.property(runState, (s) => {
         expect(prestige(s).phase).toBe(getPrestigeBonuses(s).phaseSkip ? startPhaseFor(s) : 'egg_laying');
       }),
@@ -154,8 +154,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('the soldiers are reset; the kills tally is a lifetime statistic', () => {
-    fc.assert(
+  it('the soldiers are reset; the kills tally is a lifetime statistic', async () => {
+    await fc.assert(
       fc.property(runState, (s) => {
         const out = prestige(s);
         expect(out.soldiers).toEqual({ ...createInitialState().soldiers, totalKilled: s.soldiers.totalKilled });
@@ -164,8 +164,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('the next enemy is the first one the kept generator draws for a fresh run', () => {
-    fc.assert(
+  it('the next enemy is the first one the kept generator draws for a fresh run', async () => {
+    await fc.assert(
       fc.property(runState, (s) => {
         const out = prestige(s);
         expect(out.nextEnemy).toBe(peekEnemy(out.rng, 0).type);
@@ -174,8 +174,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('LP and lifetime LP grow by the award; Legacy upgrades, lifetime stats and the victory record are unchanged', () => {
-    fc.assert(
+  it('LP and lifetime LP grow by the award; Legacy upgrades, lifetime stats and the victory record are unchanged', async () => {
+    await fc.assert(
       fc.property(runState, (s) => {
         const award = legacyPointsAward(s);
         const out = prestige(s);
@@ -193,8 +193,8 @@ describe('prestige wipes the run (Story 5.3, FR30)', () => {
     );
   });
 
-  it('the goal latch and the open decision event are gone', () => {
-    fc.assert(
+  it('the goal latch and the open decision event are gone', async () => {
+    await fc.assert(
       fc.property(runState, (s) => {
         const out = prestige(s);
         expect(out.phaseGoal).toBeNull();

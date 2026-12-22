@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createEmptyMap, createInitialState, TileType, type GameState } from '../../../src/state/GameState';
 import { processTick } from '../../../src/engine/processTick';
 import { EventBus } from '../../../src/engine/EventBus';
@@ -198,8 +198,8 @@ function expectIntegerInvariants(before: GameState, after: GameState, where: str
 // ─── Properties ────────────────────────────────────────────────────────────
 
 describe('Story 2.5: systems give the same result for any step length', { timeout: 30_000 }, () => {
-  it('one step of n × 50 ms and n steps of 50 ms both keep the integer invariants', () => {
-    fc.assert(
+  it('one step of n × 50 ms and n steps of 50 ms both keep the integer invariants', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         let prev = state;
         fine(state, n, (s) => { expectIntegerInvariants(prev, s, `fine step`); prev = s; });
@@ -209,8 +209,8 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     );
   });
 
-  it('pipelines (eggs → larvae → workers, soldier training) move the same items within the tolerance', () => {
-    fc.assert(
+  it('pipelines (eggs → larvae → workers, soldier training) move the same items within the tolerance', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         const T = n * TICK_SEC;
         const a = fine(state, n);
@@ -233,14 +233,14 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     );
   });
 
-  it('draws crowded nests too (Story 9.13), so every property here covers crowding', () => {
-    const draws = fc.sample(arbState, { seed: SEED, numRuns: RUNS });
+  it('draws crowded nests too (Story 9.13), so every property here covers crowding', async () => {
+    const draws = await fc.sample(arbState, { seed: SEED, numRuns: RUNS });
     expect(draws.filter((s) => getCrowding(s).multiplier < 1).length).toBeGreaterThan(RUNS / 4);
     expect(draws.some((s) => getCrowding(s).multiplier === 1)).toBe(true);
   });
 
-  it('dig workers add the same nest capacity for any step length', () => {
-    fc.assert(
+  it('dig workers add the same nest capacity for any step length', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         const a = fine(state, n);
         const b = coarse(state, n);
@@ -254,8 +254,8 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     );
   });
 
-  it('food, wood, stone and nectar accumulate the same amount within the rate tolerance', () => {
-    fc.assert(
+  it('food, wood, stone and nectar accumulate the same amount within the rate tolerance', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         const T = n * TICK_SEC;
         const bonuses = new TerritorySystem();
@@ -288,8 +288,8 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     );
   });
 
-  it('resource conversions run the same number of times for any step length', () => {
-    fc.assert(
+  it('resource conversions run the same number of times for any step length', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         const T = n * TICK_SEC;
         // A conversion's rate changes in the window when its staff or inputs do
@@ -339,8 +339,8 @@ describe('Story 2.5: systems give the same result for any step length', { timeou
     expect(a.resources.voidCrystals).toBe(b.resources.voidCrystals);
   });
 
-  it('probes count down by game time, not by calls, and come back the same (Story 7.2)', () => {
-    fc.assert(
+  it('probes count down by game time, not by calls, and come back the same (Story 7.2)', async () => {
+    await fc.assert(
       fc.property(arbState, arbTicks, (state, n) => {
         fc.pre(state.spaceProbes.length > 0);
         const a = fine(state, n);
@@ -438,8 +438,8 @@ const antsOf = (s: GameState) =>
   + s.spaceProbes.reduce((n, p) => n + p.scouts, 0);
 
 describe('Story 4.10: automation targets give the same result for any step length', { timeout: 30_000 }, () => {
-  it('no ant is made or lost, and no count passes its target, in either run', () => {
-    fc.assert(
+  it('no ant is made or lost, and no count passes its target, in either run', async () => {
+    await fc.assert(
       fc.property(arbAutomated, arbTicks, (state, n) => {
         const check = (before: GameState, after: GameState, where: string) => {
           const laid = after.stats.totalEggsLaid - before.stats.totalEggsLaid;
@@ -459,8 +459,8 @@ describe('Story 4.10: automation targets give the same result for any step lengt
     );
   });
 
-  it('with enough food and free workers, both runs end at the training target', () => {
-    fc.assert(
+  it('with enough food and free workers, both runs end at the training target', async () => {
+    await fc.assert(
       fc.property(arbAutomated, arbTicks, fc.integer({ min: 0, max: 60 }), (state, n, target) => {
         const s = structuredClone(state);
         s.automation.targets.train = { target, on: true };
@@ -475,8 +475,8 @@ describe('Story 4.10: automation targets give the same result for any step lengt
     );
   });
 
-  it('the queen lays the same eggs within the tolerance', () => {
-    fc.assert(
+  it('the queen lays the same eggs within the tolerance', async () => {
+    await fc.assert(
       fc.property(arbAutomated, arbTicks, (state, n) => {
         fc.pre(state.automation.targets.lay.on);
         const a = fine(state, n);

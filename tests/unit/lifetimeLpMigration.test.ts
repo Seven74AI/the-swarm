@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { migrateSave } from '../../src/persistence/migrations';
 import { SaveManager, type SaveData } from '../../src/persistence/SaveManager';
 import { createLocalSaveStore } from '../../src/platform/storage/SaveStore';
@@ -41,8 +41,8 @@ describe(`v${FROM} → v${TO}: lifetime LP earned (Story 5.2, FR29)`, () => {
     for (const lp of [0, 3, 120]) expect(lifetime(oldSave(lp, []))).toBe(lp);
   });
 
-  it('each bought node adds the whole, positive LP it cost, and they add up', () => {
-    fc.assert(
+  it('each bought node adds the whole, positive LP it cost, and they add up', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 500 }), fc.subarray(IDS), (lp, bought) => {
         const total = lifetime(oldSave(lp, bought));
         const each = bought.map((id) => lifetime(oldSave(lp, [id])) - lp);
@@ -53,8 +53,8 @@ describe(`v${FROM} → v${TO}: lifetime LP earned (Story 5.2, FR29)`, () => {
     );
   });
 
-  it('never lowers the production bonus the save had (it was computed from LP held)', () => {
-    fc.assert(
+  it('never lowers the production bonus the save had (it was computed from LP held)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 500 }), fc.subarray(IDS), fc.constantFrom(...PHASE_ORDER), (lp, bought, phase) => {
         const out = migrateSave(oldSave(lp, bought, { phase }), FROM, TO).gameState;
         expect(productionMultiplierFor(out)).toBeGreaterThanOrEqual(productionMultiplier(phase, lp));

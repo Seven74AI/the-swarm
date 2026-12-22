@@ -3,7 +3,7 @@
  * `data/balance/finds.ts`, kinds from `data/content/finds.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { findsBetween, rollFind, totalFinds } from '../../../src/systems/Finds';
 import { FIND_KINDS, findLine } from '../../../src/data/content/finds';
 import { findBalance } from '../../../src/data/balance/finds';
@@ -51,7 +51,7 @@ describe('rolling a find', () => {
     for (let room = 0; room < 50; room++) expect(rollFind(s, room)).toEqual(rollFind(structuredClone(s), room));
   });
 
-  it('property: a find is whole, positive and grows with the room number; about chancePercent of rooms have one', () => {
+  it('property: a find is whole, positive and grows with the room number; about chancePercent of rooms have one', async () => {
     let found = 0;
     const rooms = 2_000;
     for (let room = 0; room < rooms; room++) {
@@ -64,7 +64,7 @@ describe('rolling a find', () => {
     const share = (found * 100) / rooms;
     expect(share).toBeGreaterThan(findBalance.chancePercent / 2);
     expect(share).toBeLessThan(findBalance.chancePercent * 2);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...FIND_KINDS), fc.integer({ min: 0, max: 500 }), (kind, room) => {
         expect(findBalance.amount(kind, room + 1)).toBeGreaterThanOrEqual(findBalance.amount(kind, room));
       }),

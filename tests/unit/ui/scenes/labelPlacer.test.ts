@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { placeLabels, MIN_HIT_PX, type PlacerInput, type Placement } from '../../../../src/ui/scenes/labelPlacer';
 
 /**
@@ -99,8 +99,8 @@ describe('placeLabels', () => {
     check(input, placeLabels(input));
   });
 
-  it('a label alone in a roomy chamber with nothing around is placed, in its long form, never sent to the line', () => {
-    fc.assert(
+  it('a label alone in a roomy chamber with nothing around is placed, in its long form, never sent to the line', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 8, max: 120 }), fc.integer({ min: 8, max: 30 }), (w, h) => {
         // Roomy: the chamber holds the plate and its 44 px hit area with room to spare.
         const chamber = { cx: 300, cy: 200, rx: w + 60, ry: h + 40 };
@@ -113,7 +113,7 @@ describe('placeLabels', () => {
     );
   });
 
-  it('over random chambers, labels and controls: never dropped, plates inside, hit areas clear', () => {
+  it('over random chambers, labels and controls: never dropped, plates inside, hit areas clear', async () => {
     const ellipse = fc.record({
       cx: fc.integer({ min: 0, max: 400 }),
       cy: fc.integer({ min: 0, max: 300 }),
@@ -127,7 +127,7 @@ describe('placeLabels', () => {
       short: a.w >= b.w ? b : a,
     }));
     const box = fc.record({ x: fc.integer({ min: -50, max: 400 }), y: fc.integer({ min: -50, max: 300 }), w: fc.integer({ min: 1, max: 160 }), h: fc.integer({ min: 1, max: 80 }) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(label, { minLength: 1, maxLength: 4 }), fc.array(box, { maxLength: 3 }), (ls, controls) => {
         const input: PlacerInput = { labels: ls.map((l, i) => ({ id: `l${i}`, ...l })), controls, stage: { x: 0, y: 0, w: 420, h: 320 } };
         check(input, placeLabels(input));

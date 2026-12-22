@@ -3,7 +3,7 @@
  * only; no balance number is restated.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../../src/state/GameState';
 import { Phase } from '../../../src/phases/phases';
 import { eaters, getSettlesAt, starveOrder, tickStarvation, graceMs, deathIntervalMs } from '../../../src/systems/Starvation';
@@ -95,8 +95,8 @@ describe('who starves first', () => {
     expect(a.starvation.starvedWorkers).toBeGreaterThan(0);
   });
 
-  it('property: for every order the settling size is fed, and deaths are the same for any step length within one', () => {
-    fc.assert(
+  it('property: for every order the settling size is fed, and deaths are the same for any step length within one', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...STARVE_ORDERS), fc.integer({ min: 10, max: 200 }), fc.integer({ min: 0, max: 60 }), (order, workers, soldiers) => {
         const s = hungry(order, { workers, soldiers });
         const at = getSettlesAt(s);

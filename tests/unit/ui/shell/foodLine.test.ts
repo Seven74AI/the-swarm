@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { foodLineDecimals, foodLineScaledNet } from '../../../../src/ui/shell/foodLine';
 
 /**
@@ -8,8 +8,8 @@ import { foodLineDecimals, foodLineScaledNet } from '../../../../src/ui/shell/fo
  * both rates are large and only a fraction apart.
  */
 describe('the food line', () => {
-  it('property: the shown net has the sign of the real one whenever they are at least 0.001 a second apart', () => {
-    fc.assert(
+  it('property: the shown net has the sign of the real one whenever they are at least 0.001 a second apart', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0.001, max: 50, noNaN: true }), fc.boolean(), (base, gap, falling) => {
         const [production, upkeep] = falling ? [base, base + gap] : [base + gap, base];
         const net = foodLineScaledNet(production, upkeep);

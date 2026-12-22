@@ -3,7 +3,7 @@
  * come from `data/balance/territory.ts`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TileType, createInitialState, createEmptyMap, type GameState } from '../../src/state/GameState';
 import { TerritorySystem, claim, claimRefusal, claimedCount, frontier, getClaimCost, settleHome } from '../../src/systems/TerritorySystem';
 import { MapSystem } from '../../src/systems/MapSystem';
@@ -28,8 +28,8 @@ describe('the map', () => {
 });
 
 describe('the home tile', () => {
-  it('property: in Expansion, the first settle claims home (never a nest) and reveals its neighbours, once', () => {
-    fc.assert(
+  it('property: in Expansion, the first settle claims home (never a nest) and reveals its neighbours, once', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 10_000 }), (seed) => {
         const s = settleHome(map(seed), true);
         expect(claimedCount(s)).toBe(1);

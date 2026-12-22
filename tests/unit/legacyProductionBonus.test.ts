@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { PHASE_ORDER } from '../../src/phases/phases';
 import { PRESTIGE_UPGRADES, type PrestigeUpgradeId } from '../../src/data/prestigeTree';
@@ -57,9 +57,9 @@ const anyState: fc.Arbitrary<GameState> = fc
   });
 
 describe('a Legacy purchase never changes the production multiplier', () => {
-  it('holds for any state and any purchase sequence (system and action)', () => {
+  it('holds for any state and any purchase sequence (system and action)', async () => {
     let bought = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(anyState, fc.array(fc.constantFrom(...IDS), { maxLength: IDS.length }), (start, ids) => {
         let s = start;
         let viaAction = start;
@@ -84,8 +84,8 @@ describe('a Legacy purchase never changes the production multiplier', () => {
     expect(bought).toBeGreaterThan(0);
   });
 
-  it('spending LP alone leaves every production rate unchanged', () => {
-    fc.assert(
+  it('spending LP alone leaves every production rate unchanged', async () => {
+    await fc.assert(
       fc.property(anyState, fc.integer({ min: 0, max: maxCost * 4 }), (s, other) => {
         const fewer = { ...s, prestige: { ...s.prestige, legacyPoints: Math.min(other, s.prestige.legacyPoints) } };
         expect(computeResourceRates(fewer)).toEqual(computeResourceRates(s));
@@ -96,8 +96,8 @@ describe('a Legacy purchase never changes the production multiplier', () => {
 });
 
 describe('the multiplier counts lifetime LP', () => {
-  it('is productionMultiplier at lifetimeLpEarned, whatever is held', () => {
-    fc.assert(
+  it('is productionMultiplier at lifetimeLpEarned, whatever is held', async () => {
+    await fc.assert(
       fc.property(anyState, (s) => {
         expect(productionMultiplierFor(s)).toBe(productionMultiplier(s.phase, s.prestige.lifetimeLpEarned));
         expect(new GameLoop(new Ticker()).getProductionMultiplier(s)).toBe(productionMultiplierFor(s));
@@ -125,8 +125,8 @@ describe('the multiplier counts lifetime LP', () => {
 });
 
 describe('a prestige raises lifetimeLpEarned by its award', () => {
-  it('the award is the food formula plus the entropy bonus, added to held and lifetime alike', () => {
-    fc.assert(
+  it('the award is the food formula plus the entropy bonus, added to held and lifetime alike', async () => {
+    await fc.assert(
       fc.property(anyState, (s) => {
         const award = legacyPointsAward(s);
         expect(award).toBe(
@@ -141,9 +141,9 @@ describe('a prestige raises lifetimeLpEarned by its award', () => {
     );
   });
 
-  it('food LP is floor(log10(food) × phaseScore / divisor), none below the minimum food', () => {
+  it('food LP is floor(log10(food) × phaseScore / divisor), none below the minimum food', async () => {
     const { minFood, phaseScoreDivisor } = prestigeBalance.lp;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 1e12 }), fc.constantFrom(...PHASE_ORDER), (food, phase) => {
         const score = getPhaseScore(phase);
         const expected = food < minFood ? 0 : Math.floor((Math.log10(food) * score) / phaseScoreDivisor);
@@ -160,8 +160,8 @@ describe('a prestige raises lifetimeLpEarned by its award', () => {
     );
   });
 
-  it('a later phase or more food never awards less', () => {
-    fc.assert(
+  it('a later phase or more food never awards less', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 1e11 }), fc.integer({ min: 0, max: 1e11 }), (a, b) => {
         for (let i = 0; i < PHASE_ORDER.length; i++) {
           const score = getPhaseScore(PHASE_ORDER[i]);
@@ -174,12 +174,12 @@ describe('a prestige raises lifetimeLpEarned by its award', () => {
 });
 
 describe('lifetime LP is every LP held plus every LP spent', () => {
-  it('stays equal through any run of prestiges and purchases from a fresh game', () => {
+  it('stays equal through any run of prestiges and purchases from a fresh game', async () => {
     const op = fc.oneof(
       fc.record({ kind: fc.constant('prestige' as const), food: fc.integer({ min: 0, max: 1e10 }), phase: fc.constantFrom(...PHASE_ORDER) }),
       fc.record({ kind: fc.constant('buy' as const), id: fc.constantFrom(...IDS) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 20 }), (ops) => {
         let s = createInitialState();
         for (const o of ops) {

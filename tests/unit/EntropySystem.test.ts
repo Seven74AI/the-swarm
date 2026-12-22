@@ -5,7 +5,7 @@
  * a prestige at full entropy earns bonus Legacy Points.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import {
   ENTROPY_MAX,
@@ -61,8 +61,8 @@ describe('entropy rises with the dark matter held, a second (Story 7.4)', () => 
     expect(tickEntropy(withDark(0), 60)).toEqual(withDark(0));
   });
 
-  it('rises by the same amount for any step length, and never past the top', () => {
-    fc.assert(
+  it('rises by the same amount for any step length, and never past the top', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 1e6 }), fc.integer({ min: 1, max: 600 }), fc.integer({ min: 2, max: 20 }), (dark, sec, parts) => {
         const s = withDark(dark);
         let many = s;

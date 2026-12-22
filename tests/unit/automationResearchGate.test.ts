@@ -1,6 +1,6 @@
 // @ts-nocheck — fast-check type inference weak with noImplicitAny
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import {
   AUTOMATION_BUILDINGS,
@@ -108,8 +108,8 @@ describe('automation research gate — no catch-22 (property)', () => {
   );
   const done = fc.record(Object.fromEntries(RESEARCH_IDS.map((r) => [r, fc.boolean()])));
 
-  it('no research depends on owning an automation building', () => {
-    fc.assert(
+  it('no research depends on owning an automation building', async () => {
+    await fc.assert(
       fc.property(done, levels, levels, fc.constantFrom(...RESEARCH_IDS), (researches, a, b, r) => {
         const withA = rich(researches, a);
         const withB = rich(researches, b);
@@ -137,8 +137,8 @@ describe('automation research gate — no catch-22 (property)', () => {
     }
   });
 
-  it('a gated building is buildable exactly when its research is done (given resources and room)', () => {
-    fc.assert(
+  it('a gated building is buildable exactly when its research is done (given resources and room)', async () => {
+    await fc.assert(
       fc.property(done, fc.constantFrom(...GATED), (researches, b) => {
         const s = rich(researches);
         expect(canBuildAuto(b, s)).toBe(researches[researchUnlocking(b)!] === true);
@@ -146,8 +146,8 @@ describe('automation research gate — no catch-22 (property)', () => {
     );
   });
 
-  it('with every research done, the gate never blocks a building', () => {
-    fc.assert(
+  it('with every research done, the gate never blocks a building', async () => {
+    await fc.assert(
       fc.property(levels, fc.constantFrom(...BUILDINGS), (lv, b) => {
         expect(autoBuildingLockedBy(b, rich(allResearched(), lv))).toBeNull();
       }),

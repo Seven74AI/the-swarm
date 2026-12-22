@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/preact';
 import '@preact/signals';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { gameState } from '../../../../src/state/gameSignal';
 import { Phase } from '../../../../src/phases/phases';
 import { createResourceFeed } from '../../../../src/ui/shell/resourceFeed';
@@ -33,8 +33,8 @@ const colony = fc.record({
 });
 
 describe('resource strip while starving (#494)', () => {
-  it('shows food falling, with the same sign as WRKR’s net, whenever food is held at 0 by a deficit', () => {
-    fc.assert(
+  it('shows food falling, with the same sign as WRKR’s net, whenever food is held at 0 by a deficit', async () => {
+    await fc.assert(
       fc.property(colony, ({ phase, workers, gatherShare, ticks }) => {
         const gather = Math.floor((workers * gatherShare) / 100);
         const state = makeState({

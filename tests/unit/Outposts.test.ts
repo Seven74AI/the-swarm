@@ -3,7 +3,7 @@
  * and the cap come from `data/balance/territory.ts`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
 import { TerritorySystem, outposts, post, postRefusal, postedWorkers } from '../../src/systems/TerritorySystem';
 import { territoryBalance } from '../../src/data/balance/territory';
@@ -93,13 +93,13 @@ describe('posting workers (Story 6.3)', () => {
     expect(postedWorkers(s)).toBe(5);
   });
 
-  it('property: posted + role + free workers is the worker count, whatever the steps', () => {
+  it('property: posted + role + free workers is the worker count, whatever the steps', async () => {
     const tiles = [MEADOW, FOREST, MOUNTAIN, BARE, HOME];
     const step = fc.oneof(
       fc.record({ kind: fc.constant('post' as const), tile: fc.integer({ min: 0, max: tiles.length - 1 }), delta: fc.integer({ min: -30, max: 30 }) }),
       fc.record({ kind: fc.constant('role' as const), role: fc.constantFrom('gather', 'dig', 'guard' as const), delta: fc.integer({ min: -30, max: 30 }) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), fc.array(step, { maxLength: 40 }), (workers, steps) => {
         let s = colony(workers);
         for (const st of steps) {
@@ -226,8 +226,8 @@ describe('the simulated player posts workers (Story 6.3)', () => {
     expect(defaultPolicy(s, { taps: 0 })).toContainEqual({ kind: 'postWorkers', ...move! });
   });
 
-  it('never posts so many to non-food land that the colony stops feeding itself', () => {
-    fc.assert(
+  it('never posts so many to non-food land that the colony stops feeding itself', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 60 }), (workers) => {
         const s = colony(workers, { resources: { ...colony().resources, workers, food: 1e6, wood: 0, stone: 0 } });
         const tiles = s.mapTiles.map((t) => (t.type === TileType.MEADOW ? { ...t, type: TileType.FOREST } : t));

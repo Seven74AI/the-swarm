@@ -26,7 +26,7 @@ import type { GameState } from '../../../src/state/GameState';
 import { makeState, type StateOverrides } from '../helpers/makeState';
 import { testActions } from '../helpers/actions';
 import { EventBus } from '../../../src/engine/EventBus';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { arbState } from '../helpers/randomPlay';
 
 /**
@@ -285,8 +285,8 @@ describe('getNextAction (Story 1.21)', () => {
       expect(n.kind === 'act' ? n.key : n.nextAffordable?.key).not.toBe('upgrade:click_power');
     });
 
-    it('while the nest is capacity-critical, never points at an item that only adds eggs or larvae', () => {
-      fc.assert(
+    it('while the nest is capacity-critical, never points at an item that only adds eggs or larvae', async () => {
+      await fc.assert(
         fc.property(arbState, fc.integer({ min: 0, max: 50 }), (st, extra) => {
           const cap = effectiveCap(st);
           fc.pre(cap > 0);

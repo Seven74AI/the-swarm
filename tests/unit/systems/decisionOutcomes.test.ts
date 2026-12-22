@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../../src/state/GameState';
 import { Phase, PHASE_ORDER } from '../../../src/phases/phases';
 import { DECISIONS, type DecisionDef } from '../../../src/data/content/decisions';
@@ -103,8 +103,8 @@ function expectSound(before: GameState, after: GameState, where: string): void {
 }
 
 describe('decision outcomes on random states (Story 4.5)', () => {
-  it('keep every stock whole and non-negative, and never wipe the colony', () => {
-    fc.assert(
+  it('keep every stock whole and non-negative, and never wipe the colony', async () => {
+    await fc.assert(
       fc.property(arbState, arbOutcome, (base, { def, choice, roll }) => {
         const s = withOpen(base, def, roll);
         const where = `${def.id} ${choice} roll ${roll}`;
@@ -144,10 +144,10 @@ describe('decision outcomes on random states (Story 4.5)', () => {
     }
   });
 
-  it('an unavoidable event always leaves a choice the colony can take', () => {
+  it('an unavoidable event always leaves a choice the colony can take', async () => {
     const unavoidable = DECISIONS.filter((d) => d.ignorePolicy === 'unavoidable');
     expect(unavoidable.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(arbState, fc.constantFrom(...unavoidable), (base, def) => {
         const s = withOpen(base, def, 0.5);
         expect(def.choices.some((c) => canChoose(s, def, c.id)), def.id).toBe(true);

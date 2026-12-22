@@ -3,7 +3,7 @@
  * Invariants only; values come from `data/balance/rhythm.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { digPoints, digPress, ownPressPoints, rhythmBonus } from '../../../src/systems/Dig';
 import { nextRhythmStep } from '../../../src/ui/nest/rhythm';
 import { rhythmBalance } from '../../../src/data/balance/rhythm';
@@ -49,8 +49,8 @@ describe('the rhythm step', () => {
     expect(nextRhythmStep(0, null, 5_000)).toBe(0);
   });
 
-  it('property: always a whole step between 0 and the cap, for any press timing', () => {
-    fc.assert(
+  it('property: always a whole step between 0 and the cap, for any press timing', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 50 }), fc.integer({ min: 0, max: 10_000 }), fc.integer({ min: 0, max: 10_000 }), (step, last, gap) => {
         const next = nextRhythmStep(step, last, last + gap);
         expect(Number.isInteger(next)).toBe(true);
@@ -62,8 +62,8 @@ describe('the rhythm step', () => {
 });
 
 describe('the rhythm bonus', () => {
-  it('property: whole points, never above the cap share of the press\'s own points, never on the diggers\' share', () => {
-    fc.assert(
+  it('property: whole points, never above the cap share of the press\'s own points, never on the diggers\' share', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -3, max: 50 }), fc.integer({ min: 0, max: mandibleBalance.maxLevel }), fc.integer({ min: 0, max: 300 }), (step, level, diggers) => {
         const s = colony(level, diggers);
         const own = digBalance.pressPoints + mandibleBalance.perLevel * level;

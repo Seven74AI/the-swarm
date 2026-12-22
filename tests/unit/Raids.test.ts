@@ -3,7 +3,7 @@
  * numbers are in `territoryBalance` (`raid`, `nestOutpostCap`, `yields`).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
 import { MapSystem, placeRivalNest } from '../../src/systems/MapSystem';
 import { nestEnemy, raidRefusal, raidableNests, takeNest } from '../../src/systems/Raids';
@@ -34,8 +34,8 @@ function colony(soldiers = 50): GameState {
 }
 
 describe('the rival queen’s nest (Story 6.6)', () => {
-  it('property: every drawn map has one rival nest, an enemy nest at the far edge from home', () => {
-    fc.assert(
+  it('property: every drawn map has one rival nest, an enemy nest at the far edge from home', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 100_000 }), (seed) => {
         const s = new MapSystem().generateMap(createInitialState(), seed);
         expect(s.rivalNest).not.toBeNull();

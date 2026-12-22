@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { prestigeBalance } from '../../src/data/balance/prestige';
 import {
@@ -81,10 +81,10 @@ describe('the prestige condition comes from data/balance/prestige.ts', () => {
     expect(food.current).toBeLessThan(food.target);
   });
 
-  it('property: before Space, isPrestigeAvailable(s) === (getUnmetRequirements(s).length === 0)', () => {
+  it('property: before Space, isPrestigeAvailable(s) === (getUnmetRequirements(s).length === 0)', async () => {
     const level = (b: Building) => fc.integer({ min: 0, max: buildingLevels[b] * 2 });
     const total = (r: Produced) => fc.integer({ min: 0, max: lifetimeProduced[r] * 2 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record(Object.fromEntries(BUILDINGS.map((b) => [b, level(b)])) as Record<Building, fc.Arbitrary<number>>),
         fc.record(Object.fromEntries(PRODUCED.map((r) => [r, total(r)])) as Record<Produced, fc.Arbitrary<number>>),

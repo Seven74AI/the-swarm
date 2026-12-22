@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../../src/state/GameState';
 import { Phase } from '../../../src/phases/phases';
 import { starvationBalance } from '../../../src/data/balance/starvation';
@@ -138,8 +138,8 @@ describe('Story 9.16: shrink to fit', () => {
     seed: fc.integer({ min: 1, max: 1_000_000 }),
   }).map((r) => ({ s: hungry({ workers: r.workers, gather: Math.floor(r.workers * r.gatherShare), soldiers: r.soldiers, food: r.food, seed: r.seed }), ms: r.ms }));
 
-  it('no death happens while the net food rate is zero or better', () => {
-    fc.assert(
+  it('no death happens while the net food rate is zero or better', async () => {
+    await fc.assert(
       fc.property(arb, ({ s, ms }) => {
         if (netFoodOf(s) >= 0 || s.resources.food > 0) expect(eaters(tickStarvation(s, sec(ms)))).toBe(eaters(s));
       }),
@@ -147,8 +147,8 @@ describe('Story 9.16: shrink to fit', () => {
     );
   });
 
-  it('never ends a step smaller than where it settles, and at the settling size the food rate is zero or better', () => {
-    fc.assert(
+  it('never ends a step smaller than where it settles, and at the settling size the food rate is zero or better', async () => {
+    await fc.assert(
       fc.property(arb, ({ s, ms }) => {
         const settle = getSettlesAt(s);
         const after = tickStarvation(s, sec(ms));
@@ -159,8 +159,8 @@ describe('Story 9.16: shrink to fit', () => {
     );
   });
 
-  it('settles at the largest size the food feeds: at n the rate is zero or better, with the last eater to die back it is below zero (Story 9.17)', () => {
-    fc.assert(
+  it('settles at the largest size the food feeds: at n the rate is zero or better, with the last eater to die back it is below zero (Story 9.17)', async () => {
+    await fc.assert(
       fc.property(arb, ({ s }) => {
         const start = { ...s, resources: { ...s.resources, food: 0 } };
         const settle = getSettlesAt(start);
@@ -185,8 +185,8 @@ describe('Story 9.16: shrink to fit', () => {
     );
   });
 
-  it('dies the same number for any step length, within one', () => {
-    fc.assert(
+  it('dies the same number for any step length, within one', async () => {
+    await fc.assert(
       fc.property(arb, fc.integer({ min: 1, max: 200 }), ({ s }, n) => {
         const ms = graceMs(s) + n * TICK_MS * 10;
         const fine = starve(s, ms, TICK_MS);
@@ -257,9 +257,9 @@ describe('Story 9.16: the Pantry', () => {
 });
 
 describe('Story 9.16: away, at most 20% of the eaters', () => {
-  it('the floor share is 0.8 and covers soldiers too', () => {
+  it('the floor share is 0.8 and covers soldiers too', async () => {
     expect(OFFLINE_WORKER_FLOOR_SHARE).toBe(0.8);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 10, max: 500 }), fc.integer({ min: 0, max: 300 }), fc.integer({ min: 1, max: 48 }), (workers, soldiers, hours) => {
         const s = hungry({ workers, soldiers });
         const bus = new EventBus();

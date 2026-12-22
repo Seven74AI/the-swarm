@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../../src/state/GameState';
 import { Phase } from '../../../src/phases/phases';
 import { digBalance } from '../../../src/data/balance/dig';
@@ -60,8 +60,8 @@ describe('Story 9.14: room jobs as data', () => {
 });
 
 describe('Story 9.14: rooms opened are plain and fresh', () => {
-  it('every room dug opens plain and never assigned', () => {
-    fc.assert(
+  it('every room dug opens plain and never assigned', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 30 }), fc.integer({ min: 1, max: 5 }), (dug, more) => {
         const s = nest(dug);
         let points = 0;
@@ -93,8 +93,8 @@ describe('Story 9.14: setting a job', () => {
     return { s: { ...s, resources: { ...s.resources, stone, workers: Math.floor(roomSpace(s) * fill) } }, from, to };
   });
 
-  it('never has more jobs than rooms, never a negative count, and the fresh rooms are plain', () => {
-    fc.assert(
+  it('never has more jobs than rooms, never a negative count, and the fresh rooms are plain', async () => {
+    await fc.assert(
       fc.property(arb, ({ s, from, to }) => {
         const after = applyRoomJob(s, from, to);
         expect(totalJobs(after)).toBeLessThanOrEqual(after.dig.roomsDug);
@@ -106,8 +106,8 @@ describe('Story 9.14: setting a job', () => {
     );
   });
 
-  it('a Gallery room adds exactly one more room’s worth of space; capacity never falls when a room gets a job', () => {
-    fc.assert(
+  it('a Gallery room adds exactly one more room’s worth of space; capacity never falls when a room gets a job', async () => {
+    await fc.assert(
       fc.property(arb, ({ s, from, to }) => {
         if (roomJobRefusal(s, from, to) !== null) return;
         const after = applyRoomJob(s, from, to);
@@ -133,8 +133,8 @@ describe('Story 9.14: setting a job', () => {
     expect(roomJobCost(used, 'plain', 'gallery').stone).toBeGreaterThan(0);
   });
 
-  it('never refuses a change that adds room for lack of room, however crowded', () => {
-    fc.assert(
+  it('never refuses a change that adds room for lack of room, however crowded', async () => {
+    await fc.assert(
       fc.property(arb, ({ s, from, to }) => {
         const rooms = (slot: RoomSlot) => (slot === 'plain' ? 0 : roomJobBalance.jobs[slot].extraRooms);
         if (rooms(to) >= rooms(from)) expect(roomJobRefusal(s, from, to)).not.toBe('at_capacity');
