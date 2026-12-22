@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../../src/state/GameState';
 import { getCrowding, roomSpace } from '../../../src/systems/Crowding';
 import { crowdingBalance } from '../../../src/data/balance/crowding';
@@ -59,8 +59,8 @@ const KINDS: (keyof Counts)[] = ['workers', 'researchers', 'soldiers', 'training
 const OPTS = { seed: 913, numRuns: 300 };
 
 describe('Story 9.13: getCrowding', () => {
-  it('counts every creature that takes up room, never the queen', () => {
-    fc.assert(
+  it('counts every creature that takes up room, never the queen', async () => {
+    await fc.assert(
       fc.property(arbCounts, (c) => {
         const crowd = getCrowding(stateOf(c));
         expect(crowd.creatures).toBe(KINDS.reduce((sum, k) => sum + c[k], 0));
@@ -69,8 +69,8 @@ describe('Story 9.13: getCrowding', () => {
     );
   });
 
-  it('reads the room space as the effective nest capacity, the Warehouse included', () => {
-    fc.assert(
+  it('reads the room space as the effective nest capacity, the Warehouse included', async () => {
+    await fc.assert(
       fc.property(arbCounts, (c) => {
         const s = stateOf(c);
         expect(roomSpace(s)).toBe(c.capacity + (getEffects('warehouse', c.warehouse).nestCapacity ?? 0));
@@ -80,8 +80,8 @@ describe('Story 9.13: getCrowding', () => {
     );
   });
 
-  it('keeps the multiplier in [floor, 1], and exactly 1 while the creatures fit', () => {
-    fc.assert(
+  it('keeps the multiplier in [floor, 1], and exactly 1 while the creatures fit', async () => {
+    await fc.assert(
       fc.property(arbCounts, (c) => {
         const crowd = getCrowding(stateOf(c));
         expect(crowd.multiplier).toBeGreaterThanOrEqual(crowdingBalance.floor);
@@ -98,8 +98,8 @@ describe('Story 9.13: getCrowding', () => {
     );
   });
 
-  it('never rises when a creature of any kind is added', () => {
-    fc.assert(
+  it('never rises when a creature of any kind is added', async () => {
+    await fc.assert(
       fc.property(arbCounts, fc.constantFrom(...KINDS), fc.integer({ min: 1, max: 500 }), (c, kind, more) => {
         const before = getCrowding(stateOf(c)).multiplier;
         const after = getCrowding(stateOf({ ...c, [kind]: c[kind] + more })).multiplier;
@@ -109,8 +109,8 @@ describe('Story 9.13: getCrowding', () => {
     );
   });
 
-  it('never falls when room space is added (a room, or a Warehouse level)', () => {
-    fc.assert(
+  it('never falls when room space is added (a room, or a Warehouse level)', async () => {
+    await fc.assert(
       fc.property(arbCounts, fc.integer({ min: 1, max: 500 }), (c, rooms) => {
         const before = getCrowding(stateOf(c)).multiplier;
         expect(getCrowding(stateOf({ ...c, capacity: c.capacity + rooms })).multiplier).toBeGreaterThanOrEqual(before);

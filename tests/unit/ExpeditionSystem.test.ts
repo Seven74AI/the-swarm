@@ -3,7 +3,7 @@
  * Invariants only; numbers come from `territoryBalance.expedition`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   MAX_ACTIVE_EXPEDITIONS,
   applyOutcome,
@@ -77,12 +77,12 @@ describe('sending an expedition (Story 6.5)', () => {
     expect(Number.isInteger(expeditionDurationMs(s, FAR))).toBe(true);
   });
 
-  it('warriors and Walls cut the risk, within the floor and the ceiling; a hidden tile never gives its terrain away', () => {
+  it('warriors and Walls cut the risk, within the floor and the ceiling; a hidden tile never gives its terrain away', async () => {
     const s = colony();
     expect(expeditionRisk(s, NEAR, 3)).toBeLessThan(expeditionRisk(s, NEAR, 0));
     const walled = { ...s, buildings: { ...s.buildings, walls: { ...s.buildings.walls, level: 4 } } };
     expect(expeditionRisk(walled, NEAR, 0)).toBeLessThan(expeditionRisk(s, NEAR, 0));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 63 }), fc.integer({ min: 0, max: 50 }), (i, w) => {
         const r = expeditionRisk(s, i, w);
         expect(r).toBeGreaterThanOrEqual(E.riskFloor);
@@ -147,8 +147,8 @@ describe('an expedition comes back (Story 6.5)', () => {
     expect(after.soldiers.totalKilled).toBe(next.soldiers.totalKilled + exp.scouts + exp.warriors);
   });
 
-  it('never brings silk, chitin or venom; space drops come in whole units', () => {
-    fc.assert(
+  it('never brings silk, chitin or venom; space drops come in whole units', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 0.9999, noNaN: true }), (roll) => {
         const s = launchExpedition(colony(), 2, 2, FAR);
         const o = expeditionOutcome(s, s.expeditions[0], fixedRng(roll));
@@ -158,8 +158,8 @@ describe('an expedition comes back (Story 6.5)', () => {
     );
   });
 
-  it('property: the same expedition resolves the same whatever the step length (its rolls are its own)', () => {
-    fc.assert(
+  it('property: the same expedition resolves the same whatever the step length (its rolls are its own)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 1e6 }), fc.integer({ min: 1, max: 40 }), (seed, steps) => {
         const s = launchExpedition({ ...colony(), seed }, 2, 1, FAR);
         const ms = s.expeditions[0].durationMs;

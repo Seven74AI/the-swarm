@@ -4,7 +4,7 @@
  * the rate formatter, the sparkline and the row order and groups.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { formatSheetRate, sparkline } from '../../../../src/utils/format';
 import { sheetLayout } from '../../../../src/ui/sheets/resourceSheetLayout';
 import { sheetBalance } from '../../../../src/data/balance/sheet';
@@ -12,8 +12,8 @@ import { RESOURCES, RESOURCE_BY_ID, type ResourceId } from '../../../../src/ui/s
 import type { ResourceRow } from '../../../../src/ui/shell/resourceFeed';
 
 describe('formatSheetRate', () => {
-  it('never formats a non-zero rate as zero (property)', () => {
-    fc.assert(
+  it('never formats a non-zero rate as zero (property)', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -1e6, max: 1e6, noNaN: true }).filter((r) => r !== 0), (r) => {
         const text = formatSheetRate(r);
         expect(text).not.toMatch(/^[+−-]?0\//);

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Phase, PHASE_ORDER } from '../../../src/phases/phases';
 import {
   TRANSITIONS,
@@ -134,8 +134,8 @@ describe('goal conditions (Story 1.18, AR5)', () => {
   });
 
   for (const [t, legacy] of LEGACY) {
-    it(`${t.from} → ${t.to}: the derived guard equals the old boolean guard`, () => {
-      fc.assert(
+    it(`${t.from} → ${t.to}: the derived guard equals the old boolean guard`, async () => {
+      await fc.assert(
         fc.property(stateFor(t), (s) => {
           expect(t.guard(s)).toBe(legacy(s));
           expect(t.guard(s)).toBe(t.conditions.every((c) => conditionMet(c, s)));
@@ -153,9 +153,9 @@ describe('goal conditions (Story 1.18, AR5)', () => {
     expect(goalFor(Phase.TRANSCENDENCE)).toBeNull();
   });
 
-  it('goalPercent is a whole number from 0 to 100, and 100 exactly when the guard is met', () => {
+  it('goalPercent is a whole number from 0 to 100, and 100 exactly when the guard is met', async () => {
     for (const t of TRANSITIONS) {
-      fc.assert(
+      await fc.assert(
         fc.property(stateFor(t), (s) => {
           const pct = goalPercent(t, s);
           expect(Number.isInteger(pct)).toBe(true);
@@ -168,8 +168,8 @@ describe('goal conditions (Story 1.18, AR5)', () => {
     }
   });
 
-  it('goalPercent never falls when a condition moves closer to its target', () => {
-    fc.assert(
+  it('goalPercent never falls when a condition moves closer to its target', async () => {
+    await fc.assert(
       fc.property(stateFor(COLONY_TO_COMBAT), fc.integer({ min: 1, max: SPAN }), (s, more) => {
         const up = { ...s, resources: { ...s.resources, workers: s.resources.workers + more } };
         expect(goalPercent(COLONY_TO_COMBAT, up)).toBeGreaterThanOrEqual(goalPercent(COLONY_TO_COMBAT, s));

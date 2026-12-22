@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { migrateSave } from '../../src/persistence/migrations';
 import { SaveManager, type SaveData } from '../../src/persistence/SaveManager';
 import { createLocalSaveStore } from '../../src/platform/storage/SaveStore';
@@ -23,8 +23,8 @@ function oldSave(battlesWon: unknown): SaveData {
 describe(`v${FROM} → v${TO}: the lifetime battles-won tally (Story 5.5)`, () => {
   afterEach(() => localStorage.clear());
 
-  it('starts at the battles the save has won, and leaves this run\'s count alone', () => {
-    fc.assert(
+  it('starts at the battles the save has won, and leaves this run\'s count alone', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000 }), (won) => {
         const out = migrateSave(oldSave(won), FROM, TO);
         expect(out.version).toBe(TO);

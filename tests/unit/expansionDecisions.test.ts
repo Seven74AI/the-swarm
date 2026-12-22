@@ -2,7 +2,7 @@
  * Story 6.8 (FR53, FR19): Expansion's own decision events. Invariants only.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { DECISIONS, getDecision } from '../../src/data/content/decisions';
@@ -59,8 +59,8 @@ describe("Expansion's events (Story 6.8)", () => {
     expect(defended.combatSoldiers).toBeLessThan(s.combatSoldiers);
   });
 
-  it('property: an outcome that takes workers keeps posted + role + free equal to the worker count', () => {
-    fc.assert(
+  it('property: an outcome that takes workers keeps posted + role + free equal to the worker count', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 30 }), fc.integer({ min: 0, max: 8 }), (posted, gather) => {
         let s = colony(Math.min(posted, territoryBalance.outpostCap));
         s = { ...s, workersAssigned: { ...s.workersAssigned, gather: Math.min(gather, freeWorkers(s)) } };

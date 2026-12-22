@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { render, cleanup, fireEvent, act } from '@testing-library/preact';
 import '@preact/signals';
 import { gameState } from '../../../../src/state/gameSignal';
@@ -148,12 +148,12 @@ describe('MAP grid (Story 6.4)', () => {
 });
 
 describe('the map window (Story 6.4)', () => {
-  it('fits whole 44 px tiles into the space, all eight while unmeasured, at least one', () => {
+  it('fits whole 44 px tiles into the space, all eight while unmeasured, at least one', async () => {
     expect(fits(0, 0)).toEqual({ cols: 8, rows: 8 });
     expect(fits(8 * 46, 8 * 46)).toEqual({ cols: 8, rows: 8 });
     expect(fits(320, 300).cols).toBeLessThan(8);
     expect(fits(10, 10)).toEqual({ cols: 1, rows: 1 });
-    fc.assert(fc.property(fc.integer({ min: 1, max: 2000 }), (w) => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 2000 }), (w) => {
       const { cols } = fits(w, 0);
       expect(cols * 44 + (cols - 1) * 2 <= w || cols === 1).toBe(true);
     }));

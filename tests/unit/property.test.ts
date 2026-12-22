@@ -1,7 +1,7 @@
 // @ts-nocheck — fast-check type inference weak with noImplicitAny
 import { surfaceWon } from './helpers/surface';
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { EventBus } from '../../src/engine/EventBus';
 import { ResourceSystem } from '../../src/systems/ResourceSystem';
 import { BattleSystem } from '../../src/systems/BattleSystem';
@@ -117,8 +117,8 @@ describe('ResourceSystem — property-based invariants', () => {
   const bus = new EventBus();
   const system = new ResourceSystem(bus);
 
-  it('AFTER tick, ALL resources are >= 0', () => {
-    fc.assert(
+  it('AFTER tick, ALL resources are >= 0', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const result = system.tick(state);
         const r = result.resources;
@@ -134,8 +134,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('AFTER tick, pipeline counts never go negative', () => {
-    fc.assert(
+  it('AFTER tick, pipeline counts never go negative', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const result = system.tick(state);
         expect(result.eggPipeline.count).toBeGreaterThanOrEqual(0);
@@ -145,8 +145,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('AFTER tick, pipeline progress is in [0, 1) (fractional)', () => {
-    fc.assert(
+  it('AFTER tick, pipeline progress is in [0, 1) (fractional)', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const result = system.tick(state);
         // Progress should be non-negative and less than 1 after floor extraction
@@ -159,8 +159,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('AFTER tick, workers never decrease from resource processing alone', () => {
-    fc.assert(
+  it('AFTER tick, workers never decrease from resource processing alone', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const result = system.tick(state);
         // tick() only increases workers (from larval maturation), never decreases
@@ -170,8 +170,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('AFTER tick, food consumed is proportional to workers (if food > 0)', () => {
-    fc.assert(
+  it('AFTER tick, food consumed is proportional to workers (if food > 0)', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         // Only check when there are workers and some starting food to consume
         if (state.resources.workers === 0) return;
@@ -196,8 +196,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('clickEgg increases eggs and pipeline count', () => {
-    fc.assert(
+  it('clickEgg increases eggs and pipeline count', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const beforeEggs = state.resources.eggs;
         const beforePipelineCount = state.eggPipeline.count;
@@ -209,8 +209,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('clickEgg preserves all other resources unchanged', () => {
-    fc.assert(
+  it('clickEgg preserves all other resources unchanged', async () => {
+    await fc.assert(
       fc.property(arbitraryGameState(), (state) => {
         const result = system.clickEgg(state);
         expect(result.resources.larvae).toBe(state.resources.larvae);
@@ -223,8 +223,8 @@ describe('ResourceSystem — property-based invariants', () => {
     );
   });
 
-  it('tend workers increase hatch rate linearly — rate formula is monotonic in tend', () => {
-    fc.assert(
+  it('tend workers increase hatch rate linearly — rate formula is monotonic in tend', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           pipelineCount: fc.integer({ min: 1, max: 200 }),
@@ -302,8 +302,8 @@ describe('Phase transitions — property-based (no dead ends)', () => {
     expect(phasesWithOutgoing.has(Phase.TRANSCENDENCE)).toBe(false);
   });
 
-  it('transition guards are deterministic — same state gives same result', () => {
-    fc.assert(
+  it('transition guards are deterministic — same state gives same result', async () => {
+    await fc.assert(
       fc.property(arbitraryPhaseState(), (state) => {
         for (const t of TRANSITIONS) {
           const result1 = t.guard(state);
@@ -315,11 +315,11 @@ describe('Phase transitions — property-based (no dead ends)', () => {
     );
   });
 
-  it('PhaseStateMachine.evaluate only offers a transition out of the current phase into a real phase', () => {
+  it('PhaseStateMachine.evaluate only offers a transition out of the current phase into a real phase', async () => {
     const validPhases = new Set<string>(Object.values(Phase));
     const sm = new PhaseStateMachine(TRANSITIONS);
 
-    fc.assert(
+    await fc.assert(
       fc.property(arbitraryPhaseState(), (state) => {
         for (const startPhase of Object.values(Phase)) {
           const t = sm.evaluate({ ...state, phase: startPhase });
@@ -332,7 +332,7 @@ describe('Phase transitions — property-based (no dead ends)', () => {
     );
   });
 
-  it('PhaseStateMachine never transitions backward in the phase sequence', () => {
+  it('PhaseStateMachine never transitions backward in the phase sequence', async () => {
     const phaseOrder: Record<string, number> = {
       egg_laying: 1,
       colony: 2,
@@ -342,7 +342,7 @@ describe('Phase transitions — property-based (no dead ends)', () => {
       transcendence: 6,
     };
 
-    fc.assert(
+    await fc.assert(
       fc.property(arbitraryPhaseState(), (state) => {
         for (const startPhase of Object.values(Phase)) {
           if (startPhase === Phase.TRANSCENDENCE) continue; // Terminal
@@ -377,8 +377,8 @@ describe('Phase transitions — property-based (no dead ends)', () => {
 // ─── Prestige Calculator Properties ────────────────────────────────────────
 
 describe('PrestigeSystem — property-based (monotonicity)', () => {
-  it('calculateLegacyPoints is monotonic in totalFoodProduced', () => {
-    fc.assert(
+  it('calculateLegacyPoints is monotonic in totalFoodProduced', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           food1: fc.integer({ min: 10, max: 10_000_000 }),
@@ -397,8 +397,8 @@ describe('PrestigeSystem — property-based (monotonicity)', () => {
     );
   });
 
-  it('calculateLegacyPoints is monotonic in phaseScore', () => {
-    fc.assert(
+  it('calculateLegacyPoints is monotonic in phaseScore', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           food: fc.integer({ min: 10, max: 10_000_000 }),
@@ -417,8 +417,8 @@ describe('PrestigeSystem — property-based (monotonicity)', () => {
     );
   });
 
-  it('calculateLegacyPoints never returns negative values', () => {
-    fc.assert(
+  it('calculateLegacyPoints never returns negative values', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 10_000_000 }),
         fc.integer({ min: 0, max: 100 }),
@@ -431,8 +431,8 @@ describe('PrestigeSystem — property-based (monotonicity)', () => {
     );
   });
 
-  it('calculateLegacyPoints returns 0 for food < 10', () => {
-    fc.assert(
+  it('calculateLegacyPoints returns 0 for food < 10', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 9 }),
         fc.integer({ min: 1, max: 100 }),
@@ -444,8 +444,8 @@ describe('PrestigeSystem — property-based (monotonicity)', () => {
     );
   });
 
-  it('calculateLegacyPoints returns integer values', () => {
-    fc.assert(
+  it('calculateLegacyPoints returns integer values', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 10, max: 1_000_000 }),
         fc.integer({ min: 1, max: 21 }),
@@ -458,8 +458,8 @@ describe('PrestigeSystem — property-based (monotonicity)', () => {
     );
   });
 
-  it('prestige() always increases prestige count and preserves totalFoodProduced', () => {
-    fc.assert(
+  it('prestige() always increases prestige count and preserves totalFoodProduced', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           totalFoodProduced: fc.integer({ min: 100_000, max: 10_000_000 }),
@@ -505,11 +505,11 @@ describe('BattleSystem — property-based (fairness)', () => {
   let bus: EventBus;
   let system: BattleSystem;
 
-  it('soldiersLost is always in [0, combatSoldiers]', () => {
+  it('soldiersLost is always in [0, combatSoldiers]', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           combatSoldiers: fc.integer({ min: 1, max: 200 }),
@@ -533,11 +533,11 @@ describe('BattleSystem — property-based (fairness)', () => {
     );
   });
 
-  it('on victory, foodGained and specialLoot are non-negative', () => {
+  it('on victory, foodGained and specialLoot are non-negative', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           combatSoldiers: fc.integer({ min: 100, max: 200 }),
@@ -577,11 +577,11 @@ describe('BattleSystem — property-based (fairness)', () => {
     );
   });
 
-  it('on defeat, all soldiers are lost', () => {
+  it('on defeat, all soldiers are lost', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           combatSoldiers: fc.integer({ min: 1, max: 5 }),
@@ -616,11 +616,11 @@ describe('BattleSystem — property-based (fairness)', () => {
     );
   });
 
-  it('battlesWon increments only on victory, battlesLost only on defeat', () => {
+  it('battlesWon increments only on victory, battlesLost only on defeat', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           combatSoldiers: fc.integer({ min: 1, max: 200 }),
@@ -652,11 +652,11 @@ describe('BattleSystem — property-based (fairness)', () => {
     );
   });
 
-  it('result provides a narrative string', () => {
+  it('result provides a narrative string', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           combatSoldiers: fc.integer({ min: 1, max: 50 }),
@@ -694,11 +694,11 @@ describe('BattleSystem — property-based (fairness)', () => {
     expect(newState).toEqual(state);
   });
 
-  it('soldiers lost is always an integer', () => {
+  it('soldiers lost is always an integer', async () => {
     bus = new EventBus();
     system = new BattleSystem(bus);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 100 }),
         (soldiers) => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ANT_AREA, BROOD_AREA, DOOR, nestLayout, type ChamberGeometry, type NestLayout, type Token } from '../../../../src/ui/scenes/nestLayout';
 import { sceneBalance } from '../../../../src/data/balance/scene';
 import type { NestView } from '../../../../src/state/nestView';
@@ -133,8 +133,8 @@ describe('nestLayout: the dot cloud (Story 8.6)', () => {
     }
   });
 
-  it('never animates more than the budget of ants in the whole scene, whatever the colony', () => {
-    fc.assert(
+  it('never animates more than the budget of ants in the whole scene, whatever the colony', async () => {
+    await fc.assert(
       fc.property(fc.nat(10_000_000), fc.nat(10_000_000), fc.nat(10_000_000), fc.boolean(), (eggs, larvae, workers, starving) => {
         const l = nestLayout(view(eggs, larvae, workers, starving));
         expect(l.workers.length).toBeLessThanOrEqual(sceneBalance.animatedAntsMax);
@@ -235,8 +235,8 @@ describe('nestLayout: a crowded nest spills into the tunnels (Story 9.13)', () =
     expect(nestLayout({ ...base, overfill: 2 }).spill.length).toBeLessThanOrEqual(nestLayout({ ...base, overfill: 20 }).spill.length);
   });
 
-  it('keeps the whole scene within the animation budget, and still counts every worker once', () => {
-    fc.assert(
+  it('keeps the whole scene within the animation budget, and still counts every worker once', async () => {
+    await fc.assert(
       fc.property(fc.nat(10_000_000), fc.nat(100_000), fc.boolean(), (workers, overfill, starving) => {
         const l = nestLayout({ ...view(0, 0, workers, starving), overfill });
         expect(l.workers.length + l.spill.length).toBeLessThanOrEqual(sceneBalance.animatedAntsMax);

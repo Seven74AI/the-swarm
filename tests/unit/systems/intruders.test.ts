@@ -3,7 +3,7 @@
  * Invariants only; values come from `data/balance/intruders.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { advanceIntruder, guardFactor, intruderStayMs, spawnIntruder, startIntruderSession } from '../../../src/systems/Intruders';
 import { INTRUDER_KINDS, intruderArrivedLine, intruderLeftLine, type IntruderKind } from '../../../src/data/content/intruders';
 import { intruderBalance } from '../../../src/data/balance/intruders';
@@ -53,8 +53,8 @@ describe('the intruder table', () => {
 });
 
 describe('an intruder in the nest', () => {
-  it('property: harm is whole, never takes a stock below zero, takes larvae only from those there, never eggs', () => {
-    fc.assert(
+  it('property: harm is whole, never takes a stock below zero, takes larvae only from those there, never eggs', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...INTRUDER_KINDS), fc.integer({ min: 0, max: 50 }), fc.integer({ min: 0, max: 30 }), fc.integer({ min: 0, max: 40 }), fc.integer({ min: 1, max: 20_000 }), (kind, food, larvae, guards, step) => {
         const before = nest(kind, { food, larvae, guards, progress: food });
         const after = stay(before, step);
@@ -82,8 +82,8 @@ describe('an intruder in the nest', () => {
     expect(left).toEqual([{ kind: 'beetle', taken: nest('beetle').resources.food - s.resources.food }]);
   });
 
-  it('property: more guards never mean more harm, and never a longer stay', () => {
-    fc.assert(
+  it('property: more guards never mean more harm, and never a longer stay', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...INTRUDER_KINDS), fc.integer({ min: 0, max: 40 }), (kind, guards) => {
         const few = nest(kind, { guards });
         const more = nest(kind, { guards: guards + 1 });

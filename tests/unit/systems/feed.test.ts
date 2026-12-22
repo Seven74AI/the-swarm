@@ -2,7 +2,7 @@
  * Story 9.4 (FR57, FR2): FEED hurries larvae into a free room. Invariants only.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { feedBrood, feedRefusal, freeRooms } from '../../../src/systems/Brood';
 import { feedBalance } from '../../../src/data/balance/feed';
 import { Phase } from '../../../src/phases/phases';
@@ -27,8 +27,8 @@ describe('FEED', () => {
     expect(feedRefusal(colony(1, 10, 3))).toBeNull();
   });
 
-  it('matures larvae into workers, never more than the free rooms, the fixed amount or the larvae (property)', () => {
-    fc.assert(
+  it('matures larvae into workers, never more than the free rooms, the fixed amount or the larvae (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 50 }), (workers, cap, larvae) => {
         const s = colony(workers, cap, larvae);
         if (feedRefusal(s) !== null) return;

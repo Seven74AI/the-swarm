@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { migrateSave } from '../../src/persistence/migrations';
 import { SaveManager, type SaveData } from '../../src/persistence/SaveManager';
@@ -28,8 +28,8 @@ describe('v34 → v35: the dig state', () => {
     };
   }
 
-  it('starts digging at the first room, with no progress and no carry, and drops the old accumulator', () => {
-    fc.assert(
+  it('starts digging at the first room, with no progress and no carry, and drops the old accumulator', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000 }), (cap) => {
         const gs = migrateSave(oldSave(cap), FROM, TO).gameState;
         expect(gs.dig.roomsDug).toBe(0);
@@ -40,8 +40,8 @@ describe('v34 → v35: the dig state', () => {
     );
   });
 
-  it('never lowers the nest capacity the save had', () => {
-    fc.assert(
+  it('never lowers the nest capacity the save had', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000 }), (cap) => {
         expect(migrateSave(oldSave(cap), FROM, TO).gameState.resources.nestCapacity).toBe(cap);
       }),
@@ -67,8 +67,8 @@ describe('v35 → v36: auto-dig', () => {
   const v35 = (dig: Record<string, unknown>): SaveData =>
     ({ version: 35, timestamp: 1, playTimeMs: 0, gameState: { ...structuredClone(createInitialState()), dig } as unknown as GameState });
 
-  it('adds auto off and counts the rooms dug so far as dug by hand', () => {
-    fc.assert(
+  it('adds auto off and counts the rooms dug so far as dug by hand', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 500 }), (rooms) => {
         const gs = migrateSave(v35({ roomsDug: rooms, progress: 3, carry: 0 }), 35, 36).gameState;
         expect(gs.dig).toEqual({ roomsDug: rooms, progress: 3, carry: 0, roomsByHand: rooms, auto: false });

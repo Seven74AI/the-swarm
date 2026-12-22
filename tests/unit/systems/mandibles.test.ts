@@ -4,7 +4,7 @@
  * `data/balance/mandibles.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   autoDigPointsPerSec,
   buyMandibles,
@@ -109,8 +109,8 @@ describe('the mandibles card', () => {
 });
 
 describe('a sharper press', () => {
-  it('property: a press never digs fewer points after a purchase, and more with each level', () => {
-    fc.assert(
+  it('property: a press never digs fewer points after a purchase, and more with each level', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: M.maxLevel - 1 }),
         fc.integer({ min: 0, max: 200 }),

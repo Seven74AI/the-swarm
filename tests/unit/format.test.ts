@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   formatInt,
   formatStrip,
@@ -39,16 +39,16 @@ const anyNonNegative = fc.oneof(
 );
 
 describe('formatInt', () => {
-  it('floors, never rounds up', () => {
-    fc.assert(
+  it('floors, never rounds up', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(parseShown(formatInt(n))).toBeLessThanOrEqual(BigInt(Math.floor(n)));
       }),
     );
   });
 
-  it('shows the whole integer part', () => {
-    fc.assert(
+  it('shows the whole integer part', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1e9, noNaN: true }), (n) => {
         expect(parseShown(formatInt(n))).toBe(BigInt(Math.floor(n)));
       }),
@@ -59,24 +59,24 @@ describe('formatInt', () => {
 describe('formatStrip', () => {
   beforeEach(() => clearFormatCache());
 
-  it('is never more than 5 characters', () => {
-    fc.assert(
+  it('is never more than 5 characters', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(formatStrip(n).length).toBeLessThanOrEqual(5);
       }),
     );
   });
 
-  it('never shows more than Math.floor(input)', () => {
-    fc.assert(
+  it('never shows more than Math.floor(input)', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(parseShown(formatStrip(n))).toBeLessThanOrEqual(BigInt(Math.floor(n)));
       }),
     );
   });
 
-  it('shows full digits up to 9 999', () => {
-    fc.assert(
+  it('shows full digits up to 9 999', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 9999.999, noNaN: true }), (n) => {
         const shown = formatStrip(n);
         expect(shown).toMatch(/^\d+$/);
@@ -102,8 +102,8 @@ describe('formatStrip', () => {
     expect(formatStrip(999_999)).toBe('999K');
   });
 
-  it('keeps precision as close to the input as 5 characters allow', () => {
-    fc.assert(
+  it('keeps precision as close to the input as 5 characters allow', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 10_000, max: 999_999_999_999 }), (n) => {
         const shown = parseShown(formatStrip(n));
         // 3 significant digits: the shown value is within 1% below the input.
@@ -112,8 +112,8 @@ describe('formatStrip', () => {
     );
   });
 
-  it('uses no scientific notation in the suffix range', () => {
-    fc.assert(
+  it('uses no scientific notation in the suffix range', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(formatStrip(n)).not.toMatch(/e/);
       }),
@@ -124,16 +124,16 @@ describe('formatStrip', () => {
 describe('formatFull', () => {
   beforeEach(() => clearFormatCache());
 
-  it('never shows more than Math.floor(input)', () => {
-    fc.assert(
+  it('never shows more than Math.floor(input)', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(parseShown(formatFull(n))).toBeLessThanOrEqual(BigInt(Math.floor(n)));
       }),
     );
   });
 
-  it('shows every digit, space-grouped, up to 999 999', () => {
-    fc.assert(
+  it('shows every digit, space-grouped, up to 999 999', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 999_999.999, noNaN: true }), (n) => {
         const shown = formatFull(n);
         expect(shown).toMatch(/^\d{1,3}(?: \d{3})*$/);
@@ -153,8 +153,8 @@ describe('formatFull', () => {
     expect(formatFull(1_240_000)).toBe('1.24M');
   });
 
-  it('uses no scientific notation and no commas', () => {
-    fc.assert(
+  it('uses no scientific notation and no commas', async () => {
+    await fc.assert(
       fc.property(anyNonNegative, (n) => {
         expect(formatFull(n)).not.toMatch(/[e,]/);
       }),
@@ -216,16 +216,16 @@ const anyDelta = fc.oneof(
 describe('formatDelta (strip deltas, Story 1.16)', () => {
   beforeEach(() => clearFormatCache());
 
-  it('is never more than 5 characters, sign included', () => {
-    fc.assert(
+  it('is never more than 5 characters, sign included', async () => {
+    await fc.assert(
       fc.property(anyDelta, (n) => {
         expect(formatDelta(n).length).toBeLessThanOrEqual(5);
       }),
     );
   });
 
-  it('marks gains with + and losses with a true minus sign (never a hyphen)', () => {
-    fc.assert(
+  it('marks gains with + and losses with a true minus sign (never a hyphen)', async () => {
+    await fc.assert(
       fc.property(anyDelta, (n) => {
         const text = formatDelta(n);
         expect(text).not.toContain('-');
@@ -237,8 +237,8 @@ describe('formatDelta (strip deltas, Story 1.16)', () => {
     );
   });
 
-  it('never shows a larger magnitude than the integer part', () => {
-    fc.assert(
+  it('never shows a larger magnitude than the integer part', async () => {
+    await fc.assert(
       fc.property(anyDelta, (n) => {
         const { body } = splitDelta(formatDelta(n));
         if (/e/.test(body)) return; // exponent fallback, far beyond any real rate
@@ -247,8 +247,8 @@ describe('formatDelta (strip deltas, Story 1.16)', () => {
     );
   });
 
-  it('has no "/s" unit', () => {
-    fc.assert(
+  it('has no "/s" unit', async () => {
+    await fc.assert(
       fc.property(anyDelta, (n) => {
         expect(formatDelta(n)).not.toContain('/');
       }),
@@ -259,8 +259,8 @@ describe('formatDelta (strip deltas, Story 1.16)', () => {
 describe('formatDeltaFull (resource sheet rates, Story 1.16)', () => {
   beforeEach(() => clearFormatCache());
 
-  it('is the signed formatFull of the magnitude', () => {
-    fc.assert(
+  it('is the signed formatFull of the magnitude', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -5_000_000, max: 5_000_000 }), (n) => {
         const { sign, body } = splitDelta(formatDeltaFull(n));
         expect(body).toBe(formatFull(Math.abs(n)));

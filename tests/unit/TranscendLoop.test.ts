@@ -5,7 +5,7 @@
  * unlocks or shortcuts nothing and never reads the victory record.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createInitialState, type GameState } from '../../src/state/GameState';
 import { Phase } from '../../src/phases/phases';
 import { legacyPointsAward, prestige, startPhaseFor, transcendenceLpShare } from '../../src/systems/PrestigeSystem';
@@ -37,8 +37,8 @@ describe('the transcendences count (Story 7.9)', () => {
 });
 
 describe('each Transcendence adds a share to every later prestige (Story 7.9)', () => {
-  it('a prestige with more Transcendences behind it never earns fewer Legacy Points, and earns more once any are', () => {
-    fc.assert(
+  it('a prestige with more Transcendences behind it never earns fewer Legacy Points, and earns more once any are', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 50 }), fc.integer({ min: 1, max: 10 }), fc.constantFrom(Phase.EXPANSION, Phase.SPACE, Phase.TRANSCENDENCE), (n, more, phase) => {
         const a = legacyPointsAward(ready(phase, n));
         const b = legacyPointsAward(ready(phase, n + more));

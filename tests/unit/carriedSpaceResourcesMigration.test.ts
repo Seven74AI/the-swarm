@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import fs from 'fs';
 import path from 'path';
 import { migrateSave } from '../../src/persistence/migrations';
@@ -70,8 +70,8 @@ describe(`v${FROM} → v${TO}: space resources carried across prestige (Story 5.
     expect(migrateSave(oldSave(Phase.COLONY, 1, { voidCrystals: 1, antimatter: 1, darkMatter: 1, surveyData: 1 }), FROM, TO).version).toBe(TO);
   });
 
-  it('a prestiged run before Space loses what it carried; nothing else changes', () => {
-    fc.assert(
+  it('a prestiged run before Space loses what it carried; nothing else changes', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...BEFORE_SPACE), fc.integer({ min: 1, max: 50 }), amounts, (phase, count, a) => {
         const d = oldSave(phase, count, a);
         const out = migrated(structuredClone(d));
@@ -88,8 +88,8 @@ describe(`v${FROM} → v${TO}: space resources carried across prestige (Story 5.
     );
   });
 
-  it('a run in Space or Transcendence keeps its space resources', () => {
-    fc.assert(
+  it('a run in Space or Transcendence keeps its space resources', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...FROM_SPACE), fc.integer({ min: 1, max: 50 }), amounts, (phase, count, a) => {
         const d = oldSave(phase, count, a);
         expect(migrated(structuredClone(d))).toEqual(d.gameState);
@@ -98,8 +98,8 @@ describe(`v${FROM} → v${TO}: space resources carried across prestige (Story 5.
     );
   });
 
-  it('a save that never prestiged keeps its space resources, whatever its phase', () => {
-    fc.assert(
+  it('a save that never prestiged keeps its space resources, whatever its phase', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PHASE_ORDER), amounts, (phase, a) => {
         const d = oldSave(phase, 0, a);
         expect(migrated(structuredClone(d))).toEqual(d.gameState);

@@ -5,7 +5,7 @@
  * Invariants only: every number comes from `data/balance/forays.ts`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TileType, createInitialState, type GameState } from '../../src/state/GameState';
 import { forayBalance } from '../../src/data/balance/forays';
 import { forayLoot, forayOutcome, forayRefusal, forayRisk, refillForays, resolveForay, sendForay, tickForays } from '../../src/systems/Forays';
@@ -61,8 +61,8 @@ describe('the foray pool refills (Story 10.2)', () => {
     expect(after.forays.refillMs).toBe(0);
   });
 
-  it('gives the same count for one long step as for many short ones', () => {
-    fc.assert(
+  it('gives the same count for one long step as for many short ones', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 40 }), fc.integer({ min: 0, max: forayBalance.maxCharges }), (parts, start) => {
         const s = withCharges(colony(), start);
         const total = Math.floor(forayBalance.refillMs * 2.5);

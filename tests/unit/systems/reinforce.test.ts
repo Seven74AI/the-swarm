@@ -3,7 +3,7 @@
  * Invariants only; values come from `data/balance/reinforce.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { buyReinforcement, canBuyReinforcement, getReinforceCost, isReinforceOpen, reinforcedSpace } from '../../../src/systems/Reinforce';
 import { effectiveCapacity, getCrowding, roomSpace } from '../../../src/systems/Crowding';
 import { roomJobRefusal } from '../../../src/systems/RoomJobs';
@@ -87,8 +87,8 @@ describe('the reinforcement card', () => {
 });
 
 describe('room space and capacity', () => {
-  it('property: crowding never rises after a purchase, and capacity is the same before and after', () => {
-    fc.assert(
+  it('property: crowding never rises after a purchase, and capacity is the same before and after', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: B.maxLevel - 1 }), fc.integer({ min: 0, max: 400 }), fc.integer({ min: 0, max: 5_000 }), (level, rooms, larvae) => {
         const low = colony({ level, rooms, larvae, workers: 25 + rooms * digBalance.roomSize });
         const high = { ...low, dig: { ...low.dig, reinforced: level + 1 } };

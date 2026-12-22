@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/preact';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import '@preact/signals';
 import { createSheetController, type SheetController } from '../../../../src/ui/shell/SheetController';
 import { SheetHost } from '../../../../src/ui/shell/SheetHost';

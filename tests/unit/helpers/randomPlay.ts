@@ -1,7 +1,7 @@
 import { STARVE_ORDERS } from '../../../src/data/content/starveOrders';
 import { AUTOMATION_VERB_IDS } from '../../../src/data/content/automation';
 import { automationBalance } from '../../../src/data/balance/automation';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createEmptyMap, createInitialState, TileType, type GameState, type ResearchProjectId } from '../../../src/state/GameState';
 import { processTick } from '../../../src/engine/processTick';
 import { catchUp, type CatchUpDeps } from '../../../src/engine/catchUp';

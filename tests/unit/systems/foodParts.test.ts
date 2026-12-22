@@ -3,7 +3,7 @@
  * The parts add up: IN − EATEN is the net WRKR shows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { foodParts } from '../../../src/systems/ResourceSystem';
 import { netFoodPerSec } from '../../../src/systems/Workforce';
 import { Phase } from '../../../src/phases/phases';
@@ -31,8 +31,8 @@ const state = fc
   );
 
 describe('foodParts', () => {
-  it('IN − EATEN equals the net food rate WRKR shows (property)', () => {
-    fc.assert(
+  it('IN − EATEN equals the net food rate WRKR shows (property)', async () => {
+    await fc.assert(
       fc.property(state, (s) => {
         const p = foodParts(s);
         expect(p.in.total - p.eaten.total).toBeCloseTo(netFoodPerSec(s), 9);
@@ -40,8 +40,8 @@ describe('foodParts', () => {
     );
   });
 
-  it('each side is the sum of its parts, and names its counts', () => {
-    fc.assert(
+  it('each side is the sum of its parts, and names its counts', async () => {
+    await fc.assert(
       fc.property(state, (s) => {
         const p = foodParts(s);
         expect(p.in.gatherers + p.in.idle + p.in.territory).toBeCloseTo(p.in.total, 9);

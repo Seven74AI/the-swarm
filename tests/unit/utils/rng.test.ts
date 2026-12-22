@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   rngStream,
   rngFromSeed,
@@ -21,8 +21,8 @@ describe('rng', () => {
     return Array.from({ length: n }, () => r.float());
   };
 
-  it('replays the same draws from the same state', () => {
-    fc.assert(
+  it('replays the same draws from the same state', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), (state) => {
         expect(draws(state, 20)).toEqual(draws(state, 20));
       }),
@@ -30,8 +30,8 @@ describe('rng', () => {
     );
   });
 
-  it('draws floats in [0, 1) and keeps a u32 state that survives JSON', () => {
-    fc.assert(
+  it('draws floats in [0, 1) and keeps a u32 state that survives JSON', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), (state) => {
         const r = rngStream(state);
         for (let i = 0; i < 20; i++) {
@@ -59,8 +59,8 @@ describe('rng', () => {
     expect(draws(rngFromSeed(1), 5)).not.toEqual(draws(rngFromSeed(2), 5));
   });
 
-  it('rngFromSeed gives a valid generator state for every seed', () => {
-    fc.assert(
+  it('rngFromSeed gives a valid generator state for every seed', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), (seed) => {
         expect(isRngState(rngFromSeed(seed))).toBe(true);
       }),
