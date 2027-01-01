@@ -8,7 +8,8 @@ allowBuilds:
   esbuild: true
 
 # Story 2.13: workbox-build (via vite-plugin-pwa, build-time only) still asks for
-# glob 11, which carries moderate advisories (glob, minimatch). glob 14 keeps the
-# globSync API workbox-build uses; drop this once workbox-build moves on.
+# glob 11, which carries moderate advisories (glob, minimatch). glob 15 keeps the
+# globSync API workbox-build uses and is the first line clear of GHSA-ph72-6qx5-m2gq
+# and GHSA-w4g8-mp59-hhc3; drop this once workbox-build moves on.
 overrides:
-  workbox-build>glob: ^14.0.6
+  workbox-build>glob: ^15.0.14
